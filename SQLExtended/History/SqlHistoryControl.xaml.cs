@@ -2,6 +2,7 @@ using EnvDTE;
 using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
 using SQLExtended.History.Models;
+using SQLExtended.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -110,14 +111,14 @@ public partial class SqlHistoryControl : UserControl
             var snaps = HistoryService.Instance.Query(term, since, 500);
             _items = snaps.Select(s => new HistoryItemViewModel(s)).ToList();
             ResultsList.ItemsSource = _items;
-            CountText.Text = $"{_items.Count} snapshot(s)";
+            CountText.Text = Loc.Instance.Format("History_Count", _items.Count);
             StatusText.Text = HistoryService.Instance.IsInitialized
-                ? $"DB: {HistoryService.Instance.DatabasePath}"
-                : "History disabled or not initialized.";
+                ? Loc.Instance.Format("History_Database", HistoryService.Instance.DatabasePath)
+                : Loc.Instance["History_Disabled"];
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Load error: {ex.Message}";
+            StatusText.Text = Loc.Instance.Format("History_LoadError", ex.Message);
         }
     }
 
@@ -126,7 +127,7 @@ public partial class SqlHistoryControl : UserControl
     private void ResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         var vm = SelectedItem;
-        if (vm == null) { PreviewEditor.Text = ""; PreviewHeader.Text = "Select a snapshot to view"; return; }
+        if (vm == null) { PreviewEditor.Text = ""; PreviewHeader.Text = Loc.Instance["History_SelectSnapshot"]; return; }
 
         try
         {
@@ -136,7 +137,7 @@ public partial class SqlHistoryControl : UserControl
         }
         catch (Exception ex)
         {
-            PreviewEditor.Text = $"-- Error: {ex.Message}";
+            PreviewEditor.Text = Loc.Instance.Format("History_PreviewError", ex.Message);
         }
     }
 
@@ -167,7 +168,7 @@ public partial class SqlHistoryControl : UserControl
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Open error: {ex.Message}";
+            StatusText.Text = Loc.Instance.Format("History_OpenError", ex.Message);
         }
     }
 
@@ -204,11 +205,11 @@ public partial class SqlHistoryControl : UserControl
         {
             var full = HistoryService.Instance.GetById(vm.Id);
             if (full != null) System.Windows.Clipboard.SetText(full.Text ?? "");
-            StatusText.Text = "Copied to clipboard.";
+            StatusText.Text = Loc.Instance["History_Copied"];
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Copy error: {ex.Message}";
+            StatusText.Text = Loc.Instance.Format("History_CopyError", ex.Message);
         }
     }
 
@@ -223,7 +224,7 @@ public partial class SqlHistoryControl : UserControl
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Delete error: {ex.Message}";
+            StatusText.Text = Loc.Instance.Format("History_DeleteError", ex.Message);
         }
     }
 }
@@ -253,7 +254,7 @@ public sealed class HistoryItemViewModel
 
     private static string FormatLength(int chars)
     {
-        if (chars < 1024) return $"{chars} ch";
+        if (chars < 1024) return Loc.Instance.Format("History_Characters", chars);
         return $"{chars / 1024.0:0.#} KB";
     }
 }
