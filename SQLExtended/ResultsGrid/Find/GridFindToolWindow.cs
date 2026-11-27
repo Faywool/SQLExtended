@@ -1,5 +1,6 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ResultsGrid.Find;
 
@@ -16,7 +17,7 @@ public sealed class GridFindToolWindow : ToolWindowPane
 {
     public GridFindToolWindow() : base(null)
     {
-        Caption = "Find in Results";
+        Caption = Loc.Instance["ToolWindow_FindInResults"];
         Content = new GridFindControl();
     }
 

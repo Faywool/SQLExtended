@@ -1,5 +1,6 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ResultsGrid.Aggregates;
 
@@ -16,7 +17,7 @@ public sealed class AggregatesToolWindow : ToolWindowPane
 {
     public AggregatesToolWindow() : base(null)
     {
-        Caption = "Grid Aggregates";
+        Caption = Loc.Instance["ToolWindow_GridAggregates"];
         Content = new AggregatesControl();
     }
 

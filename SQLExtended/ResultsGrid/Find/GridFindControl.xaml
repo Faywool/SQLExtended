@@ -1,6 +1,7 @@
 <UserControl x:Class="SQLExtended.ResultsGrid.Find.GridFindControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:SQLExtended.Localization" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
              Background="{DynamicResource SqlxSurface}">
 
     <UserControl.Resources>
@@ -80,46 +81,46 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <TextBlock Grid.Column="0" Text="Find" Foreground="{DynamicResource SqlxTextChrome}" FontSize="12"
+            <TextBlock Grid.Column="0" Text="{loc:Loc L_Find_df251b06}" Foreground="{DynamicResource SqlxTextChrome}" FontSize="12"
                        VerticalAlignment="Center" Margin="0,0,8,0"/>
 
             <TextBox x:Name="TermBox" Grid.Column="1" Style="{StaticResource SearchBox}"
                      TextChanged="Term_TextChanged" KeyDown="Term_KeyDown"
-                     ToolTip="Enter steps to the next match, Shift+Enter to the previous one"/>
+                     ToolTip="{loc:Loc L_Enter_steps_to_the_next_match_Shift_Enter_385ee465}"/>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="6,0,0,0">
                 <Button x:Name="PrevButton" Content="&#x25C0;" Style="{StaticResource ToolButton}"
-                        Click="Previous_Click" Padding="10,4" ToolTip="Previous match (Shift+Enter)"/>
+                        Click="Previous_Click" Padding="10,4" ToolTip="{loc:Loc L_Previous_match_Shift_Enter_e39569ea}"/>
                 <Button x:Name="NextButton" Content="&#x25B6;" Style="{StaticResource ToolButton}"
-                        Click="Next_Click" Padding="10,4" Margin="4,0,0,0" ToolTip="Next match (Enter)"/>
-                <Button x:Name="ClearButton" Content="Clear" Style="{StaticResource ToolButton}"
-                        Click="Clear_Click" Margin="8,0,0,0" ToolTip="Clear the search and remove the highlights"/>
+                        Click="Next_Click" Padding="10,4" Margin="4,0,0,0" ToolTip="{loc:Loc L_Next_match_Enter_a974ff58}"/>
+                <Button x:Name="ClearButton" Content="{loc:Loc L_Clear_719ea396}" Style="{StaticResource ToolButton}"
+                        Click="Clear_Click" Margin="8,0,0,0" ToolTip="{loc:Loc L_Clear_the_search_and_remove_the_highlights_76a6d0a8}"/>
             </StackPanel>
         </Grid>
 
         <!-- Row 1: how to match, and what to search -->
         <WrapPanel Grid.Row="1" Margin="0,6,0,0">
-            <CheckBox x:Name="MatchCaseCheck" Content="Match case" Style="{StaticResource ToggleCheck}"
+            <CheckBox x:Name="MatchCaseCheck" Content="{loc:Loc L_Match_case_d18bbf9e}" Style="{StaticResource ToggleCheck}"
                       Checked="Option_Changed" Unchecked="Option_Changed"/>
-            <CheckBox x:Name="WholeCellCheck" Content="Whole cell" Style="{StaticResource ToggleCheck}"
+            <CheckBox x:Name="WholeCellCheck" Content="{loc:Loc L_Whole_cell_8896d3e5}" Style="{StaticResource ToggleCheck}"
                       Checked="Option_Changed" Unchecked="Option_Changed"
-                      ToolTip="The whole cell must equal the term, rather than contain it"/>
-            <CheckBox x:Name="RegexCheck" Content="Regular expression" Style="{StaticResource ToggleCheck}"
+                      ToolTip="{loc:Loc L_The_whole_cell_must_equal_the_term_rather_42bd19b2}"/>
+            <CheckBox x:Name="RegexCheck" Content="{loc:Loc L_Regular_expression_cdfc76a8}" Style="{StaticResource ToggleCheck}"
                       Checked="Option_Changed" Unchecked="Option_Changed"
-                      ToolTip="Treat the term as a .NET regular expression"/>
-            <CheckBox x:Name="HighlightAllCheck" Content="Highlight all" Style="{StaticResource ToggleCheck}"
+                      ToolTip="{loc:Loc L_Treat_the_term_as_a_NET_regular_expression_9e207ac3}"/>
+            <CheckBox x:Name="HighlightAllCheck" Content="{loc:Loc L_Highlight_all_969ed33b}" Style="{StaticResource ToggleCheck}"
                       Checked="Option_Changed" Unchecked="Option_Changed"
-                      ToolTip="Tint every match, not only the one being stepped through"/>
-            <CheckBox x:Name="AllResultSetsCheck" Content="All result sets" Style="{StaticResource ToggleCheck}"
+                      ToolTip="{loc:Loc L_Tint_every_match_not_only_the_one_being_st_ca6d3c17}"/>
+            <CheckBox x:Name="AllResultSetsCheck" Content="{loc:Loc L_All_result_sets_15b5fa19}" Style="{StaticResource ToggleCheck}"
                       Checked="Option_Changed" Unchecked="Option_Changed"
-                      ToolTip="Search every grid in the query window, not only the one last worked in"/>
+                      ToolTip="{loc:Loc L_Search_every_grid_in_the_query_window_not_a4464ec9}"/>
         </WrapPanel>
 
         <!-- Row 2: what was found, or why nothing was -->
         <TextBlock x:Name="StatusText" sqlxtheme:StatusFooter.Track="True"
                    Grid.Row="2"
                    Margin="0,6,0,0"
-                   Text="Type something to find in the results grid."
+                   Text="{loc:Loc L_Type_something_to_find_in_the_results_grid_221dd9ab}"
                    Foreground="{DynamicResource SqlxTextMuted}"
                    FontSize="11"
                    TextWrapping="Wrap"

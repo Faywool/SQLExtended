@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Search;
 
@@ -13,7 +14,7 @@ public sealed class SqlSearchToolWindow : ToolWindowPane
 {
     public SqlSearchToolWindow() : base(null)
     {
-        Caption = "SQL Search";
+        Caption = Loc.Instance["ToolWindow_SqlSearch"];
         Content = new SqlSearchControl();
     }
 }

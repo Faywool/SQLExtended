@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.Shell;
 using SQLExtended.SchemaCompare.UI;
+using SQLExtended.Localization;
 
 namespace SQLExtended.SchemaCompare.Ssms;
 
@@ -11,7 +12,7 @@ public sealed class SchemaCompareToolWindow : ToolWindowPane
 {
     public SchemaCompareToolWindow() : base(null)
     {
-        Caption = "Schema Compare";
+        Caption = Loc.Instance["ToolWindow_SchemaCompare"];
         ThreadHelper.ThrowIfNotOnUIThread();
         SsmsCompareHost.EnsureInstalled();
         Content = new SchemaCompareView();

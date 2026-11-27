@@ -39,7 +39,8 @@ public sealed class LocalizationTests
         Dictionary<string, string> en = ReadCatalogue(Path.Combine(root, "SQLExtended", "Localization", "en.json"));
         var locReference = new Regex(@"\{loc:Loc\s+([A-Za-z0-9_]+)\s*\}", RegexOptions.Compiled);
 
-        string[] missing = Directory.EnumerateFiles(Path.Combine(root, "SQLExtended"), "*.xaml", SearchOption.AllDirectories)
+        string[] missing = SourceRoots(root)
+            .SelectMany(sourceRoot => Directory.EnumerateFiles(sourceRoot, "*.xaml", SearchOption.AllDirectories))
             .Where(path => !IsBuildOutput(path))
             .SelectMany(path => locReference.Matches(File.ReadAllText(path)).Cast<Match>()
                 .Where(match => !en.ContainsKey(match.Groups[1].Value))
@@ -56,13 +57,24 @@ public sealed class LocalizationTests
         Dictionary<string, string> en = ReadCatalogue(Path.Combine(root, "SQLExtended", "Localization", "en.json"));
         var locReference = new Regex(@"Loc\.Instance(?:\.Format)?[\(\[]""([A-Za-z0-9_]+)""", RegexOptions.Compiled);
 
-        string[] missing = Directory.EnumerateFiles(Path.Combine(root, "SQLExtended", "History"), "*.cs", SearchOption.AllDirectories)
+        string[] missing = SourceRoots(root)
+            .SelectMany(sourceRoot => Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
+            .Where(path => !IsBuildOutput(path))
             .SelectMany(path => locReference.Matches(File.ReadAllText(path)).Cast<Match>()
                 .Where(match => !en.ContainsKey(match.Groups[1].Value))
                 .Select(match => $"{Path.GetFileName(path)}: {match.Groups[1].Value}"))
             .ToArray();
 
         Assert.Empty(missing);
+    }
+
+    private static string[] SourceRoots(string root)
+    {
+        return new[]
+        {
+            Path.Combine(root, "SQLExtended"),
+            Path.Combine(root, "SchemaCompare"),
+        };
     }
 
     private static bool IsBuildOutput(string path)

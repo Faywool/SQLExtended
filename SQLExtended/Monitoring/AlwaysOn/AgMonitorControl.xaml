@@ -1,6 +1,7 @@
 <UserControl x:Class="SQLExtended.Monitoring.AlwaysOn.AgMonitorControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:SQLExtended.Localization" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
              xmlns:local="clr-namespace:SQLExtended.Monitoring.AlwaysOn"
              xmlns:mon="clr-namespace:SQLExtended.Monitoring"
              Background="{DynamicResource SqlxSurface}">
@@ -35,7 +36,7 @@
                         </Border>
                     </Grid>
 
-                    <TextBlock Text="PRIMARY REPLICA" Style="{StaticResource CardLabel}"/>
+                    <TextBlock Text="{loc:Loc L_PRIMARY_REPLICA_94d3b4ae}" Style="{StaticResource CardLabel}"/>
                     <TextBlock Text="{Binding PrimaryReplica, Converter={StaticResource Dash}}" Style="{StaticResource CardValue}"/>
 
                     <Grid>
@@ -46,15 +47,15 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="REPLICAS" Style="{StaticResource CardLabel}"/>
+                            <TextBlock Text="{loc:Loc L_REPLICAS_8d3b3586}" Style="{StaticResource CardLabel}"/>
                             <TextBlock Text="{Binding ReplicaCount}" Style="{StaticResource CardValue}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1">
-                            <TextBlock Text="DATABASES" Style="{StaticResource CardLabel}"/>
+                            <TextBlock Text="{loc:Loc L_DATABASES_4c90a841}" Style="{StaticResource CardLabel}"/>
                             <TextBlock Text="{Binding DatabaseCount}" Style="{StaticResource CardValue}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="WARNING" Style="{StaticResource CardLabel}"/>
+                            <TextBlock Text="{loc:Loc L_WARNING_fd3edc64}" Style="{StaticResource CardLabel}"/>
                             <TextBlock Text="{Binding WarningCount}" FontSize="12" Margin="0,0,0,6">
                                 <TextBlock.Style>
                                     <!-- Amber and bold while anything is degraded; a quiet grey zero otherwise. -->
@@ -72,7 +73,7 @@
                             </TextBlock>
                         </StackPanel>
                         <StackPanel Grid.Column="3">
-                            <TextBlock Text="UNHEALTHY" Style="{StaticResource CardLabel}"/>
+                            <TextBlock Text="{loc:Loc L_UNHEALTHY_54f57a24}" Style="{StaticResource CardLabel}"/>
                             <TextBlock Text="{Binding UnhealthyCount}" FontSize="12" Margin="0,0,0,6">
                                 <TextBlock.Style>
                                     <!-- Red and bold whenever anything is unhealthy; a plain green zero otherwise. -->
@@ -99,17 +100,17 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="CLUSTER TYPE" Style="{StaticResource CardLabel}"/>
+                            <TextBlock Text="{loc:Loc L_CLUSTER_TYPE_44324e23}" Style="{StaticResource CardLabel}"/>
                             <TextBlock Text="{Binding ClusterType, Converter={StaticResource Dash}}" Style="{StaticResource CardValue}"/>
-                            <TextBlock Text="BACKUP PREFERENCE" Style="{StaticResource CardLabel}"/>
+                            <TextBlock Text="{loc:Loc L_BACKUP_PREFERENCE_284fea8d}" Style="{StaticResource CardLabel}"/>
                             <TextBlock Text="{Binding AutomatedBackupPreference, Converter={StaticResource Dash}}" Style="{StaticResource CardValue}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1">
-                            <TextBlock Text="RECOVERY HEALTH" Style="{StaticResource CardLabel}"/>
+                            <TextBlock Text="{loc:Loc L_RECOVERY_HEALTH_4bc318ec}" Style="{StaticResource CardLabel}"/>
                             <TextBlock Text="{Binding PrimaryRecoveryHealth, Converter={StaticResource Dash}}"
                                        Foreground="{Binding PrimaryRecoveryHealth, Converter={StaticResource Health}}"
                                        FontSize="12" Margin="0,0,0,6"/>
-                            <TextBlock Text="REQUIRED SYNC SECONDARIES" Style="{StaticResource CardLabel}"/>
+                            <TextBlock Text="{loc:Loc L_REQUIRED_SYNC_SECONDARIES_d0eef130}" Style="{StaticResource CardLabel}"/>
                             <TextBlock Text="{Binding RequiredSynchronizedSecondaries, Converter={StaticResource Dash}}" Style="{StaticResource CardValue}"/>
                         </StackPanel>
                     </Grid>
@@ -124,9 +125,9 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="HEALTH CHECK TIMEOUT" Style="{StaticResource CardLabel}"/>
+                            <TextBlock Text="{loc:Loc L_HEALTH_CHECK_TIMEOUT_e09d650e}" Style="{StaticResource CardLabel}"/>
                             <TextBlock Text="{Binding HealthCheckTimeoutText, Converter={StaticResource Dash}}" Style="{StaticResource CardValue}"
-                                       ToolTip="sys.availability_groups.health_check_timeout — how long the cluster waits for sp_server_diagnostics to respond before declaring this instance down. With a failure-condition level of 3 or above, exceeding it is what triggers an automatic failover. The default is 30000 ms."/>
+                                       ToolTip="{loc:Loc L_sys_availability_groups_health_check_timeo_664ae03e}"/>
                         </StackPanel>
                     </Grid>
                 </StackPanel>
@@ -152,20 +153,20 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <Button x:Name="RefreshButton" Content="Refresh" Style="{StaticResource ToolButton}" Click="Refresh_Click"
-                        Padding="14,4" ToolTip="Collect a fresh snapshot from the current server now"/>
-                <CheckBox x:Name="AutoRefreshCheck" Content="Auto" Style="{StaticResource ToolCheck}" Margin="8,0,0,0"
+                <Button x:Name="RefreshButton" Content="{loc:Loc L_Refresh_56e3badc}" Style="{StaticResource ToolButton}" Click="Refresh_Click"
+                        Padding="14,4" ToolTip="{loc:Loc L_Collect_a_fresh_snapshot_from_the_current_23713b47}"/>
+                <CheckBox x:Name="AutoRefreshCheck" Content="{loc:Loc L_Auto_c614ba7c}" Style="{StaticResource ToolCheck}" Margin="8,0,0,0"
                           Checked="AutoRefresh_Changed" Unchecked="AutoRefresh_Changed"
-                          ToolTip="Poll the HADR DMVs on a timer"/>
+                          ToolTip="{loc:Loc L_Poll_the_HADR_DMVs_on_a_timer_2024f0b1}"/>
                 <ComboBox x:Name="IntervalCombo" Style="{StaticResource ToolCombo}" Margin="6,0,0,0" Width="72"
                           SelectionChanged="Interval_Changed"
-                          ToolTip="How often to poll while Auto is on"/>
+                          ToolTip="{loc:Loc L_How_often_to_poll_while_Auto_is_on_7ad1e69f}"/>
                 <Border Width="1" Background="{DynamicResource SqlxControlHover}" Margin="10,2,10,2"/>
-                <Button x:Name="CopyButton" Content="Copy tab" Style="{StaticResource ToolButton}" Click="CopyTab_Click"
-                        ToolTip="Copy the active tab's grid as tab-separated text"/>
-                <Button x:Name="ScriptButton" Content="Open as query" Style="{StaticResource ToolButton}" Margin="4,0,0,0"
+                <Button x:Name="CopyButton" Content="{loc:Loc L_Copy_tab_1a2fd3b8}" Style="{StaticResource ToolButton}" Click="CopyTab_Click"
+                        ToolTip="{loc:Loc L_Copy_the_active_tab_s_grid_as_tab_separate_4ca1335d}"/>
+                <Button x:Name="ScriptButton" Content="{loc:Loc L_Open_as_query_2025fa68}" Style="{StaticResource ToolButton}" Margin="4,0,0,0"
                         Click="OpenAsQuery_Click"
-                        ToolTip="Open the T-SQL behind the active tab in a new query window"/>
+                        ToolTip="{loc:Loc L_Open_the_T_SQL_behind_the_active_tab_in_a_46652292}"/>
             </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,4,0">
@@ -190,7 +191,7 @@
             </TabControl.ItemContainerStyle>
 
             <!-- ============================ Overview ============================ -->
-            <TabItem Header="Overview">
+            <TabItem Header="{loc:Loc L_Overview_0efc2e6b}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="2,4,2,2">
                     <StackPanel>
                         <!--
@@ -208,9 +209,9 @@
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="STATUS" Style="{StaticResource CardLabel}"/>
+                                    <TextBlock Text="{loc:Loc L_STATUS_7168833c}" Style="{StaticResource CardLabel}"/>
                                     <TextBlock x:Name="VerdictText" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource SqlxGood}"
-                                               Text="Not collected yet"/>
+                                               Text="{loc:Loc L_Not_collected_yet_a99fc1e5}"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="1" Margin="24,0,0,0" VerticalAlignment="Center">
@@ -219,9 +220,9 @@
                                                TextWrapping="Wrap"/>
                                 </StackPanel>
 
-                                <Button Grid.Column="2" Content="See diagnostics" Style="{StaticResource ToolButton}"
+                                <Button Grid.Column="2" Content="{loc:Loc L_See_diagnostics_c0ffe982}" Style="{StaticResource ToolButton}"
                                         VerticalAlignment="Center" Click="GoToDiagnostics_Click"
-                                        ToolTip="Open the Diagnostics tab, which explains each finding and what to do about it"/>
+                                        ToolTip="{loc:Loc L_Open_the_Diagnostics_tab_which_explains_ea_bd4e02ab}"/>
                             </Grid>
                         </Border>
 
@@ -233,16 +234,16 @@
                             </ItemsControl.ItemsPanel>
                         </ItemsControl>
 
-                        <TextBlock Text="Databases needing attention" Style="{StaticResource SectionHeading}"/>
-                        <TextBlock x:Name="AttentionEmpty" Text="All synchronised databases are healthy."
+                        <TextBlock Text="{loc:Loc L_Databases_needing_attention_d729b90c}" Style="{StaticResource SectionHeading}"/>
+                        <TextBlock x:Name="AttentionEmpty" Text="{loc:Loc L_All_synchronised_databases_are_healthy_0ce5dc9f}"
                                    Foreground="{DynamicResource SqlxGood}" FontSize="11" Margin="0,0,0,6"/>
                         <DataGrid x:Name="AttentionGrid" Style="{StaticResource MonitorGrid}" MaxHeight="240"
                                   Visibility="Collapsed">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Availability group" Binding="{Binding AgName}" Width="140"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Availability_group_d9bc9980}" Binding="{Binding AgName}" Width="140"/>
                                 <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="150"/>
-                                <DataGridTextColumn Header="Replica" Binding="{Binding ReplicaServerName}" Width="150"/>
-                                <DataGridTemplateColumn Header="Sync state" Width="130" SortMemberPath="SynchronizationState">
+                                <DataGridTextColumn Header="{loc:Loc L_Replica_7a1b287d}" Binding="{Binding ReplicaServerName}" Width="150"/>
+                                <DataGridTemplateColumn Header="{loc:Loc L_Sync_state_2fbdf701}" Width="130" SortMemberPath="SynchronizationState">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding SynchronizationState, Converter={StaticResource Dash}}"
@@ -250,8 +251,8 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Database state" Binding="{Binding DatabaseState, Converter={StaticResource Dash}}" Width="120"/>
-                                <DataGridTextColumn Header="Suspend reason" Binding="{Binding SuspendReason, Converter={StaticResource Dash}}" Width="*"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Database_state_893b0bb6}" Binding="{Binding DatabaseState, Converter={StaticResource Dash}}" Width="120"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Suspend_reason_e9979026}" Binding="{Binding SuspendReason, Converter={StaticResource Dash}}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
@@ -263,7 +264,7 @@
                 Derived client-side from the snapshot the other tabs are built from — no extra query. It reads
                 worst-first, and the Action column is the point: a state on its own is not actionable.
             -->
-            <TabItem Header="Diagnostics">
+            <TabItem Header="{loc:Loc L_Diagnostics_3af2279f}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -271,16 +272,16 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,4,0,6">
-                        <CheckBox x:Name="IssuesOnlyCheck" Content="Problems only" Style="{StaticResource ToolCheck}"
+                        <CheckBox x:Name="IssuesOnlyCheck" Content="{loc:Loc L_Problems_only_6368d8ef}" Style="{StaticResource ToolCheck}"
                                   Checked="IssuesOnly_Changed" Unchecked="IssuesOnly_Changed"
-                                  ToolTip="Hide the informational rows and show only warnings and critical findings"/>
+                                  ToolTip="{loc:Loc L_Hide_the_informational_rows_and_show_only_c230d166}"/>
                         <TextBlock x:Name="IssuesHint" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center"
-                                   Text="Evaluated from the current snapshot — nothing here costs an extra round trip."/>
+                                   Text="{loc:Loc L_Evaluated_from_the_current_snapshot_nothin_b6d9b7ea}"/>
                     </StackPanel>
 
                     <DataGrid x:Name="IssueGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}" RowHeight="26">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="Severity" Width="80" SortMemberPath="SeverityText">
+                            <DataGridTemplateColumn Header="{loc:Loc L_Severity_de314fa0}" Width="80" SortMemberPath="SeverityText">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding SeverityText}" FontWeight="SemiBold" FontSize="11"
@@ -288,10 +289,10 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Area" Binding="{Binding Area}" Width="110"/>
-                            <DataGridTextColumn Header="Subject" Binding="{Binding Subject}" Width="260"/>
-                            <DataGridTextColumn Header="Finding" Binding="{Binding Detail}" Width="440"/>
-                            <DataGridTextColumn Header="What it means / what to do" Binding="{Binding Recommendation}" Width="*">
+                            <DataGridTextColumn Header="{loc:Loc L_Area_2745deba}" Binding="{Binding Area}" Width="110"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Subject_8d183dbd}" Binding="{Binding Subject}" Width="260"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Finding_57e8becd}" Binding="{Binding Detail}" Width="440"/>
+                            <DataGridTextColumn Header="{loc:Loc L_What_it_means_what_to_do_6ed03e68}" Binding="{Binding Recommendation}" Width="*">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -307,12 +308,12 @@
             </TabItem>
 
             <!-- ============================ Replicas ============================ -->
-            <TabItem Header="Replicas">
+            <TabItem Header="{loc:Loc L_Replicas_473ff8e9}">
                 <DataGrid x:Name="ReplicaGrid" Style="{StaticResource MonitorGrid}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Availability group" Binding="{Binding AgName}" Width="130"/>
-                        <DataGridTextColumn Header="Replica" Binding="{Binding ReplicaServerName}" Width="150"/>
-                        <DataGridTemplateColumn Header="Role" Width="90" SortMemberPath="Role">
+                        <DataGridTextColumn Header="{loc:Loc L_Availability_group_d9bc9980}" Binding="{Binding AgName}" Width="130"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Replica_7a1b287d}" Binding="{Binding ReplicaServerName}" Width="150"/>
+                        <DataGridTemplateColumn Header="{loc:Loc L_Role_c3f104d1}" Width="90" SortMemberPath="Role">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Role}" FontWeight="SemiBold"
@@ -320,9 +321,9 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Availability mode" Binding="{Binding AvailabilityMode, Converter={StaticResource Dash}}" Width="145"/>
-                        <DataGridTextColumn Header="Failover mode" Binding="{Binding FailoverMode, Converter={StaticResource Dash}}" Width="105"/>
-                        <DataGridTemplateColumn Header="Connected" Width="105" SortMemberPath="ConnectedState">
+                        <DataGridTextColumn Header="{loc:Loc L_Availability_mode_02ad7da2}" Binding="{Binding AvailabilityMode, Converter={StaticResource Dash}}" Width="145"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Failover_mode_2179d84d}" Binding="{Binding FailoverMode, Converter={StaticResource Dash}}" Width="105"/>
+                        <DataGridTemplateColumn Header="{loc:Loc L_Connected_c2f9b7b4}" Width="105" SortMemberPath="ConnectedState">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding ConnectedState, Converter={StaticResource Dash}}"
@@ -330,7 +331,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Operational" Width="115" SortMemberPath="OperationalState">
+                        <DataGridTemplateColumn Header="{loc:Loc L_Operational_8459f935}" Width="115" SortMemberPath="OperationalState">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding OperationalState, Converter={StaticResource Dash}}"
@@ -338,7 +339,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Sync health" Width="120" SortMemberPath="SynchronizationHealth">
+                        <DataGridTemplateColumn Header="{loc:Loc L_Sync_health_936296e7}" Width="120" SortMemberPath="SynchronizationHealth">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding SynchronizationHealth, Converter={StaticResource Dash}}"
@@ -346,7 +347,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Recovery health" Width="125" SortMemberPath="RecoveryHealth">
+                        <DataGridTemplateColumn Header="{loc:Loc L_Recovery_health_72674a64}" Width="125" SortMemberPath="RecoveryHealth">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding RecoveryHealth, Converter={StaticResource Dash}}"
@@ -354,35 +355,35 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Seeding" Binding="{Binding SeedingMode, Converter={StaticResource Dash}}" Width="95"/>
-                        <DataGridTextColumn Header="Readable" Binding="{Binding ReadableSecondary, Converter={StaticResource Dash}}" Width="100"/>
-                        <DataGridTextColumn Header="Backup pri." Binding="{Binding BackupPriority, Converter={StaticResource Dash}}" Width="80"
+                        <DataGridTextColumn Header="{loc:Loc L_Seeding_2ac9cd89}" Binding="{Binding SeedingMode, Converter={StaticResource Dash}}" Width="95"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Readable_06af0a4d}" Binding="{Binding ReadableSecondary, Converter={StaticResource Dash}}" Width="100"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Backup_pri_a7306ad1}" Binding="{Binding BackupPriority, Converter={StaticResource Dash}}" Width="80"
                                             ElementStyle="{StaticResource NumCell}"/>
-                        <DataGridTextColumn Header="Local" Binding="{Binding IsLocal, Converter={StaticResource Glyph}}" Width="50"/>
-                        <DataGridTextColumn Header="Last connect error"
+                        <DataGridTextColumn Header="{loc:Loc L_Local_dc99d54d}" Binding="{Binding IsLocal, Converter={StaticResource Glyph}}" Width="50"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Last_connect_error_5fd77969}"
                                             Binding="{Binding LastConnectErrorDescription, Converter={StaticResource Dash}}" Width="240"/>
-                        <DataGridTextColumn Header="Error at" Binding="{Binding LastConnectErrorTimestamp, Converter={StaticResource Ts}}" Width="140"/>
-                        <DataGridTextColumn Header="Session timeout" Binding="{Binding SessionTimeoutSeconds, Converter={StaticResource Dash}}" Width="105"
+                        <DataGridTextColumn Header="{loc:Loc L_Error_at_a371c855}" Binding="{Binding LastConnectErrorTimestamp, Converter={StaticResource Ts}}" Width="140"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Session_timeout_09f9ee00}" Binding="{Binding SessionTimeoutSeconds, Converter={StaticResource Dash}}" Width="105"
                                             ElementStyle="{StaticResource NumCell}"/>
                         <!-- A readable secondary with no routing URL is in the routing list and unreachable by it. -->
-                        <DataGridTextColumn Header="Read-only routing URL" Binding="{Binding ReadOnlyRoutingUrl, Converter={StaticResource Dash}}" Width="220"/>
-                        <DataGridTextColumn Header="Read-write routing URL" Binding="{Binding ReadWriteRoutingUrl, Converter={StaticResource Dash}}" Width="220"/>
-                        <DataGridTextColumn Header="Endpoint" Binding="{Binding EndpointUrl, Converter={StaticResource Dash}}" Width="*"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Read_only_routing_URL_0754f375}" Binding="{Binding ReadOnlyRoutingUrl, Converter={StaticResource Dash}}" Width="220"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Read_write_routing_URL_d396d905}" Binding="{Binding ReadWriteRoutingUrl, Converter={StaticResource Dash}}" Width="220"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Endpoint_92ec6350}" Binding="{Binding EndpointUrl, Converter={StaticResource Dash}}" Width="*"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
 
             <!-- ============================ Databases ============================ -->
-            <TabItem Header="Databases">
+            <TabItem Header="{loc:Loc L_Databases_d9df769b}">
                 <DataGrid x:Name="DatabaseGrid" Style="{StaticResource MonitorGrid}" RowHeight="26">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Availability group" Binding="{Binding AgName}" Width="125"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Availability_group_d9bc9980}" Binding="{Binding AgName}" Width="125"/>
                         <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="145"/>
-                        <DataGridTextColumn Header="Replica" Binding="{Binding ReplicaServerName}" Width="145"/>
-                        <DataGridTextColumn Header="Primary" Binding="{Binding IsPrimaryReplica, Converter={StaticResource Glyph}}" Width="60"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Replica_7a1b287d}" Binding="{Binding ReplicaServerName}" Width="145"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Primary_a9a96ec0}" Binding="{Binding IsPrimaryReplica, Converter={StaticResource Glyph}}" Width="60"/>
                         <!-- Availability mode is what decides whether SYNCHRONIZING is a warning or the norm. -->
-                        <DataGridTextColumn Header="Mode" Binding="{Binding AvailabilityMode, Converter={StaticResource Dash}}" Width="140"/>
-                        <DataGridTemplateColumn Header="Sync state" Width="125" SortMemberPath="SynchronizationState">
+                        <DataGridTextColumn Header="{loc:Loc L_Mode_a7b93d21}" Binding="{Binding AvailabilityMode, Converter={StaticResource Dash}}" Width="140"/>
+                        <DataGridTemplateColumn Header="{loc:Loc L_Sync_state_2fbdf701}" Width="125" SortMemberPath="SynchronizationState">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding SynchronizationState, Converter={StaticResource Dash}}"
@@ -390,7 +391,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Sync health" Width="115" SortMemberPath="SynchronizationHealth">
+                        <DataGridTemplateColumn Header="{loc:Loc L_Sync_health_936296e7}" Width="115" SortMemberPath="SynchronizationHealth">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding SynchronizationHealth, Converter={StaticResource Dash}}"
@@ -399,50 +400,50 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <DataGridTextColumn Header="Send queue" Binding="{Binding LogSendQueueKb, Converter={StaticResource Kb}}" Width="95"
+                        <DataGridTextColumn Header="{loc:Loc L_Send_queue_2395b798}" Binding="{Binding LogSendQueueKb, Converter={StaticResource Kb}}" Width="95"
                                             ElementStyle="{StaticResource NumCell}"/>
-                        <DataGridTemplateColumn Header="Send trend" Width="110" CanUserSort="False">
+                        <DataGridTemplateColumn Header="{loc:Loc L_Send_trend_24bc886c}" Width="110" CanUserSort="False">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <mon:Sparkline Samples="{Binding SendQueueHistory}" LineBrush="{DynamicResource SqlxHeading}" Height="16"
                                                      HorizontalAlignment="Stretch"
-                                                     ToolTip="Log send queue over the polling window; the label is the window peak"/>
+                                                     ToolTip="{loc:Loc L_Log_send_queue_over_the_polling_window_the_87b75f9f}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Send rate" Binding="{Binding LogSendRateKbSec, Converter={StaticResource Rate}}" Width="95"
+                        <DataGridTextColumn Header="{loc:Loc L_Send_rate_c0725734}" Binding="{Binding LogSendRateKbSec, Converter={StaticResource Rate}}" Width="95"
                                             ElementStyle="{StaticResource NumCell}"/>
-                        <DataGridTextColumn Header="Est. data loss" Binding="{Binding EstimatedDataLossSeconds, Converter={StaticResource Secs}}"
+                        <DataGridTextColumn Header="{loc:Loc L_Est_data_loss_694ec2b8}" Binding="{Binding EstimatedDataLossSeconds, Converter={StaticResource Secs}}"
                                             Width="100" ElementStyle="{StaticResource NumCell}"/>
 
-                        <DataGridTextColumn Header="Redo queue" Binding="{Binding RedoQueueKb, Converter={StaticResource Kb}}" Width="95"
+                        <DataGridTextColumn Header="{loc:Loc L_Redo_queue_8c5b5b26}" Binding="{Binding RedoQueueKb, Converter={StaticResource Kb}}" Width="95"
                                             ElementStyle="{StaticResource NumCell}"/>
-                        <DataGridTemplateColumn Header="Redo trend" Width="110" CanUserSort="False">
+                        <DataGridTemplateColumn Header="{loc:Loc L_Redo_trend_a98d05a6}" Width="110" CanUserSort="False">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <mon:Sparkline Samples="{Binding RedoQueueHistory}" LineBrush="{DynamicResource SqlxSynPurple}" Height="16"
                                                      HorizontalAlignment="Stretch"
-                                                     ToolTip="Redo queue over the polling window; the label is the window peak"/>
+                                                     ToolTip="{loc:Loc L_Redo_queue_over_the_polling_window_the_lab_cd48cd51}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Redo rate" Binding="{Binding RedoRateKbSec, Converter={StaticResource Rate}}" Width="95"
+                        <DataGridTextColumn Header="{loc:Loc L_Redo_rate_0861f91d}" Binding="{Binding RedoRateKbSec, Converter={StaticResource Rate}}" Width="95"
                                             ElementStyle="{StaticResource NumCell}"/>
-                        <DataGridTextColumn Header="Est. recovery" Binding="{Binding EstimatedRecoverySeconds, Converter={StaticResource Secs}}"
+                        <DataGridTextColumn Header="{loc:Loc L_Est_recovery_ac0636dd}" Binding="{Binding EstimatedRecoverySeconds, Converter={StaticResource Secs}}"
                                             Width="100" ElementStyle="{StaticResource NumCell}"/>
 
                         <DataGridTextColumn Header="Lag" Binding="{Binding SecondaryLagSeconds, Converter={StaticResource Secs}}" Width="75"
                                             ElementStyle="{StaticResource NumCell}"/>
-                        <DataGridTextColumn Header="Last commit" Binding="{Binding LastCommitTime, Converter={StaticResource Ts}}" Width="135"/>
-                        <DataGridTextColumn Header="DB state" Binding="{Binding DatabaseState, Converter={StaticResource Dash}}" Width="105"/>
-                        <DataGridTextColumn Header="Suspended" Binding="{Binding IsSuspended, Converter={StaticResource Glyph}}" Width="80"/>
-                        <DataGridTextColumn Header="Suspend reason" Binding="{Binding SuspendReason, Converter={StaticResource Dash}}" Width="170"/>
-                        <DataGridTextColumn Header="Failover ready" Binding="{Binding IsFailoverReady, Converter={StaticResource Glyph}}" Width="95"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Last_commit_d0cac73d}" Binding="{Binding LastCommitTime, Converter={StaticResource Ts}}" Width="135"/>
+                        <DataGridTextColumn Header="{loc:Loc L_DB_state_a04f372b}" Binding="{Binding DatabaseState, Converter={StaticResource Dash}}" Width="105"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Suspended_794696a7}" Binding="{Binding IsSuspended, Converter={StaticResource Glyph}}" Width="80"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Suspend_reason_e9979026}" Binding="{Binding SuspendReason, Converter={StaticResource Dash}}" Width="170"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Failover_ready_64173c2f}" Binding="{Binding IsFailoverReady, Converter={StaticResource Glyph}}" Width="95"/>
                         <!-- Joined is not the same as synchronized: an unjoined database is not protected at all. -->
-                        <DataGridTextColumn Header="Joined" Binding="{Binding IsDatabaseJoined, Converter={StaticResource Glyph}}" Width="65"/>
-                        <DataGridTextColumn Header="End of log LSN" Binding="{Binding EndOfLogLsn, Converter={StaticResource Dash}}" Width="150"/>
-                        <DataGridTextColumn Header="Last hardened LSN" Binding="{Binding LastHardenedLsn, Converter={StaticResource Dash}}" Width="150"/>
-                        <DataGridTextColumn Header="Last redone LSN" Binding="{Binding LastRedoneLsn, Converter={StaticResource Dash}}" Width="*"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Joined_43a1c626}" Binding="{Binding IsDatabaseJoined, Converter={StaticResource Glyph}}" Width="65"/>
+                        <DataGridTextColumn Header="{loc:Loc L_End_of_log_LSN_60d705f4}" Binding="{Binding EndOfLogLsn, Converter={StaticResource Dash}}" Width="150"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Last_hardened_LSN_e7d6fe5e}" Binding="{Binding LastHardenedLsn, Converter={StaticResource Dash}}" Width="150"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Last_redone_LSN_922d7e1a}" Binding="{Binding LastRedoneLsn, Converter={StaticResource Dash}}" Width="*"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
@@ -453,7 +454,7 @@
                 how far behind a secondary is; these say what synchronous commit is costing the primary and whether
                 the transport is the constraint. Cumulative counters are shown as deltas over the poll interval.
             -->
-            <TabItem Header="Throughput">
+            <TabItem Header="{loc:Loc L_Throughput_fc65cf25}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -463,64 +464,64 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Margin="0,2,0,4">
-                        <TextBlock Text="Per database — local replica" Style="{StaticResource SectionHeading}" Margin="0,2,0,2"/>
+                        <TextBlock Text="{loc:Loc L_Per_database_local_replica_da4eae5f}" Style="{StaticResource SectionHeading}" Margin="0,2,0,2"/>
                         <TextBlock x:Name="ThroughputHint" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11"
-                                   Text="The Database Replica counter object only reports databases on this instance, so this describes the replica you are connected to."/>
+                                   Text="{loc:Loc L_The_Database_Replica_counter_object_only_r_09b2fbb8}"/>
                     </StackPanel>
 
                     <DataGrid x:Name="ThroughputGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="170"/>
-                            <DataGridTextColumn Header="Commit delay / txn" Binding="{Binding AvgCommitDelayMs, Converter={StaticResource Ms}}" Width="125"
+                            <DataGridTextColumn Header="{loc:Loc L_Commit_delay_txn_872f52b5}" Binding="{Binding AvgCommitDelayMs, Converter={StaticResource Ms}}" Width="125"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Mirrored commits" Binding="{Binding MirroredWriteTransactionsPerSec, Converter={StaticResource PerSec}}" Width="120"
+                            <DataGridTextColumn Header="{loc:Loc L_Mirrored_commits_4fd354cb}" Binding="{Binding MirroredWriteTransactionsPerSec, Converter={StaticResource PerSec}}" Width="120"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Commit wait" Binding="{Binding TransactionDelayMsPerSec, Converter={StaticResource MsSec}}" Width="120"
+                            <DataGridTextColumn Header="{loc:Loc L_Commit_wait_f5a18ae6}" Binding="{Binding TransactionDelayMsPerSec, Converter={StaticResource MsSec}}" Width="120"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Log received" Binding="{Binding LogBytesReceivedPerSec, Converter={StaticResource ByteSec}}" Width="110"
+                            <DataGridTextColumn Header="{loc:Loc L_Log_received_e79209a2}" Binding="{Binding LogBytesReceivedPerSec, Converter={StaticResource ByteSec}}" Width="110"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Redone" Binding="{Binding RedoneBytesPerSec, Converter={StaticResource ByteSec}}" Width="110"
+                            <DataGridTextColumn Header="{loc:Loc L_Redone_f9237070}" Binding="{Binding RedoneBytesPerSec, Converter={StaticResource ByteSec}}" Width="110"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="File bytes received" Binding="{Binding FileBytesReceivedPerSec, Converter={StaticResource ByteSec}}" Width="130"
+                            <DataGridTextColumn Header="{loc:Loc L_File_bytes_received_690def96}" Binding="{Binding FileBytesReceivedPerSec, Converter={StaticResource ByteSec}}" Width="130"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Send queue" Binding="{Binding LogSendQueueKb, Converter={StaticResource Kb}}" Width="100"
+                            <DataGridTextColumn Header="{loc:Loc L_Send_queue_2395b798}" Binding="{Binding LogSendQueueKb, Converter={StaticResource Kb}}" Width="100"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Recovery queue" Binding="{Binding RecoveryQueueKb, Converter={StaticResource Kb}}" Width="115"
+                            <DataGridTextColumn Header="{loc:Loc L_Recovery_queue_fb3c3e94}" Binding="{Binding RecoveryQueueKb, Converter={StaticResource Kb}}" Width="115"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Redo remaining" Binding="{Binding RedoBytesRemainingKb, Converter={StaticResource Kb}}" Width="115"
+                            <DataGridTextColumn Header="{loc:Loc L_Redo_remaining_bc878c91}" Binding="{Binding RedoBytesRemainingKb, Converter={StaticResource Kb}}" Width="115"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Log for undo" Binding="{Binding LogRemainingForUndoKb, Converter={StaticResource Kb}}" Width="110"
+                            <DataGridTextColumn Header="{loc:Loc L_Log_for_undo_6a5686cb}" Binding="{Binding LogRemainingForUndoKb, Converter={StaticResource Kb}}" Width="110"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Total log requiring undo" Binding="{Binding TotalLogRequiringUndoKb, Converter={StaticResource Kb}}" Width="*"
+                            <DataGridTextColumn Header="{loc:Loc L_Total_log_requiring_undo_74de431b}" Binding="{Binding TotalLogRequiringUndoKb, Converter={StaticResource Kb}}" Width="*"
                                                 ElementStyle="{StaticResource NumCell}"/>
                         </DataGrid.Columns>
                     </DataGrid>
 
                     <StackPanel Grid.Row="2" Margin="0,8,0,4">
-                        <TextBlock Text="Transport — per replica" Style="{StaticResource SectionHeading}" Margin="0,2,0,2"/>
+                        <TextBlock Text="{loc:Loc L_Transport_per_replica_0c0632a0}" Style="{StaticResource SectionHeading}" Margin="0,2,0,2"/>
                         <TextBlock Foreground="{DynamicResource SqlxTextMuted}" FontSize="11"
-                                   Text="Flow control is the metric that matters here: time spent throttled, and messages resent, both mean the link rather than the workload is setting the pace."/>
+                                   Text="{loc:Loc L_Flow_control_is_the_metric_that_matters_he_2a6ae944}"/>
                     </StackPanel>
 
                     <DataGrid x:Name="TransportGrid" Grid.Row="3" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
                             <!-- Shown verbatim: the counter object's instance naming has varied across releases. -->
-                            <DataGridTextColumn Header="Counter instance" Binding="{Binding Instance}" Width="220"/>
-                            <DataGridTextColumn Header="Flow control time" Binding="{Binding FlowControlTimeMsPerSec, Converter={StaticResource Num}}" Width="130"
+                            <DataGridTextColumn Header="{loc:Loc L_Counter_instance_f0252494}" Binding="{Binding Instance}" Width="220"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Flow_control_time_79ddb8a7}" Binding="{Binding FlowControlTimeMsPerSec, Converter={StaticResource Num}}" Width="130"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Flow control" Binding="{Binding FlowControlPerSec, Converter={StaticResource PerSec}}" Width="110"
+                            <DataGridTextColumn Header="{loc:Loc L_Flow_control_4d6a75ea}" Binding="{Binding FlowControlPerSec, Converter={StaticResource PerSec}}" Width="110"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Resent messages" Binding="{Binding ResentMessagesPerSec, Converter={StaticResource PerSec}}" Width="130"
+                            <DataGridTextColumn Header="{loc:Loc L_Resent_messages_c97bb7c7}" Binding="{Binding ResentMessagesPerSec, Converter={StaticResource PerSec}}" Width="130"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Sent to replica" Binding="{Binding BytesSentToReplicaPerSec, Converter={StaticResource ByteSec}}" Width="120"
+                            <DataGridTextColumn Header="{loc:Loc L_Sent_to_replica_2b781512}" Binding="{Binding BytesSentToReplicaPerSec, Converter={StaticResource ByteSec}}" Width="120"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Sent to transport" Binding="{Binding BytesSentToTransportPerSec, Converter={StaticResource ByteSec}}" Width="125"
+                            <DataGridTextColumn Header="{loc:Loc L_Sent_to_transport_9082ca36}" Binding="{Binding BytesSentToTransportPerSec, Converter={StaticResource ByteSec}}" Width="125"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Received" Binding="{Binding BytesReceivedFromReplicaPerSec, Converter={StaticResource ByteSec}}" Width="110"
+                            <DataGridTextColumn Header="{loc:Loc L_Received_27548c4f}" Binding="{Binding BytesReceivedFromReplicaPerSec, Converter={StaticResource ByteSec}}" Width="110"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Sends" Binding="{Binding SendsToReplicaPerSec, Converter={StaticResource PerSec}}" Width="95"
+                            <DataGridTextColumn Header="{loc:Loc L_Sends_ea0ced9d}" Binding="{Binding SendsToReplicaPerSec, Converter={StaticResource PerSec}}" Width="95"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Receives" Binding="{Binding ReceivesFromReplicaPerSec, Converter={StaticResource PerSec}}" Width="*"
+                            <DataGridTextColumn Header="{loc:Loc L_Receives_3052229a}" Binding="{Binding ReceivesFromReplicaPerSec, Converter={StaticResource PerSec}}" Width="*"
                                                 ElementStyle="{StaticResource NumCell}"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -532,7 +533,7 @@
                 Quorum is the one condition that takes every group offline at once, and no replica-state column
                 mentions it. Empty here is normal for a CLUSTER_TYPE = NONE read-scale group.
             -->
-            <TabItem Header="Cluster">
+            <TabItem Header="{loc:Loc L_Cluster_d75dc68b}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -548,26 +549,26 @@
                             Padding="12,9" Margin="0,4,0,8">
                         <UniformGrid Rows="1" Columns="3">
                             <StackPanel>
-                                <TextBlock Text="CLUSTER" Style="{StaticResource CardLabel}"/>
+                                <TextBlock Text="{loc:Loc L_CLUSTER_e3b9b526}" Style="{StaticResource CardLabel}"/>
                                 <TextBlock x:Name="ClusterNameText" Style="{StaticResource CardValue}" Text="—"/>
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="QUORUM TYPE" Style="{StaticResource CardLabel}"/>
+                                <TextBlock Text="{loc:Loc L_QUORUM_TYPE_4e323bb8}" Style="{StaticResource CardLabel}"/>
                                 <TextBlock x:Name="QuorumTypeText" Style="{StaticResource CardValue}" Text="—"/>
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="QUORUM STATE" Style="{StaticResource CardLabel}"/>
+                                <TextBlock Text="{loc:Loc L_QUORUM_STATE_eb4f5f5f}" Style="{StaticResource CardLabel}"/>
                                 <TextBlock x:Name="QuorumStateText" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6" Text="—"/>
                             </StackPanel>
                         </UniformGrid>
                     </Border>
 
-                    <TextBlock Grid.Row="1" Text="Quorum members" Style="{StaticResource SectionHeading}" Margin="0,0,0,4"/>
+                    <TextBlock Grid.Row="1" Text="{loc:Loc L_Quorum_members_071ab896}" Style="{StaticResource SectionHeading}" Margin="0,0,0,4"/>
                     <DataGrid x:Name="ClusterMemberGrid" Grid.Row="2" Style="{StaticResource MonitorGrid}" MinHeight="90">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Member" Binding="{Binding MemberName}" Width="240"/>
-                            <DataGridTextColumn Header="Type" Binding="{Binding MemberType, Converter={StaticResource Dash}}" Width="180"/>
-                            <DataGridTemplateColumn Header="State" Width="120" SortMemberPath="MemberState">
+                            <DataGridTextColumn Header="{loc:Loc L_Member_6853c98a}" Binding="{Binding MemberName}" Width="240"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Type_3deb7456}" Binding="{Binding MemberType, Converter={StaticResource Dash}}" Width="180"/>
+                            <DataGridTemplateColumn Header="{loc:Loc L_State_a7250206}" Width="120" SortMemberPath="MemberState">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding MemberState, Converter={StaticResource Dash}}" FontWeight="SemiBold"
@@ -576,31 +577,31 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <!-- The vote count is why a down member matters or does not. -->
-                            <DataGridTextColumn Header="Quorum votes" Binding="{Binding QuorumVotes, Converter={StaticResource Dash}}" Width="*"
+                            <DataGridTextColumn Header="{loc:Loc L_Quorum_votes_953e1eeb}" Binding="{Binding QuorumVotes, Converter={StaticResource Dash}}" Width="*"
                                                 ElementStyle="{StaticResource NumCell}"/>
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <TextBlock Grid.Row="3" Text="Replica join state" Style="{StaticResource SectionHeading}"/>
+                    <TextBlock Grid.Row="3" Text="{loc:Loc L_Replica_join_state_278afc39}" Style="{StaticResource SectionHeading}"/>
                     <DataGrid x:Name="ClusterNodeGrid" Grid.Row="4" Style="{StaticResource MonitorGrid}" MinHeight="90">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Availability group" Binding="{Binding AgName, Converter={StaticResource Dash}}" Width="180"/>
-                            <DataGridTextColumn Header="Replica" Binding="{Binding ReplicaServerName}" Width="200"/>
-                            <DataGridTextColumn Header="Cluster node" Binding="{Binding NodeName, Converter={StaticResource Dash}}" Width="200"/>
-                            <DataGridTextColumn Header="Join state" Binding="{Binding JoinState, Converter={StaticResource Dash}}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Availability_group_d9bc9980}" Binding="{Binding AgName, Converter={StaticResource Dash}}" Width="180"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Replica_7a1b287d}" Binding="{Binding ReplicaServerName}" Width="200"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Cluster_node_3121b508}" Binding="{Binding NodeName, Converter={StaticResource Dash}}" Width="200"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Join_state_42da395b}" Binding="{Binding JoinState, Converter={StaticResource Dash}}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <TextBlock Grid.Row="5" Text="Cluster networks" Style="{StaticResource SectionHeading}"/>
+                    <TextBlock Grid.Row="5" Text="{loc:Loc L_Cluster_networks_596d79b2}" Style="{StaticResource SectionHeading}"/>
                     <DataGrid x:Name="ClusterNetworkGrid" Grid.Row="6" Style="{StaticResource MonitorGrid}" MaxHeight="150">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Member" Binding="{Binding MemberName}" Width="240"/>
-                            <DataGridTextColumn Header="Subnet" Binding="{Binding NetworkSubnetIp, Converter={StaticResource Dash}}" Width="180"/>
-                            <DataGridTextColumn Header="Prefix" Binding="{Binding PrefixLength, Converter={StaticResource Dash}}" Width="70"
+                            <DataGridTextColumn Header="{loc:Loc L_Member_6853c98a}" Binding="{Binding MemberName}" Width="240"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Subnet_3678f119}" Binding="{Binding NetworkSubnetIp, Converter={StaticResource Dash}}" Width="180"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Prefix_90eceb01}" Binding="{Binding PrefixLength, Converter={StaticResource Dash}}" Width="70"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Mask" Binding="{Binding NetworkSubnetMask, Converter={StaticResource Dash}}" Width="150"/>
-                            <DataGridTextColumn Header="Public" Binding="{Binding IsPublic, Converter={StaticResource Glyph}}" Width="70"/>
-                            <DataGridTextColumn Header="IPv4" Binding="{Binding IsIpv4, Converter={StaticResource Glyph}}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Mask_8aadf165}" Binding="{Binding NetworkSubnetMask, Converter={StaticResource Dash}}" Width="150"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Public_dc5eb704}" Binding="{Binding IsPublic, Converter={StaticResource Glyph}}" Width="70"/>
+                            <DataGridTextColumn Header="{loc:Loc L_IPv4_f8a4e52f}" Binding="{Binding IsIpv4, Converter={StaticResource Glyph}}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
@@ -612,7 +613,7 @@
                 routing target with no URL is a read-intent configuration that silently does nothing. Neither is
                 visible anywhere else in this window.
             -->
-            <TabItem Header="Listeners">
+            <TabItem Header="{loc:Loc L_Listeners_0f57b521}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -622,19 +623,19 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Margin="0,2,0,4">
-                        <TextBlock Text="Listeners" Style="{StaticResource SectionHeading}" Margin="0,2,0,2"/>
+                        <TextBlock Text="{loc:Loc L_Listeners_0f57b521}" Style="{StaticResource SectionHeading}" Margin="0,2,0,2"/>
                         <TextBlock x:Name="ListenerHint" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11"
-                                   Text="One row per listener IP. In a multi-subnet listener only the IP in the current primary's subnet is expected to be online."/>
+                                   Text="{loc:Loc L_One_row_per_listener_IP_In_a_multi_subnet_fb7f4d9d}"/>
                     </StackPanel>
 
                     <DataGrid x:Name="ListenerGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Availability group" Binding="{Binding AgName}" Width="160"/>
-                            <DataGridTextColumn Header="DNS name" Binding="{Binding DnsName}" Width="200"/>
-                            <DataGridTextColumn Header="Port" Binding="{Binding Port, Converter={StaticResource Dash}}" Width="70"
+                            <DataGridTextColumn Header="{loc:Loc L_Availability_group_d9bc9980}" Binding="{Binding AgName}" Width="160"/>
+                            <DataGridTextColumn Header="{loc:Loc L_DNS_name_eab9038c}" Binding="{Binding DnsName}" Width="200"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Port_fe035157}" Binding="{Binding Port, Converter={StaticResource Dash}}" Width="70"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="IP address" Binding="{Binding IpAddress, Converter={StaticResource Dash}}" Width="150"/>
-                            <DataGridTemplateColumn Header="State" Width="130" SortMemberPath="StateDescription">
+                            <DataGridTextColumn Header="{loc:Loc L_IP_address_99a1caa5}" Binding="{Binding IpAddress, Converter={StaticResource Dash}}" Width="150"/>
+                            <DataGridTemplateColumn Header="{loc:Loc L_State_a7250206}" Width="130" SortMemberPath="StateDescription">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding StateDescription, Converter={StaticResource Dash}}" FontWeight="SemiBold"
@@ -642,34 +643,34 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Subnet mask" Binding="{Binding IpSubnetMask, Converter={StaticResource Dash}}" Width="140"/>
-                            <DataGridTextColumn Header="Subnet" Binding="{Binding NetworkSubnetIp, Converter={StaticResource Dash}}" Width="140"/>
-                            <DataGridTextColumn Header="DHCP" Binding="{Binding IsDhcp, Converter={StaticResource Glyph}}" Width="65"/>
-                            <DataGridTextColumn Header="Conformant" Binding="{Binding IsConformant, Converter={StaticResource Glyph}}" Width="95"/>
-                            <DataGridTextColumn Header="Cluster IP configuration" Binding="{Binding IpConfigurationFromCluster, Converter={StaticResource Dash}}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Subnet_mask_03d09432}" Binding="{Binding IpSubnetMask, Converter={StaticResource Dash}}" Width="140"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Subnet_3678f119}" Binding="{Binding NetworkSubnetIp, Converter={StaticResource Dash}}" Width="140"/>
+                            <DataGridTextColumn Header="{loc:Loc L_DHCP_a73114ea}" Binding="{Binding IsDhcp, Converter={StaticResource Glyph}}" Width="65"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Conformant_ebb50e23}" Binding="{Binding IsConformant, Converter={StaticResource Glyph}}" Width="95"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Cluster_IP_configuration_a8c4cd23}" Binding="{Binding IpConfigurationFromCluster, Converter={StaticResource Dash}}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <TextBlock Grid.Row="2" Text="Read-only routing" Style="{StaticResource SectionHeading}"/>
+                    <TextBlock Grid.Row="2" Text="{loc:Loc L_Read_only_routing_471cc68f}" Style="{StaticResource SectionHeading}"/>
                     <DataGrid x:Name="RoutingGrid" Grid.Row="3" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Availability group" Binding="{Binding AgName}" Width="160"/>
-                            <DataGridTextColumn Header="When primary is" Binding="{Binding SourceReplica}" Width="200"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Availability_group_d9bc9980}" Binding="{Binding AgName}" Width="160"/>
+                            <DataGridTextColumn Header="{loc:Loc L_When_primary_is_39c4006f}" Binding="{Binding SourceReplica}" Width="200"/>
                             <!-- Priority is the routing order, so it sorts ahead of the target for a reason. -->
-                            <DataGridTextColumn Header="Priority" Binding="{Binding RoutingPriority}" Width="75"
+                            <DataGridTextColumn Header="{loc:Loc L_Priority_886cbff9}" Binding="{Binding RoutingPriority}" Width="75"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Route read-intent to" Binding="{Binding TargetReplica}" Width="200"/>
-                            <DataGridTextColumn Header="Target role" Binding="{Binding TargetRole, Converter={StaticResource Dash}}" Width="110"/>
-                            <DataGridTextColumn Header="Target allows" Binding="{Binding TargetReadableSecondary, Converter={StaticResource Dash}}" Width="120"/>
-                            <DataGridTextColumn Header="Read-only routing URL" Binding="{Binding ReadOnlyRoutingUrl, Converter={StaticResource Dash}}" Width="240"/>
-                            <DataGridTextColumn Header="Read-write routing URL" Binding="{Binding ReadWriteRoutingUrl, Converter={StaticResource Dash}}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Route_read_intent_to_38a08548}" Binding="{Binding TargetReplica}" Width="200"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Target_role_909391bc}" Binding="{Binding TargetRole, Converter={StaticResource Dash}}" Width="110"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Target_allows_f2412aae}" Binding="{Binding TargetReadableSecondary, Converter={StaticResource Dash}}" Width="120"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Read_only_routing_URL_0754f375}" Binding="{Binding ReadOnlyRoutingUrl, Converter={StaticResource Dash}}" Width="240"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Read_write_routing_URL_d396d905}" Binding="{Binding ReadWriteRoutingUrl, Converter={StaticResource Dash}}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
             </TabItem>
 
             <!-- ============================ Seeding ============================ -->
-            <TabItem Header="Seeding">
+            <TabItem Header="{loc:Loc L_Seeding_2ac9cd89}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -678,10 +679,10 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0" Text="In-flight physical seeding" Style="{StaticResource SectionHeading}" Margin="0,2,0,4"/>
+                    <TextBlock Grid.Row="0" Text="{loc:Loc L_In_flight_physical_seeding_82c9dba2}" Style="{StaticResource SectionHeading}" Margin="0,2,0,4"/>
 
                     <TextBlock x:Name="SeedingEmpty" Grid.Row="1" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" Margin="0,0,0,6"
-                               Text="No seeding is currently in progress. sys.dm_hadr_physical_seeding_stats only reports active transfers."/>
+                               Text="{loc:Loc L_No_seeding_is_currently_in_progress_sys_dm_caa3b21a}"/>
 
                     <ItemsControl x:Name="SeedingCards" Grid.Row="2" Margin="0,0,0,4">
                         <ItemsControl.ItemTemplate>
@@ -707,7 +708,7 @@
                                             <Border Background="{DynamicResource SqlxOverlay}" CornerRadius="2" Padding="5,1" Margin="4,0,0,0">
                                                 <TextBlock Text="{Binding InternalState, Converter={StaticResource Dash}}" Foreground="{DynamicResource SqlxTextChrome}" FontSize="10"/>
                                             </Border>
-                                            <TextBlock Text="compressed" Foreground="{DynamicResource SqlxGood}" FontSize="10" Margin="6,0,0,0" VerticalAlignment="Center"
+                                            <TextBlock Text="{loc:Loc L_compressed_55641d5d}" Foreground="{DynamicResource SqlxGood}" FontSize="10" Margin="6,0,0,0" VerticalAlignment="Center"
                                                        Visibility="{Binding IsCompressionEnabled, Converter={StaticResource BoolVis}}"/>
                                         </StackPanel>
 
@@ -724,25 +725,25 @@
                                         <!-- Metrics strip -->
                                         <UniformGrid Grid.Row="2" Rows="1" Columns="5">
                                             <StackPanel>
-                                                <TextBlock Text="TRANSFERRED" Style="{StaticResource CardLabel}"/>
+                                                <TextBlock Text="{loc:Loc L_TRANSFERRED_e9afe10f}" Style="{StaticResource CardLabel}"/>
                                                 <TextBlock Text="{Binding TransferredBytes, Converter={StaticResource Bytes}}" Style="{StaticResource CardValue}"/>
                                             </StackPanel>
                                             <StackPanel>
-                                                <TextBlock Text="TOTAL SIZE" Style="{StaticResource CardLabel}"/>
+                                                <TextBlock Text="{loc:Loc L_TOTAL_SIZE_84f9e620}" Style="{StaticResource CardLabel}"/>
                                                 <TextBlock Text="{Binding DatabaseSizeBytes, Converter={StaticResource Bytes}}" Style="{StaticResource CardValue}"/>
                                             </StackPanel>
                                             <StackPanel>
-                                                <TextBlock Text="TRANSFER RATE" Style="{StaticResource CardLabel}"/>
+                                                <TextBlock Text="{loc:Loc L_TRANSFER_RATE_fd3f6e02}" Style="{StaticResource CardLabel}"/>
                                                 <TextBlock Text="{Binding TransferRateBytesPerSecond, Converter={StaticResource ByteRate}}"
                                                            Foreground="{DynamicResource SqlxGood}" FontSize="12" Margin="0,0,0,6"/>
                                             </StackPanel>
                                             <StackPanel>
-                                                <TextBlock Text="REMAINING" Style="{StaticResource CardLabel}"/>
+                                                <TextBlock Text="{loc:Loc L_REMAINING_03e91053}" Style="{StaticResource CardLabel}"/>
                                                 <TextBlock Text="{Binding EstimatedSecondsRemaining, Converter={StaticResource Secs}}"
                                                            Foreground="{DynamicResource SqlxSynFunction}" FontSize="12" Margin="0,0,0,6"/>
                                             </StackPanel>
                                             <StackPanel>
-                                                <TextBlock Text="STARTED (UTC)" Style="{StaticResource CardLabel}"/>
+                                                <TextBlock Text="{loc:Loc L_STARTED_UTC_a536192a}" Style="{StaticResource CardLabel}"/>
                                                 <TextBlock Text="{Binding StartTimeUtc, Converter={StaticResource Ts}}" Style="{StaticResource CardValue}"/>
                                             </StackPanel>
                                         </UniformGrid>
@@ -763,13 +764,13 @@
                     </ItemsControl>
 
                     <StackPanel Grid.Row="3">
-                        <TextBlock Text="Seeding attempts" Style="{StaticResource SectionHeading}"/>
+                        <TextBlock Text="{loc:Loc L_Seeding_attempts_1e72de40}" Style="{StaticResource SectionHeading}"/>
                         <DataGrid x:Name="AutoSeedGrid" Style="{StaticResource MonitorGrid}" MaxHeight="320">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Availability group" Binding="{Binding AgName, Converter={StaticResource Dash}}" Width="140"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Availability_group_d9bc9980}" Binding="{Binding AgName, Converter={StaticResource Dash}}" Width="140"/>
                                 <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="160"/>
-                                <DataGridTextColumn Header="Source" Binding="{Binding IsSource, Converter={StaticResource Glyph}}" Width="60"/>
-                                <DataGridTemplateColumn Header="State" Width="150" SortMemberPath="CurrentState">
+                                <DataGridTextColumn Header="{loc:Loc L_Source_6da13add}" Binding="{Binding IsSource, Converter={StaticResource Glyph}}" Width="60"/>
+                                <DataGridTemplateColumn Header="{loc:Loc L_State_a7250206}" Width="150" SortMemberPath="CurrentState">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding CurrentState, Converter={StaticResource Dash}}"
@@ -777,13 +778,13 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Seeded" Binding="{Binding PerformedSeeding, Converter={StaticResource Glyph}}" Width="65"/>
-                                <DataGridTextColumn Header="Started" Binding="{Binding StartTime, Converter={StaticResource Ts}}" Width="140"/>
-                                <DataGridTextColumn Header="Completed" Binding="{Binding CompletionTime, Converter={StaticResource Ts}}" Width="140"/>
-                                <DataGridTextColumn Header="Attempts" Binding="{Binding NumberOfAttempts}" Width="75" ElementStyle="{StaticResource NumCell}"/>
-                                <DataGridTextColumn Header="Error" Binding="{Binding ErrorCode, Converter={StaticResource Dash}}" Width="70"
+                                <DataGridTextColumn Header="{loc:Loc L_Seeded_51095bb5}" Binding="{Binding PerformedSeeding, Converter={StaticResource Glyph}}" Width="65"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Started_faa9e7e7}" Binding="{Binding StartTime, Converter={StaticResource Ts}}" Width="140"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Completed_1798b3ba}" Binding="{Binding CompletionTime, Converter={StaticResource Ts}}" Width="140"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Attempts_5a29585e}" Binding="{Binding NumberOfAttempts}" Width="75" ElementStyle="{StaticResource NumCell}"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Error_7f2f6a15}" Binding="{Binding ErrorCode, Converter={StaticResource Dash}}" Width="70"
                                                     ElementStyle="{StaticResource NumCell}"/>
-                                <DataGridTextColumn Header="Failure state" Binding="{Binding FailureState, Converter={StaticResource Dash}}" Width="*"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Failure_state_b685aacd}" Binding="{Binding FailureState, Converter={StaticResource Dash}}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
@@ -791,7 +792,7 @@
             </TabItem>
 
             <!-- ============================ Errors ============================ -->
-            <TabItem Header="Errors">
+            <TabItem Header="{loc:Loc L_Errors_805e86a8}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -799,30 +800,30 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,4,0,6">
-                        <Button x:Name="LoadEventsButton" Content="Load recent events" Style="{StaticResource ToolButton}"
+                        <Button x:Name="LoadEventsButton" Content="{loc:Loc L_Load_recent_events_40c8df7f}" Style="{StaticResource ToolButton}"
                                 Click="LoadEvents_Click" Padding="14,4"
-                                ToolTip="Read the AlwaysOn_health extended-event session's current file"/>
+                                ToolTip="{loc:Loc L_Read_the_AlwaysOn_health_extended_event_se_6f1e9f75}"/>
                         <ComboBox x:Name="EventCountCombo" Style="{StaticResource ToolCombo}" Margin="6,0,0,0" Width="90"
-                                  ToolTip="How many of the most recent events to return"/>
-                        <CheckBox x:Name="ErrorsOnlyCheck" Content="Errors only" Style="{StaticResource ToolCheck}" Margin="10,0,0,0"
+                                  ToolTip="{loc:Loc L_How_many_of_the_most_recent_events_to_retu_b9696acc}"/>
+                        <CheckBox x:Name="ErrorsOnlyCheck" Content="{loc:Loc L_Errors_only_970d9abe}" Style="{StaticResource ToolCheck}" Margin="10,0,0,0"
                                   Checked="ErrorsOnly_Changed" Unchecked="ErrorsOnly_Changed"
-                                  ToolTip="Hide informational state-change events and show only severity 16+ and lease/error events"/>
+                                  ToolTip="{loc:Loc L_Hide_informational_state_change_events_and_f6a2038f}"/>
                         <TextBlock x:Name="EventsHint" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center"
-                                   Text="Loads on demand — parsing the event file is too expensive to sit on the refresh timer."/>
+                                   Text="{loc:Loc L_Loads_on_demand_parsing_the_event_file_is_084d1e89}"/>
                     </StackPanel>
 
                     <DataGrid x:Name="EventGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="When" Binding="{Binding EventTimeLocal, Converter={StaticResource Ts}}" Width="145"/>
-                            <DataGridTextColumn Header="Event" Binding="{Binding EventName}" Width="230"/>
-                            <DataGridTextColumn Header="Error" Binding="{Binding ErrorNumber, Converter={StaticResource Dash}}" Width="70"
+                            <DataGridTextColumn Header="{loc:Loc L_Event_ad8919ac}" Binding="{Binding EventName}" Width="230"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Error_7f2f6a15}" Binding="{Binding ErrorNumber, Converter={StaticResource Dash}}" Width="70"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Sev" Binding="{Binding Severity, Converter={StaticResource Dash}}" Width="55"
+                            <DataGridTextColumn Header="{loc:Loc L_Sev_485402a3}" Binding="{Binding Severity, Converter={StaticResource Dash}}" Width="55"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Availability group" Binding="{Binding AgName, Converter={StaticResource Dash}}" Width="130"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Availability_group_d9bc9980}" Binding="{Binding AgName, Converter={StaticResource Dash}}" Width="130"/>
                             <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="140"/>
-                            <DataGridTextColumn Header="Replica" Binding="{Binding ReplicaServerName, Converter={StaticResource Dash}}" Width="140"/>
-                            <DataGridTextColumn Header="Message" Binding="{Binding Message, Converter={StaticResource Dash}}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Replica_7a1b287d}" Binding="{Binding ReplicaServerName, Converter={StaticResource Dash}}" Width="140"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Message_68f4145f}" Binding="{Binding Message, Converter={StaticResource Dash}}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
@@ -837,7 +838,7 @@
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="StatusText" sqlxtheme:StatusFooter.Track="True" Grid.Column="0" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11"
                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                       Text="Open a query window connected to a replica, then press Refresh."/>
+                       Text="{loc:Loc L_Open_a_query_window_connected_to_a_replica_5c6d26f5}"/>
             <TextBlock x:Name="TimingText" Grid.Column="1" Foreground="{DynamicResource SqlxHeading}" FontSize="11" Margin="8,0,2,0"
                        VerticalAlignment="Center"/>
         </Grid>

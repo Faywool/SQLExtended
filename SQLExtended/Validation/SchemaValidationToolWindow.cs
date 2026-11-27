@@ -1,5 +1,6 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Validation;
 
@@ -12,7 +13,7 @@ public sealed class SchemaValidationToolWindow : ToolWindowPane
 {
     public SchemaValidationToolWindow() : base(null)
     {
-        Caption = "Schema Validation";
+        Caption = Loc.Instance["ToolWindow_SchemaValidation"];
         Content = new SchemaValidationControl();
     }
 }

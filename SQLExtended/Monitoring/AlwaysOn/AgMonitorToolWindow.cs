@@ -1,5 +1,6 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Monitoring.AlwaysOn;
 
@@ -13,7 +14,7 @@ namespace SQLExtended.Monitoring.AlwaysOn;
 [Guid("B7E3F1A2-9C4D-4E8F-A1B2-C3D4E5F60007")]
 public sealed class AgMonitorToolWindow : ToolWindowPane, IPinnedMonitorPane
 {
-    private const string BaseCaption = "Always On";
+    private static readonly string BaseCaption = Loc.Instance["ToolWindow_AlwaysOn"];
 
     public AgMonitorToolWindow() : base(null)
     {

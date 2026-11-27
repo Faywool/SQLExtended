@@ -1,6 +1,7 @@
 <UserControl x:Class="SQLExtended.Monitoring.Jobs.JobsControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:SQLExtended.Localization" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
              xmlns:local="clr-namespace:SQLExtended.Monitoring.Jobs"
              xmlns:mon="clr-namespace:SQLExtended.Monitoring"
              Background="{DynamicResource SqlxSurface}">
@@ -63,28 +64,28 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <Button x:Name="RefreshButton" Content="Refresh" Style="{StaticResource ToolButton}" Click="Refresh_Click"
-                        Padding="14,4" ToolTip="Read the current job state from msdb now"/>
-                <CheckBox x:Name="AutoRefreshCheck" Content="Auto" Style="{StaticResource ToolCheck}" Margin="8,0,0,0"
+                <Button x:Name="RefreshButton" Content="{loc:Loc L_Refresh_56e3badc}" Style="{StaticResource ToolButton}" Click="Refresh_Click"
+                        Padding="14,4" ToolTip="{loc:Loc L_Read_the_current_job_state_from_msdb_now_6ef4b1c9}"/>
+                <CheckBox x:Name="AutoRefreshCheck" Content="{loc:Loc L_Auto_c614ba7c}" Style="{StaticResource ToolCheck}" Margin="8,0,0,0"
                           Checked="AutoRefresh_Changed" Unchecked="AutoRefresh_Changed"
-                          ToolTip="Poll msdb on a timer"/>
+                          ToolTip="{loc:Loc L_Poll_msdb_on_a_timer_136bcd10}"/>
                 <ComboBox x:Name="IntervalCombo" Style="{StaticResource ToolCombo}" Margin="6,0,0,0" Width="72"
                           SelectionChanged="Interval_Changed"
-                          ToolTip="How often to poll while Auto is on"/>
+                          ToolTip="{loc:Loc L_How_often_to_poll_while_Auto_is_on_7ad1e69f}"/>
                 <Border Width="1" Background="{DynamicResource SqlxControlHover}" Margin="10,2,10,2"/>
-                <Button x:Name="CopyButton" Content="Copy tab" Style="{StaticResource ToolButton}" Click="CopyTab_Click"
-                        ToolTip="Copy the active tab's grid as tab-separated text"/>
-                <Button x:Name="ScriptButton" Content="Open as query" Style="{StaticResource ToolButton}" Margin="4,0,0,0"
+                <Button x:Name="CopyButton" Content="{loc:Loc L_Copy_tab_1a2fd3b8}" Style="{StaticResource ToolButton}" Click="CopyTab_Click"
+                        ToolTip="{loc:Loc L_Copy_the_active_tab_s_grid_as_tab_separate_4ca1335d}"/>
+                <Button x:Name="ScriptButton" Content="{loc:Loc L_Open_as_query_2025fa68}" Style="{StaticResource ToolButton}" Margin="4,0,0,0"
                         Click="OpenAsQuery_Click"
-                        ToolTip="Open the T-SQL behind the active tab in a new query window"/>
+                        ToolTip="{loc:Loc L_Open_the_T_SQL_behind_the_active_tab_in_a_46652292}"/>
                 <Border Width="1" Background="{DynamicResource SqlxControlHover}" Margin="10,2,10,2"/>
-                <TextBlock Text="Filter" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                <TextBlock Text="{loc:Loc L_Filter_d7decf1a}" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" VerticalAlignment="Center" Margin="0,0,5,0"/>
                 <TextBox x:Name="FilterBox" Width="160" Background="{DynamicResource SqlxControl}" Foreground="{DynamicResource SqlxTextChrome}" BorderBrush="{DynamicResource SqlxBorderStrong}"
                          FontSize="12" Padding="4,2" VerticalAlignment="Center" TextChanged="Filter_Changed"
-                         ToolTip="Substring match on job name, category and owner"/>
-                <CheckBox x:Name="ShowHiddenCheck" Content="Show hidden categories" Style="{StaticResource ToolCheck}" Margin="10,0,0,0"
+                         ToolTip="{loc:Loc L_Substring_match_on_job_name_category_and_o_bba8e866}"/>
+                <CheckBox x:Name="ShowHiddenCheck" Content="{loc:Loc L_Show_hidden_categories_cc68d5e1}" Style="{StaticResource ToolCheck}" Margin="10,0,0,0"
                           Checked="ShowHidden_Changed" Unchecked="ShowHidden_Changed"
-                          ToolTip="Include jobs in the categories hidden by default (Report Server, configurable in Settings)"/>
+                          ToolTip="{loc:Loc L_Include_jobs_in_the_categories_hidden_by_d_bea7a8d6}"/>
             </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,4,0">
@@ -109,11 +110,11 @@
                            VerticalAlignment="Center"/>
 
                 <!-- Copy takes the whole detail, stack trace included — the message alone is rarely enough to act on. -->
-                <Button x:Name="NoticeCopyButton" Grid.Column="1" Content="Copy" Style="{StaticResource NoticeButton}"
+                <Button x:Name="NoticeCopyButton" Grid.Column="1" Content="{loc:Loc L_Copy_af74f7c5}" Style="{StaticResource NoticeButton}"
                         Margin="8,0,0,0" Click="NoticeCopy_Click"
-                        ToolTip="Copy this message and its full detail to the clipboard"/>
+                        ToolTip="{loc:Loc L_Copy_this_message_and_its_full_detail_to_t_1c31a8b1}"/>
                 <Button x:Name="NoticeCloseButton" Grid.Column="2" Content="✕" Style="{StaticResource NoticeButton}"
-                        Margin="4,0,0,0" Padding="6,1" Click="NoticeClose_Click" ToolTip="Dismiss this message"/>
+                        Margin="4,0,0,0" Padding="6,1" Click="NoticeClose_Click" ToolTip="{loc:Loc L_Dismiss_this_message_d154be7a}"/>
             </Grid>
         </Border>
 
@@ -125,7 +126,7 @@
             </TabControl.ItemContainerStyle>
 
             <!-- ============================ Jobs ============================ -->
-            <TabItem Header="Jobs">
+            <TabItem Header="{loc:Loc L_Jobs_437736fd}">
                 <DataGrid x:Name="JobGrid" Style="{StaticResource MonitorGrid}" SelectionUnit="FullRow"
                           SelectionMode="Single" SelectionChanged="JobGrid_SelectionChanged"
                           MouseDoubleClick="JobGrid_MouseDoubleClick" KeyDown="JobGrid_KeyDown"
@@ -138,18 +139,18 @@
                             the menu does not reflow between right-clicks.
                         -->
                         <ContextMenu Background="{DynamicResource SqlxSurfaceAlt}" Foreground="{DynamicResource SqlxTextChrome}" Opened="JobContextMenu_Opened">
-                            <MenuItem x:Name="RunNowItem" Header="Run Now" Click="RunNow_Click"
-                                      ToolTip="EXEC msdb.dbo.sp_start_job — Agent starts the job asynchronously"/>
-                            <MenuItem x:Name="StopItem" Header="Stop" Click="Stop_Click"
-                                      ToolTip="EXEC msdb.dbo.sp_stop_job — stops the job mid-step"/>
+                            <MenuItem x:Name="RunNowItem" Header="{loc:Loc L_Run_Now_4ee85a62}" Click="RunNow_Click"
+                                      ToolTip="{loc:Loc L_EXEC_msdb_dbo_sp_start_job_Agent_starts_th_c4d3ccb4}"/>
+                            <MenuItem x:Name="StopItem" Header="{loc:Loc L_Stop_9e253470}" Click="Stop_Click"
+                                      ToolTip="{loc:Loc L_EXEC_msdb_dbo_sp_stop_job_stops_the_job_mi_958f777f}"/>
                             <Separator/>
-                            <MenuItem x:Name="EnableItem" Header="Enable" Click="Enable_Click"
-                                      ToolTip="Allow the job to run on its schedule"/>
-                            <MenuItem x:Name="DisableItem" Header="Disable" Click="Disable_Click"
-                                      ToolTip="Stop the job running on its schedule. It can still be started by hand."/>
+                            <MenuItem x:Name="EnableItem" Header="{loc:Loc L_Enable_20063ad9}" Click="Enable_Click"
+                                      ToolTip="{loc:Loc L_Allow_the_job_to_run_on_its_schedule_be1cf78f}"/>
+                            <MenuItem x:Name="DisableItem" Header="{loc:Loc L_Disable_9a7d4e06}" Click="Disable_Click"
+                                      ToolTip="{loc:Loc L_Stop_the_job_running_on_its_schedule_It_ca_eb3d3dc0}"/>
                             <Separator/>
-                            <MenuItem x:Name="PropertiesItem" Header="Job Properties…" Click="JobProperties_Click"
-                                      ToolTip="Open SSMS's own Job Properties dialog for the selected job"/>
+                            <MenuItem x:Name="PropertiesItem" Header="{loc:Loc L_Job_Properties_66c8a900}" Click="JobProperties_Click"
+                                      ToolTip="{loc:Loc L_Open_SSMS_s_own_Job_Properties_dialog_for_673c096b}"/>
                         </ContextMenu>
                     </DataGrid.ContextMenu>
                     <DataGrid.RowStyle>
@@ -164,11 +165,11 @@
                         </Style>
                     </DataGrid.RowStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Job" Binding="{Binding Name}" Width="240"/>
-                        <DataGridTextColumn Header="Enabled" Binding="{Binding IsEnabled, Converter={StaticResource Glyph}}" Width="65"/>
-                        <DataGridTextColumn Header="Category" Binding="{Binding Category, Converter={StaticResource Dash}}" Width="150"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Job_30c8cb83}" Binding="{Binding Name}" Width="240"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Enabled_df174a3f}" Binding="{Binding IsEnabled, Converter={StaticResource Glyph}}" Width="65"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Category_a3c686e7}" Binding="{Binding Category, Converter={StaticResource Dash}}" Width="150"/>
 
-                        <DataGridTemplateColumn Header="Status" Width="80" SortMemberPath="Status">
+                        <DataGridTemplateColumn Header="{loc:Loc L_Status_bae7d5be}" Width="80" SortMemberPath="Status">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Status}" FontWeight="SemiBold"
@@ -177,11 +178,11 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <DataGridTextColumn Header="Current step" Binding="{Binding CurrentStep, Converter={StaticResource Dash}}" Width="200"/>
-                        <DataGridTextColumn Header="Elapsed" Binding="{Binding ElapsedSeconds, Converter={StaticResource Secs}}" Width="80"
+                        <DataGridTextColumn Header="{loc:Loc L_Current_step_be1ac4e3}" Binding="{Binding CurrentStep, Converter={StaticResource Dash}}" Width="200"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Elapsed_5fc97790}" Binding="{Binding ElapsedSeconds, Converter={StaticResource Secs}}" Width="80"
                                             ElementStyle="{StaticResource NumCell}"/>
 
-                        <DataGridTemplateColumn Header="Last outcome" Width="110" SortMemberPath="LastRunOutcomeText">
+                        <DataGridTemplateColumn Header="{loc:Loc L_Last_outcome_ac130592}" Width="110" SortMemberPath="LastRunOutcomeText">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding LastRunOutcomeText, Converter={StaticResource Dash}}" FontWeight="SemiBold"
@@ -191,28 +192,28 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <DataGridTextColumn Header="Last run" Binding="{Binding LastRunDate, Converter={StaticResource Ts}}" Width="140"/>
-                        <DataGridTextColumn Header="Last duration" Binding="{Binding LastRunDurationSeconds, Converter={StaticResource Secs}}"
+                        <DataGridTextColumn Header="{loc:Loc L_Last_run_333c63a5}" Binding="{Binding LastRunDate, Converter={StaticResource Ts}}" Width="140"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Last_duration_5d55542b}" Binding="{Binding LastRunDurationSeconds, Converter={StaticResource Secs}}"
                                             Width="100" ElementStyle="{StaticResource NumCell}"/>
                         <!-- The tooltip has to hang off a header template; DataGridColumn is not a FrameworkElement. -->
-                        <DataGridTextColumn Header="Avg duration" Binding="{Binding AverageDurationSeconds, Converter={StaticResource Secs}}"
+                        <DataGridTextColumn Header="{loc:Loc L_Avg_duration_9f47e27a}" Binding="{Binding AverageDurationSeconds, Converter={StaticResource Secs}}"
                                             Width="100" ElementStyle="{StaticResource NumCell}">
                             <DataGridTextColumn.HeaderTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding}"
-                                               ToolTip="Mean of the recent successful runs only — a job that failed after two seconds would otherwise skew this"/>
+                                               ToolTip="{loc:Loc L_Mean_of_the_recent_successful_runs_only_a_37c97de7}"/>
                                 </DataTemplate>
                             </DataGridTextColumn.HeaderTemplate>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="Next run" Binding="{Binding NextRunDate, Converter={StaticResource Ts}}" Width="140"/>
-                        <DataGridTextColumn Header="Owner" Binding="{Binding Owner, Converter={StaticResource Dash}}" Width="150"/>
-                        <DataGridTextColumn Header="Notification e-mail" Binding="{Binding NotificationEmail, Converter={StaticResource Dash}}" Width="*"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Next_run_6c03cbdc}" Binding="{Binding NextRunDate, Converter={StaticResource Ts}}" Width="140"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Owner_89ff3122}" Binding="{Binding Owner, Converter={StaticResource Dash}}" Width="150"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Notification_e_mail_06aecaec}" Binding="{Binding NotificationEmail, Converter={StaticResource Dash}}" Width="*"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
 
             <!-- ============================ Steps ============================ -->
-            <TabItem Header="Steps">
+            <TabItem Header="{loc:Loc L_Steps_cdde4f20}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -221,20 +222,20 @@
 
                     <TextBlock x:Name="StepsHint" Grid.Row="0" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" Margin="2,2,2,6"
                                TextTrimming="CharacterEllipsis"
-                               Text="Select a job on the Jobs tab — steps load on demand rather than on the refresh timer."/>
+                               Text="{loc:Loc L_Select_a_job_on_the_Jobs_tab_steps_load_on_427899fa}"/>
 
                     <DataGrid x:Name="StepGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="#" Binding="{Binding StepId}" Width="45" ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Step" Binding="{Binding StepName}" Width="240"/>
-                            <DataGridTextColumn Header="Subsystem" Binding="{Binding Subsystem, Converter={StaticResource Dash}}" Width="110"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Step_dc416e10}" Binding="{Binding StepName}" Width="240"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Subsystem_b1a08168}" Binding="{Binding Subsystem, Converter={StaticResource Dash}}" Width="110"/>
                             <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="130"/>
-                            <DataGridTextColumn Header="Run as" Binding="{Binding ProxyName, Converter={StaticResource Dash}}" Width="120"/>
-                            <DataGridTextColumn Header="On success" Binding="{Binding OnSuccessAction}" Width="130"/>
-                            <DataGridTextColumn Header="On failure" Binding="{Binding OnFailAction}" Width="130"/>
-                            <DataGridTextColumn Header="Retries" Binding="{Binding RetryAttempts}" Width="60" ElementStyle="{StaticResource NumCell}"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Run_as_dcbff7a7}" Binding="{Binding ProxyName, Converter={StaticResource Dash}}" Width="120"/>
+                            <DataGridTextColumn Header="{loc:Loc L_On_success_587fdc7f}" Binding="{Binding OnSuccessAction}" Width="130"/>
+                            <DataGridTextColumn Header="{loc:Loc L_On_failure_a4960115}" Binding="{Binding OnFailAction}" Width="130"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Retries_13093e56}" Binding="{Binding RetryAttempts}" Width="60" ElementStyle="{StaticResource NumCell}"/>
 
-                            <DataGridTemplateColumn Header="Last outcome" Width="110" SortMemberPath="LastRunOutcomeText">
+                            <DataGridTemplateColumn Header="{loc:Loc L_Last_outcome_ac130592}" Width="110" SortMemberPath="LastRunOutcomeText">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding LastRunOutcomeText, Converter={StaticResource Dash}}"
@@ -243,10 +244,10 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <DataGridTextColumn Header="Last run" Binding="{Binding LastRunDate, Converter={StaticResource Ts}}" Width="140"/>
-                            <DataGridTextColumn Header="Duration" Binding="{Binding LastRunDurationSeconds, Converter={StaticResource Secs}}"
+                            <DataGridTextColumn Header="{loc:Loc L_Last_run_333c63a5}" Binding="{Binding LastRunDate, Converter={StaticResource Ts}}" Width="140"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Duration_1370004d}" Binding="{Binding LastRunDurationSeconds, Converter={StaticResource Secs}}"
                                                 Width="90" ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Command" Binding="{Binding Command, Converter={StaticResource OneLine}}" Width="*"
+                            <DataGridTextColumn Header="{loc:Loc L_Command_8901895f}" Binding="{Binding Command, Converter={StaticResource OneLine}}" Width="*"
                                                 ElementStyle="{StaticResource SqlCell}"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -254,7 +255,7 @@
             </TabItem>
 
             <!-- ============================ History ============================ -->
-            <TabItem Header="History">
+            <TabItem Header="{loc:Loc L_History_90ccd649}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -262,20 +263,20 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
-                        <CheckBox x:Name="JobOutcomesOnlyCheck" Content="Job outcomes only" Style="{StaticResource ToolCheck}"
+                        <CheckBox x:Name="JobOutcomesOnlyCheck" Content="{loc:Loc L_Job_outcomes_only_9c2754bd}" Style="{StaticResource ToolCheck}"
                                   Checked="JobOutcomesOnly_Changed" Unchecked="JobOutcomesOnly_Changed"
-                                  ToolTip="Show only the job-level summary row Agent writes after the last step, hiding the per-step rows"/>
+                                  ToolTip="{loc:Loc L_Show_only_the_job_level_summary_row_Agent_a23501ca}"/>
                         <TextBlock x:Name="HistoryHint" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis"
-                                   Text="Select a job on the Jobs tab — history loads on demand; sysjobhistory is too large to sit on the refresh timer."/>
+                                   Text="{loc:Loc L_Select_a_job_on_the_Jobs_tab_history_loads_a7cf6254}"/>
                     </StackPanel>
 
                     <DataGrid x:Name="HistoryGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="When" Binding="{Binding RunDate, Converter={StaticResource Ts}}" Width="150"/>
-                            <DataGridTextColumn Header="Step" Binding="{Binding StepLabel}" Width="240"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Step_dc416e10}" Binding="{Binding StepLabel}" Width="240"/>
 
-                            <DataGridTemplateColumn Header="Outcome" Width="110" SortMemberPath="RunStatusText">
+                            <DataGridTemplateColumn Header="{loc:Loc L_Outcome_d3f06106}" Width="110" SortMemberPath="RunStatusText">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding RunStatusText, Converter={StaticResource Dash}}" FontWeight="SemiBold"
@@ -284,12 +285,12 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <DataGridTextColumn Header="Duration" Binding="{Binding DurationSeconds, Converter={StaticResource Secs}}"
+                            <DataGridTextColumn Header="{loc:Loc L_Duration_1370004d}" Binding="{Binding DurationSeconds, Converter={StaticResource Secs}}"
                                                 Width="90" ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Retries" Binding="{Binding RetriesAttempted}" Width="60"
+                            <DataGridTextColumn Header="{loc:Loc L_Retries_13093e56}" Binding="{Binding RetriesAttempted}" Width="60"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Server" Binding="{Binding ServerName, Converter={StaticResource Dash}}" Width="120"/>
-                            <DataGridTextColumn Header="Message" Binding="{Binding Message, Converter={StaticResource OneLine}}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Server_cb0cb170}" Binding="{Binding ServerName, Converter={StaticResource Dash}}" Width="120"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Message_68f4145f}" Binding="{Binding Message, Converter={StaticResource OneLine}}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
@@ -304,7 +305,7 @@
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="StatusText" sqlxtheme:StatusFooter.Track="True" Grid.Column="0" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11"
                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                       Text="Open a query window connected to the server whose Agent jobs you want, then press Refresh."/>
+                       Text="{loc:Loc L_Open_a_query_window_connected_to_the_serve_e566e2a7}"/>
             <TextBlock x:Name="TimingText" Grid.Column="1" Foreground="{DynamicResource SqlxHeading}" FontSize="11" Margin="8,0,2,0"
                        VerticalAlignment="Center"/>
         </Grid>

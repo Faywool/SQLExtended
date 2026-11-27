@@ -44,6 +44,14 @@
   </ItemGroup>
 
   <!-- The compare, from the extension. Links keep the folder shape, so the XAML's relative Source="Theme.xaml" resolves. -->
+  <!-- The compare view is also linked into this shell, so it needs the same JSON catalogue and Loc helper. -->
+  <ItemGroup>
+    <Compile Include="..\SQLExtended\Localization\Loc.cs" Link="Localization\Loc.cs" />
+    <Compile Include="..\SQLExtended\Localization\LocExtension.cs" Link="Localization\LocExtension.cs" />
+    <EmbeddedResource Include="..\SQLExtended\Localization\en.json" Link="Localization\en.json" LogicalName="SQLExtended.Localization.en.json" />
+    <EmbeddedResource Include="..\SQLExtended\Localization\zh-CN.json" Link="Localization\zh-CN.json" LogicalName="SQLExtended.Localization.zh-CN.json" />
+  </ItemGroup>
+
   <ItemGroup>
     <Compile Include="..\SQLExtended\SchemaCompare\Engine\*.cs" Link="SchemaCompare\Engine\%(Filename)%(Extension)" />
     <Compile Include="..\SQLExtended\SchemaCompare\UI\*.cs" Exclude="..\SQLExtended\SchemaCompare\UI\*.xaml.cs" Link="SchemaCompare\UI\%(Filename)%(Extension)" />

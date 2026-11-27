@@ -1,6 +1,7 @@
 <UserControl x:Class="SQLExtended.ScriptCast.ScriptCastControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:SQLExtended.Localization" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
              Background="{DynamicResource SqlxSurface}" Foreground="{DynamicResource SqlxText}"
              FontFamily="Segoe UI" FontSize="12" UseLayoutRounding="True">
 
@@ -44,34 +45,34 @@
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                     <Button x:Name="CastButton" Style="{StaticResource AccentButton}" Content="Cast" MinWidth="70" Click="OnCast"
-                            ToolTip="Run the script on every ticked database (F5)"/>
-                    <Button x:Name="CancelButton" Content="Cancel" Margin="6,0,0,0" IsEnabled="False" Click="OnCancel"/>
+                            ToolTip="{loc:Loc L_Run_the_script_on_every_ticked_database_F5_0aa67c0f}"/>
+                    <Button x:Name="CancelButton" Content="{loc:Loc L_Cancel_77dfd213}" Margin="6,0,0,0" IsEnabled="False" Click="OnCancel"/>
                     <Border Width="1" Margin="12,2" Background="{DynamicResource SqlxDivider}"/>
-                    <TextBlock Style="{StaticResource Dim}" Text="Cast List:"/>
-                    <TextBlock x:Name="ListName" Margin="6,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="(none)"
+                    <TextBlock Style="{StaticResource Dim}" Text="{loc:Loc L_Cast_List_ded179ba}"/>
+                    <TextBlock x:Name="ListName" Margin="6,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="{loc:Loc L_none_3c6b183d}"
                                Foreground="{DynamicResource SqlxTextStrong}"/>
-                    <Button Content="Load…" Margin="10,0,0,0" Click="OnLoadList"/>
-                    <Button Content="Save…" Margin="6,0,0,0" Click="OnSaveList" ToolTip="Save the ticked databases as a Cast List"/>
-                    <Button x:Name="OpenJsonButton" Content="Open JSON" Margin="6,0,0,0" IsEnabled="False" Click="OnOpenJson"
-                            ToolTip="Open the Cast List file in an SSMS tab. Saving it reloads the list here."/>
+                    <Button Content="{loc:Loc L_Load_46172121}" Margin="10,0,0,0" Click="OnLoadList"/>
+                    <Button Content="{loc:Loc L_Save_6e79b13b}" Margin="6,0,0,0" Click="OnSaveList" ToolTip="{loc:Loc L_Save_the_ticked_databases_as_a_Cast_List_7e6113b4}"/>
+                    <Button x:Name="OpenJsonButton" Content="{loc:Loc L_Open_JSON_4ad650f3}" Margin="6,0,0,0" IsEnabled="False" Click="OnOpenJson"
+                            ToolTip="{loc:Loc L_Open_the_Cast_List_file_in_an_SSMS_tab_Sav_1aa4cdd6}"/>
                 </StackPanel>
                 <TextBlock x:Name="SourceText" Style="{StaticResource Dim}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="12,0,0,0"/>
             </DockPanel>
             <!-- Transaction mode (issue #13, stage 2). Commit All / Rollback All are enabled by ScriptCastControl.UpdateTxButtons. -->
             <DockPanel LastChildFill="True" Margin="0,6,0,0">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                    <CheckBox x:Name="InTransaction" Content="Run in transaction" VerticalAlignment="Center" Checked="OnTxOptionChanged" Unchecked="OnTxOptionChanged"
-                              ToolTip="Each database runs inside its own transaction, left open until Commit All or Rollback All"/>
-                    <CheckBox x:Name="AutoRollback" Content="Auto rollback" Margin="12,0,0,0" VerticalAlignment="Center" IsChecked="True" IsEnabled="False"
-                              ToolTip="If any database fails, roll back every database and cancel the rest"/>
-                    <TextBlock Style="{StaticResource Dim}" Text="Roll back after" Margin="12,0,6,0"/>
+                    <CheckBox x:Name="InTransaction" Content="{loc:Loc L_Run_in_transaction_1ee6784a}" VerticalAlignment="Center" Checked="OnTxOptionChanged" Unchecked="OnTxOptionChanged"
+                              ToolTip="{loc:Loc L_Each_database_runs_inside_its_own_transact_3abfcd60}"/>
+                    <CheckBox x:Name="AutoRollback" Content="{loc:Loc L_Auto_rollback_efca56a2}" Margin="12,0,0,0" VerticalAlignment="Center" IsChecked="True" IsEnabled="False"
+                              ToolTip="{loc:Loc L_If_any_database_fails_roll_back_every_data_367f695e}"/>
+                    <TextBlock Style="{StaticResource Dim}" Text="{loc:Loc L_Roll_back_after_a027e441}" Margin="12,0,6,0"/>
                     <TextBox x:Name="TxTimeoutBox" Width="56" IsEnabled="False" VerticalAlignment="Center"
-                             ToolTip="Seconds the transactions may stay open after the cast, before all are rolled back. Defaults to Settings > ScriptCast."/>
-                    <TextBlock Style="{StaticResource Dim}" Text="s" Margin="4,0,0,0"/>
+                             ToolTip="{loc:Loc L_Seconds_the_transactions_may_stay_open_aft_ee162c2c}"/>
+                    <TextBlock Style="{StaticResource Dim}" Text="{loc:Loc L_s_a0f1490a}" Margin="4,0,0,0"/>
                     <Border Width="1" Margin="12,2" Background="{DynamicResource SqlxDivider}"/>
-                    <Button x:Name="CommitButton" Style="{StaticResource AccentButton}" Content="Commit All" IsEnabled="False" Click="OnCommitAll"
-                            ToolTip="Commit every database, one after another. Enabled only when every database succeeded."/>
-                    <Button x:Name="RollbackButton" Content="Rollback All" Margin="6,0,0,0" IsEnabled="False" Click="OnRollbackAll"/>
+                    <Button x:Name="CommitButton" Style="{StaticResource AccentButton}" Content="{loc:Loc L_Commit_All_6168e090}" IsEnabled="False" Click="OnCommitAll"
+                            ToolTip="{loc:Loc L_Commit_every_database_one_after_another_En_003968de}"/>
+                    <Button x:Name="RollbackButton" Content="{loc:Loc L_Rollback_All_f57f5faa}" Margin="6,0,0,0" IsEnabled="False" Click="OnRollbackAll"/>
                 </StackPanel>
                 <TextBlock x:Name="TxText" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
                            Foreground="{DynamicResource SqlxWarn}"/>
@@ -83,7 +84,7 @@
         <Border x:Name="IssueBanner" Grid.Row="1" Visibility="Collapsed" Background="{DynamicResource SqlxWarnSurface}"
                 BorderBrush="{DynamicResource SqlxWarnBorder}" BorderThickness="0,0,0,1" Padding="10,6">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Dismiss" VerticalAlignment="Top" Click="OnDismissIssues"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{loc:Loc L_Dismiss_70afe9ef}" VerticalAlignment="Top" Click="OnDismissIssues"/>
                 <TextBlock x:Name="IssueText" TextWrapping="Wrap" Foreground="{DynamicResource SqlxText}"/>
             </DockPanel>
         </Border>
@@ -97,20 +98,20 @@
 
             <!-- ===================== Targets ===================== -->
             <DockPanel Grid.Column="0" Margin="8,8,0,8">
-                <TextBox x:Name="FilterBox" DockPanel.Dock="Top" TextChanged="OnFilterChanged" ToolTip="Show databases whose name contains this text"
+                <TextBox x:Name="FilterBox" DockPanel.Dock="Top" TextChanged="OnFilterChanged" ToolTip="{loc:Loc L_Show_databases_whose_name_contains_this_te_acccca4a}"
                          Tag="Filter databases"/>
                 <DockPanel DockPanel.Dock="Top" Margin="0,6,0,6">
-                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Refresh" Click="OnRefresh"
-                            ToolTip="Re-read the servers in Object Explorer and their databases"/>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{loc:Loc L_Refresh_56e3badc}" Click="OnRefresh"
+                            ToolTip="{loc:Loc L_Re_read_the_servers_in_Object_Explorer_and_8cc64793}"/>
                     <StackPanel Orientation="Horizontal">
-                        <Button Style="{StaticResource LinkButton}" Content="Select All" Click="OnSelectAll" ToolTip="Tick every database shown"/>
-                        <Button Style="{StaticResource LinkButton}" Content="Clear All" Margin="4,0,0,0" Click="OnClearAll"/>
-                        <CheckBox x:Name="HideSystem" Content="Hide system" Margin="10,0,0,0" IsChecked="True" VerticalAlignment="Center"
+                        <Button Style="{StaticResource LinkButton}" Content="{loc:Loc L_Select_All_86a599ef}" Click="OnSelectAll" ToolTip="{loc:Loc L_Tick_every_database_shown_cbcb2850}"/>
+                        <Button Style="{StaticResource LinkButton}" Content="{loc:Loc L_Clear_All_3a88a6d1}" Margin="4,0,0,0" Click="OnClearAll"/>
+                        <CheckBox x:Name="HideSystem" Content="{loc:Loc L_Hide_system_763af395}" Margin="10,0,0,0" IsChecked="True" VerticalAlignment="Center"
                                   Checked="OnFilterChanged" Unchecked="OnFilterChanged"/>
                     </StackPanel>
                 </DockPanel>
                 <TextBlock x:Name="TargetsEmpty" DockPanel.Dock="Top" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="2,8"
-                           Text="No servers are connected in Object Explorer. Connect to one there, or load a Cast List."/>
+                           Text="{loc:Loc L_No_servers_are_connected_in_Object_Explore_06e70c30}"/>
 
                 <Border BorderBrush="{DynamicResource SqlxBorderSubtle}" BorderThickness="1" Background="{DynamicResource SqlxSurfaceSunken}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -120,10 +121,10 @@
                                     <StackPanel Visibility="{Binding IsVisible, Converter={StaticResource BoolVis}}">
                                         <DockPanel Margin="4,4,4,2">
                                             <Button DockPanel.Dock="Left" Style="{StaticResource LinkButton}" Padding="2,0" Content="{Binding ExpandGlyph}"
-                                                    Click="OnToggleServer" ToolTip="Expand or collapse"/>
-                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Connect…"
+                                                    Click="OnToggleServer" ToolTip="{loc:Loc L_Expand_or_collapse_388f69c2}"/>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{loc:Loc L_Connect_92598523}"
                                                     Visibility="{Binding IsUnavailable, Converter={StaticResource BoolVis}}" Click="OnConnectServer"
-                                                    ToolTip="Open the Object Explorer connect dialog. The server is picked up here once it is connected."/>
+                                                    ToolTip="{loc:Loc L_Open_the_Object_Explorer_connect_dialog_Th_ba0c2c17}"/>
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Style="{StaticResource Dim}" FontSize="11" Margin="6,0,2,0"
                                                        ToolTip="{Binding Error}"/>
                                             <CheckBox IsChecked="{Binding AllChecked, Mode=TwoWay}" IsEnabled="{Binding IsConnected}" VerticalAlignment="Center">
@@ -167,28 +168,28 @@
             <!-- ===================== Results ===================== -->
             <TabControl x:Name="ResultTabs" Grid.Column="2" Margin="0,8,8,8" Background="{DynamicResource SqlxSurface}"
                         BorderBrush="{DynamicResource SqlxBorderSubtle}" Padding="0">
-                <TabItem x:Name="SummaryTab" Header="Summary" Style="{StaticResource TabHeader}">
+                <TabItem x:Name="SummaryTab" Header="{loc:Loc L_Summary_12b71c3e}" Style="{StaticResource TabHeader}">
                     <DataGrid x:Name="SummaryGrid" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Server" Binding="{Binding Server}" Width="160"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Server_cb0cb170}" Binding="{Binding Server}" Width="160"/>
                             <DataGridTextColumn Header="Database" Binding="{Binding Database}" Width="160"/>
-                            <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="90"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Status_bae7d5be}" Binding="{Binding StatusText}" Width="90"/>
                             <DataGridTextColumn x:Name="TransactionColumn" Header="Transaction" Binding="{Binding TransactionText}" Width="105" Visibility="Collapsed"/>
-                            <DataGridTextColumn Header="Duration" Binding="{Binding DurationText}" Width="75" SortMemberPath="Duration"/>
-                            <DataGridTextColumn Header="Rows returned" Binding="{Binding RowsReturned, StringFormat=N0}" Width="95" SortMemberPath="RowsReturned"/>
-                            <DataGridTextColumn Header="Rows affected" Binding="{Binding RowsAffected, StringFormat=N0}" Width="95" SortMemberPath="RowsAffected"/>
-                            <DataGridTextColumn Header="Errors" Binding="{Binding ErrorCount}" Width="55"/>
-                            <DataGridTextColumn Header="First error" Binding="{Binding FirstError}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Duration_1370004d}" Binding="{Binding DurationText}" Width="75" SortMemberPath="Duration"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Rows_returned_21ac8bd6}" Binding="{Binding RowsReturned, StringFormat=N0}" Width="95" SortMemberPath="RowsReturned"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Rows_affected_211a27f1}" Binding="{Binding RowsAffected, StringFormat=N0}" Width="95" SortMemberPath="RowsAffected"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Errors_805e86a8}" Binding="{Binding ErrorCount}" Width="55"/>
+                            <DataGridTextColumn Header="{loc:Loc L_First_error_49415e27}" Binding="{Binding FirstError}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </TabItem>
-                <TabItem x:Name="MessagesTab" Header="Messages" Style="{StaticResource TabHeader}">
+                <TabItem x:Name="MessagesTab" Header="{loc:Loc L_Messages_f1702b46}" Style="{StaticResource TabHeader}">
                     <DataGrid x:Name="MessageGrid" Style="{StaticResource MonitorGrid}" RowStyle="{StaticResource MessageRow}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Time" Binding="{Binding TimeText}" Width="90"/>
-                            <DataGridTextColumn Header="Server" Binding="{Binding Server}" Width="140"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Time_6c82e6dd}" Binding="{Binding TimeText}" Width="90"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Server_cb0cb170}" Binding="{Binding Server}" Width="140"/>
                             <DataGridTextColumn Header="Database" Binding="{Binding Database}" Width="140"/>
-                            <DataGridTextColumn Header="Message" Binding="{Binding OneLine}" ClipboardContentBinding="{Binding Text}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Message_68f4145f}" Binding="{Binding OneLine}" ClipboardContentBinding="{Binding Text}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </TabItem>
@@ -198,7 +199,7 @@
         <!-- ===================== Status ===================== -->
         <Border Grid.Row="3" Background="{DynamicResource SqlxSurfaceAlt}" BorderBrush="{DynamicResource SqlxBorderSubtle}" BorderThickness="0,1,0,0" Padding="10,4">
             <TextBlock x:Name="StatusText" sqlxtheme:StatusFooter.Track="True" Style="{StaticResource Dim}" TextTrimming="CharacterEllipsis"
-                       Text="Tick databases, then Cast to run the query window's script on each of them."/>
+                       Text="{loc:Loc L_Tick_databases_then_Cast_to_run_the_query_df9a4912}"/>
         </Border>
     </Grid>
 </UserControl>

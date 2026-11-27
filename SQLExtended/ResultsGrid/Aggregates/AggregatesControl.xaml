@@ -1,6 +1,7 @@
 <UserControl x:Class="SQLExtended.ResultsGrid.Aggregates.AggregatesControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:SQLExtended.Localization" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
              Background="{DynamicResource SqlxSurface}">
 
     <UserControl.Resources>
@@ -119,12 +120,12 @@
 
         <!-- Row 0: Actions -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,4">
-            <Button x:Name="RefreshButton" Content="Refresh" Style="{StaticResource ToolButton}"
+            <Button x:Name="RefreshButton" Content="{loc:Loc L_Refresh_56e3badc}" Style="{StaticResource ToolButton}"
                     Click="Refresh_Click" Padding="12,4"
-                    ToolTip="Re-read the current selection now"/>
-            <Button x:Name="CopyButton" Content="Copy" Style="{StaticResource ToolButton}"
+                    ToolTip="{loc:Loc L_Re_read_the_current_selection_now_184ceaf4}"/>
+            <Button x:Name="CopyButton" Content="{loc:Loc L_Copy_af74f7c5}" Style="{StaticResource ToolButton}"
                     Click="Copy_Click" Margin="4,0,0,0"
-                    ToolTip="Copy the table as tab-separated text (paste into Excel)"/>
+                    ToolTip="{loc:Loc L_Copy_the_table_as_tab_separated_text_paste_e57159e8}"/>
         </StackPanel>
 
         <!-- Row 1: A warning that must not be mistaken for a result — an over-cap selection computes
@@ -158,57 +159,57 @@
                   RowStyle="{StaticResource DarkGridRow}"
                   CellStyle="{StaticResource DarkGridCell}">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Column" Binding="{Binding ColumnName}" Width="160"
+                <DataGridTextColumn Header="{loc:Loc L_Column_65ba00e9}" Binding="{Binding ColumnName}" Width="160"
                                     ElementStyle="{StaticResource NameCellText}"/>
-                <DataGridTextColumn Header="Type" Binding="{Binding TypeText}" Width="80"
+                <DataGridTextColumn Header="{loc:Loc L_Type_3deb7456}" Binding="{Binding TypeText}" Width="80"
                                     ElementStyle="{StaticResource NameCellText}"/>
-                <DataGridTextColumn x:Name="CellsColumn" Header="Cells" Binding="{Binding Cells}" Width="80"
+                <DataGridTextColumn x:Name="CellsColumn" Header="{loc:Loc L_Cells_783d66a9}" Binding="{Binding Cells}" Width="80"
                                     ElementStyle="{StaticResource NumericCellText}"/>
-                <DataGridTextColumn x:Name="NonNullColumn" Header="Non-null" Binding="{Binding NonNull}" Width="80"
+                <DataGridTextColumn x:Name="NonNullColumn" Header="{loc:Loc L_Non_null_e0ff933f}" Binding="{Binding NonNull}" Width="80"
                                     ElementStyle="{StaticResource NumericCellText}"/>
-                <DataGridTextColumn x:Name="NullsColumn" Header="Nulls" Binding="{Binding Nulls}" Width="70"
+                <DataGridTextColumn x:Name="NullsColumn" Header="{loc:Loc L_Nulls_3d1fa263}" Binding="{Binding Nulls}" Width="70"
                                     ElementStyle="{StaticResource NumericCellText}"/>
-                <DataGridTextColumn x:Name="BlanksColumn" Header="Blank" Binding="{Binding Blanks}" Width="70"
+                <DataGridTextColumn x:Name="BlanksColumn" Header="{loc:Loc L_Blank_276c9361}" Binding="{Binding Blanks}" Width="70"
                                     ElementStyle="{StaticResource NumericCellText}"/>
-                <DataGridTextColumn x:Name="DistinctColumn" Header="Distinct" Binding="{Binding Distinct}" Width="80"
+                <DataGridTextColumn x:Name="DistinctColumn" Header="{loc:Loc L_Distinct_4faf2e90}" Binding="{Binding Distinct}" Width="80"
                                     ElementStyle="{StaticResource NumericCellText}"/>
                 <DataGridTextColumn x:Name="SumColumn" Header="Sum" Binding="{Binding Sum}" Width="130"
                                     ElementStyle="{StaticResource NumericCellText}"/>
-                <DataGridTextColumn x:Name="AverageColumn" Header="Average" Binding="{Binding Average}" Width="120"
+                <DataGridTextColumn x:Name="AverageColumn" Header="{loc:Loc L_Average_15f86c05}" Binding="{Binding Average}" Width="120"
                                     ElementStyle="{StaticResource NumericCellText}"/>
                 <DataGridTextColumn x:Name="MinColumn" Header="Min" Binding="{Binding Min}" Width="130"
                                     ElementStyle="{StaticResource NameCellText}"/>
                 <DataGridTextColumn x:Name="MaxColumn" Header="Max" Binding="{Binding Max}" Width="130"
                                     ElementStyle="{StaticResource NameCellText}"/>
-                <DataGridTextColumn x:Name="CharsColumn" Header="Chars" Binding="{Binding TotalChars}" Width="90"
+                <DataGridTextColumn x:Name="CharsColumn" Header="{loc:Loc L_Chars_fa756d07}" Binding="{Binding TotalChars}" Width="90"
                                     ElementStyle="{StaticResource NumericCellText}"/>
-                <DataGridTextColumn x:Name="MaxCharsColumn" Header="Longest" Binding="{Binding MaxChars}" Width="90"
+                <DataGridTextColumn x:Name="MaxCharsColumn" Header="{loc:Loc L_Longest_691955e0}" Binding="{Binding MaxChars}" Width="90"
                                     ElementStyle="{StaticResource NumericCellText}"/>
             </DataGrid.Columns>
         </DataGrid>
 
         <!-- Row 3: Which aggregates to show. Below the results, as in the tool this mirrors. -->
         <WrapPanel Grid.Row="3" Margin="0,5,0,0">
-            <CheckBox x:Name="ShowNonNull" Content="Non-null" Style="{StaticResource ToggleCheck}"
-                      ToolTip="Cells that are not NULL — the SQL COUNT(column) answer"/>
-            <CheckBox x:Name="ShowNulls" Content="Nulls" Style="{StaticResource ToggleCheck}"/>
-            <CheckBox x:Name="ShowBlanks" Content="Blank" Style="{StaticResource ToggleCheck}"
-                      ToolTip="Non-NULL cells whose text is empty or whitespace"/>
-            <CheckBox x:Name="ShowDistinct" Content="Distinct" Style="{StaticResource ToggleCheck}"
-                      ToolTip="Distinct non-NULL values, compared as displayed text"/>
+            <CheckBox x:Name="ShowNonNull" Content="{loc:Loc L_Non_null_e0ff933f}" Style="{StaticResource ToggleCheck}"
+                      ToolTip="{loc:Loc L_Cells_that_are_not_NULL_the_SQL_COUNT_colu_27f1f922}"/>
+            <CheckBox x:Name="ShowNulls" Content="{loc:Loc L_Nulls_3d1fa263}" Style="{StaticResource ToggleCheck}"/>
+            <CheckBox x:Name="ShowBlanks" Content="{loc:Loc L_Blank_276c9361}" Style="{StaticResource ToggleCheck}"
+                      ToolTip="{loc:Loc L_Non_NULL_cells_whose_text_is_empty_or_whit_5bce76dd}"/>
+            <CheckBox x:Name="ShowDistinct" Content="{loc:Loc L_Distinct_4faf2e90}" Style="{StaticResource ToggleCheck}"
+                      ToolTip="{loc:Loc L_Distinct_non_NULL_values_compared_as_displ_7c53ad33}"/>
             <CheckBox x:Name="ShowSum" Content="Sum" Style="{StaticResource ToggleCheck}"/>
-            <CheckBox x:Name="ShowAverage" Content="Average" Style="{StaticResource ToggleCheck}"/>
+            <CheckBox x:Name="ShowAverage" Content="{loc:Loc L_Average_15f86c05}" Style="{StaticResource ToggleCheck}"/>
             <CheckBox x:Name="ShowMin" Content="Min" Style="{StaticResource ToggleCheck}"/>
             <CheckBox x:Name="ShowMax" Content="Max" Style="{StaticResource ToggleCheck}"/>
-            <CheckBox x:Name="ShowChars" Content="Text length" Style="{StaticResource ToggleCheck}"
-                      ToolTip="Characters in the displayed text — not DATALENGTH, which counts bytes of the stored value"/>
+            <CheckBox x:Name="ShowChars" Content="{loc:Loc L_Text_length_0fd2ddf2}" Style="{StaticResource ToggleCheck}"
+                      ToolTip="{loc:Loc L_Characters_in_the_displayed_text_not_DATAL_25f9b68a}"/>
         </WrapPanel>
 
         <!-- Row 4: Status bar -->
         <TextBlock x:Name="StatusText" sqlxtheme:StatusFooter.Track="True"
                    Grid.Row="4"
                    Margin="0,5,0,0"
-                   Text="Select cells in a results grid."
+                   Text="{loc:Loc L_Select_cells_in_a_results_grid_9590cb04}"
                    Foreground="{DynamicResource SqlxTextMuted}"
                    FontSize="11"
                    TextTrimming="CharacterEllipsis"

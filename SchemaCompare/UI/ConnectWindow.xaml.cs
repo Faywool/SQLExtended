@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 
+using SQLExtended.Localization;
 using SQLExtended.SchemaCompare.UI;
 
 namespace SQLExtended.SchemaCompare.Shell;
@@ -83,7 +84,7 @@ public partial class ConnectWindow : Window
     {
         var auth = SelectedAuth;
         UserPanel.Visibility = auth is DbAuthentication.SqlServer or DbAuthentication.EntraMfa ? Visibility.Visible : Visibility.Collapsed;
-        UserLabel.Text = auth == DbAuthentication.EntraMfa ? "USER NAME (OPTIONAL)" : "LOGIN";
+        UserLabel.Text = auth == DbAuthentication.EntraMfa ? Loc.Instance["Connect_UserNameOptional"] : Loc.Instance["Connect_Login"];
         PasswordPanel.Visibility = auth == DbAuthentication.SqlServer ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -120,13 +121,13 @@ public partial class ConnectWindow : Window
         var login = ReadLogin();
         if (string.IsNullOrEmpty(login.Server))
         {
-            StatusText.Text = "Enter a server name first.";
+            StatusText.Text = Loc.Instance["Connect_EnterServerFirst"];
             return;
         }
 
         _loading = true;
         OkButton.IsEnabled = false;
-        StatusText.Text = $"Connecting to {login.Server}…";
+        StatusText.Text = Loc.Instance.Format("Connect_Connecting", login.Server);
         try
         {
             string typed = DatabaseBox.Text;
@@ -134,13 +135,15 @@ public partial class ConnectWindow : Window
             DatabaseBox.ItemsSource = names;
             DatabaseBox.Text = typed;
             _listedFor = login.ConnectionString(null);
-            StatusText.Text = names.Count == 0 ? "Connected, but there are no user databases this login can open." : $"{names.Count} database{(names.Count == 1 ? "" : "s")} on {login.Server}.";
+            StatusText.Text = names.Count == 0
+                ? Loc.Instance["Connect_NoDatabases"]
+                : Loc.Instance.Format("Connect_DatabaseCount", names.Count, login.Server);
         }
         catch (Exception ex)
         {
             DatabaseBox.ItemsSource = null;
             _listedFor = null;
-            StatusText.Text = "Couldn't connect: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("Connect_ConnectFailed", ex.Message);
         }
         finally
         {
@@ -155,19 +158,19 @@ public partial class ConnectWindow : Window
         string database = DatabaseBox.Text.Trim();
         if (string.IsNullOrEmpty(login.Server) || login.Server.IndexOf('/') >= 0)
         {
-            StatusText.Text = "Enter a server name.";
+            StatusText.Text = Loc.Instance["Connect_EnterServer"];
             return;
         }
 
         if (string.IsNullOrEmpty(database))
         {
-            StatusText.Text = "Choose a database.";
+            StatusText.Text = Loc.Instance["Connect_ChooseDatabase"];
             return;
         }
 
         if (login.Authentication == DbAuthentication.SqlServer && string.IsNullOrEmpty(login.User))
         {
-            StatusText.Text = "Enter the login name.";
+            StatusText.Text = Loc.Instance["Connect_EnterLogin"];
             return;
         }
 

@@ -1,5 +1,6 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Monitoring.Replication;
 
@@ -17,7 +18,7 @@ namespace SQLExtended.Monitoring.Replication;
 [Guid("B7E3F1A2-9C4D-4E8F-A1B2-C3D4E5F6000A")]
 public sealed class ReplMonitorToolWindow : ToolWindowPane, IPinnedMonitorPane
 {
-    private const string BaseCaption = "Replication";
+    private static readonly string BaseCaption = Loc.Instance["ToolWindow_Replication"];
 
     public ReplMonitorToolWindow() : base(null)
     {

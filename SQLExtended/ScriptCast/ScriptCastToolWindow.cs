@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ScriptCast;
 
@@ -10,7 +11,7 @@ public sealed class ScriptCastToolWindow : ToolWindowPane
 {
     public ScriptCastToolWindow() : base(null)
     {
-        Caption = "ScriptCast";
+        Caption = Loc.Instance["ToolWindow_ScriptCast"];
         ThreadHelper.ThrowIfNotOnUIThread();
         Content = new ScriptCastControl();
     }

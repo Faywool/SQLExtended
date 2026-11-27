@@ -1,6 +1,7 @@
 <UserControl x:Class="SQLExtended.SchemaCacheControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:SQLExtended.Localization" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
              Background="{DynamicResource SqlxSurface}">
 
     <UserControl.Resources>
@@ -149,23 +150,23 @@
             </Grid.ColumnDefinitions>
 
             <TextBlock Grid.Column="0"
-                       Text="Cached schema by server"
+                       Text="{loc:Loc L_Cached_schema_by_server_f9dc2f27}"
                        Foreground="{DynamicResource SqlxTextSubtle}"
                        FontSize="12"
                        VerticalAlignment="Center"/>
 
-            <Button Grid.Column="1" Content="Cache all DBs" Style="{StaticResource ToolButton}"
+            <Button Grid.Column="1" Content="{loc:Loc L_Cache_all_DBs_4d1af892}" Style="{StaticResource ToolButton}"
                     Click="CacheAllDatabases_Click" Margin="0,0,4,0" FontSize="11"
-                    ToolTip="Load schema for every database on the connected server(s) into the cache"/>
-            <Button x:Name="ExportButton" Grid.Column="2" Content="Export…" Style="{StaticResource ToolButton}"
+                    ToolTip="{loc:Loc L_Load_schema_for_every_database_on_the_conn_dffd89aa}"/>
+            <Button x:Name="ExportButton" Grid.Column="2" Content="{loc:Loc L_Export_0a116345}" Style="{StaticResource ToolButton}"
                     Click="Export_Click" Margin="0,0,4,0" FontSize="11"
-                    ToolTip="Export the selected server or database to a folder of .sql files (one per object), for use with a folder compare tool"/>
-            <Button Grid.Column="3" Content="Expand all" Style="{StaticResource ToolButton}"
+                    ToolTip="{loc:Loc L_Export_the_selected_server_or_database_to_d3ffccea}"/>
+            <Button Grid.Column="3" Content="{loc:Loc L_Expand_all_2af9d498}" Style="{StaticResource ToolButton}"
                     Click="ExpandAll_Click" Margin="0,0,4,0" FontSize="11"/>
-            <Button Grid.Column="4" Content="Collapse" Style="{StaticResource ToolButton}"
+            <Button Grid.Column="4" Content="{loc:Loc L_Collapse_9cf188d3}" Style="{StaticResource ToolButton}"
                     Click="CollapseAll_Click" Margin="0,0,4,0" FontSize="11"/>
             <Button Grid.Column="5" Content="&#x21BB;" Style="{StaticResource ToolButton}"
-                    Click="Refresh_Click" ToolTip="Re-read the cache contents" FontSize="14" Padding="8,2"/>
+                    Click="Refresh_Click" ToolTip="{loc:Loc L_Re_read_the_cache_contents_a17d2eac}" FontSize="14" Padding="8,2"/>
         </Grid>
 
         <!-- Row 1: tree -->
@@ -188,13 +189,13 @@
                                 <Grid.ContextMenu>
                                     <ContextMenu Style="{StaticResource DarkMenu}"
                                                  DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-                                        <MenuItem Header="Refresh all databases" Click="RefreshServer_Click"/>
-                                        <MenuItem Header="Remove server from cache" Click="ClearServer_Click"/>
+                                        <MenuItem Header="{loc:Loc L_Refresh_all_databases_d3cef815}" Click="RefreshServer_Click"/>
+                                        <MenuItem Header="{loc:Loc L_Remove_server_from_cache_093f9099}" Click="ClearServer_Click"/>
                                         <Separator/>
-                                        <MenuItem Header="Export all databases to folder…" Click="ExportServer_Click"
-                                                  ToolTip="One .sql file per object, in a folder per object type under a folder per database"/>
+                                        <MenuItem Header="{loc:Loc L_Export_all_databases_to_folder_a0f9e76e}" Click="ExportServer_Click"
+                                                  ToolTip="{loc:Loc L_One_sql_file_per_object_in_a_folder_per_ob_934818cf}"/>
                                         <Separator/>
-                                        <MenuItem Header="Copy server name" Click="CopyServerName_Click"/>
+                                        <MenuItem Header="{loc:Loc L_Copy_server_name_7556c6ad}" Click="CopyServerName_Click"/>
                                     </ContextMenu>
                                 </Grid.ContextMenu>
                                 <StackPanel Orientation="Horizontal">
@@ -217,13 +218,13 @@
                                 <Grid.ContextMenu>
                                     <ContextMenu Style="{StaticResource DarkMenu}"
                                                  DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-                                        <MenuItem Header="Refresh" Click="RefreshDatabase_Click"/>
-                                        <MenuItem Header="Remove from cache" Click="ClearDatabase_Click"/>
+                                        <MenuItem Header="{loc:Loc L_Refresh_56e3badc}" Click="RefreshDatabase_Click"/>
+                                        <MenuItem Header="{loc:Loc L_Remove_from_cache_0fbf40a2}" Click="ClearDatabase_Click"/>
                                         <Separator/>
-                                        <MenuItem Header="Export schema to folder…" Click="ExportDatabase_Click"
-                                                  ToolTip="One .sql file per object, in a folder per object type — point a folder compare tool at two of these"/>
+                                        <MenuItem Header="{loc:Loc L_Export_schema_to_folder_7ef21cc5}" Click="ExportDatabase_Click"
+                                                  ToolTip="{loc:Loc L_One_sql_file_per_object_in_a_folder_per_ob_58c6a796}"/>
                                         <Separator/>
-                                        <MenuItem Header="Copy database name" Click="CopyDatabaseName_Click"/>
+                                        <MenuItem Header="{loc:Loc L_Copy_database_name_129cf9af}" Click="CopyDatabaseName_Click"/>
                                     </ContextMenu>
                                 </Grid.ContextMenu>
                                 <Grid.ColumnDefinitions>
@@ -258,11 +259,11 @@
                                 <Grid.ContextMenu>
                                     <ContextMenu Style="{StaticResource DarkMenu}"
                                                  DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-                                        <MenuItem Header="Re-read linked server list" Click="RefreshLinkedList_Click"/>
+                                        <MenuItem Header="{loc:Loc L_Re_read_linked_server_list_b19d8336}" Click="RefreshLinkedList_Click"/>
                                     </ContextMenu>
                                 </Grid.ContextMenu>
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Linked servers" Foreground="{DynamicResource SqlxText}"
+                                    <TextBlock Text="{loc:Loc L_Linked_servers_30b21d47}" Foreground="{DynamicResource SqlxText}"
                                                FontSize="13" VerticalAlignment="Center"/>
                                     <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource SqlxTextMuted}"
                                                FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
@@ -278,10 +279,10 @@
                                 <Grid.ContextMenu>
                                     <ContextMenu Style="{StaticResource DarkMenu}"
                                                  DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-                                        <MenuItem Header="Load / refresh databases" Click="RefreshLinkedServer_Click"
-                                                  ToolTip="Forget what was read from this linked server, including any failure, and read its databases again"/>
+                                        <MenuItem Header="{loc:Loc L_Load_refresh_databases_6de2eec0}" Click="RefreshLinkedServer_Click"
+                                                  ToolTip="{loc:Loc L_Forget_what_was_read_from_this_linked_serv_c77692ce}"/>
                                         <Separator/>
-                                        <MenuItem Header="Copy linked server name" Click="CopyLinkedName_Click"/>
+                                        <MenuItem Header="{loc:Loc L_Copy_linked_server_name_a265b565}" Click="CopyLinkedName_Click"/>
                                     </ContextMenu>
                                 </Grid.ContextMenu>
                                 <Grid.ColumnDefinitions>
@@ -308,10 +309,10 @@
                                 <Grid.ContextMenu>
                                     <ContextMenu Style="{StaticResource DarkMenu}"
                                                  DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-                                        <MenuItem Header="Load / refresh tables and views" Click="RefreshLinkedDatabase_Click"
-                                                  ToolTip="Forget the tables, views and columns read from this database and read its tables and views again"/>
+                                        <MenuItem Header="{loc:Loc L_Load_refresh_tables_and_views_dd07d9d6}" Click="RefreshLinkedDatabase_Click"
+                                                  ToolTip="{loc:Loc L_Forget_the_tables_views_and_columns_read_f_0a2b419a}"/>
                                         <Separator/>
-                                        <MenuItem Header="Copy name" Click="CopyLinkedName_Click"/>
+                                        <MenuItem Header="{loc:Loc L_Copy_name_138ab007}" Click="CopyLinkedName_Click"/>
                                     </ContextMenu>
                                 </Grid.ContextMenu>
                                 <Grid.ColumnDefinitions>
@@ -347,7 +348,7 @@
 
                 <!-- Empty state -->
                 <TextBlock x:Name="EmptyState"
-                           Text="Nothing cached yet.&#x0A;The cache fills as you use IntelliSense, hover objects, View Schema, or SQL Search."
+                           Text="{loc:Loc L_Nothing_cached_yet_The_cache_fills_as_you_113d85ea}"
                            Foreground="{DynamicResource SqlxTextMuted}" FontSize="12"
                            TextAlignment="Center" TextWrapping="Wrap"
                            HorizontalAlignment="Center" VerticalAlignment="Center"

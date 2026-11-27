@@ -1,6 +1,7 @@
 <UserControl x:Class="SQLExtended.Monitoring.Performance.PerfMonitorControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:SQLExtended.Localization" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
              xmlns:mon="clr-namespace:SQLExtended.Monitoring"
              Background="{DynamicResource SqlxSurface}">
 
@@ -57,10 +58,10 @@
             -->
             <ContextMenu x:Key="StatementMenu" x:Shared="False" Background="{DynamicResource SqlxSurfaceAlt}" Foreground="{DynamicResource SqlxTextChrome}"
                          Opened="StatementMenu_Opened">
-                <MenuItem Tag="CopyStatement" Header="Copy Statement" Click="CopyStatement_Click" ToolTip="Copy the full statement text to the clipboard"/>
-                <MenuItem Tag="CopyBatch" Header="Copy Batch" Click="CopyBatch_Click" ToolTip="Copy the whole batch the statement belongs to"/>
-                <MenuItem Tag="View" Header="View Statement…" Click="ViewStatement_Click" ToolTip="Show the full SQL in a window (also: double-click the row)"/>
-                <MenuItem Tag="Open" Header="Open in New Query Window" Click="OpenStatement_Click"/>
+                <MenuItem Tag="CopyStatement" Header="{loc:Loc L_Copy_Statement_125db71b}" Click="CopyStatement_Click" ToolTip="{loc:Loc L_Copy_the_full_statement_text_to_the_clipbo_52672cfa}"/>
+                <MenuItem Tag="CopyBatch" Header="{loc:Loc L_Copy_Batch_4d57cd62}" Click="CopyBatch_Click" ToolTip="{loc:Loc L_Copy_the_whole_batch_the_statement_belongs_18755860}"/>
+                <MenuItem Tag="View" Header="{loc:Loc L_View_Statement_3e8a9392}" Click="ViewStatement_Click" ToolTip="{loc:Loc L_Show_the_full_SQL_in_a_window_also_double_52f9b1d3}"/>
+                <MenuItem Tag="Open" Header="{loc:Loc L_Open_in_New_Query_Window_f2bf03ae}" Click="OpenStatement_Click"/>
             </ContextMenu>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -82,20 +83,20 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <Button x:Name="RefreshButton" Content="Refresh" Style="{StaticResource ToolButton}" Click="Refresh_Click"
-                        Padding="14,4" ToolTip="Collect a fresh snapshot from the current server now"/>
-                <CheckBox x:Name="AutoRefreshCheck" Content="Auto" Style="{StaticResource ToolCheck}" Margin="8,0,0,0"
+                <Button x:Name="RefreshButton" Content="{loc:Loc L_Refresh_56e3badc}" Style="{StaticResource ToolButton}" Click="Refresh_Click"
+                        Padding="14,4" ToolTip="{loc:Loc L_Collect_a_fresh_snapshot_from_the_current_23713b47}"/>
+                <CheckBox x:Name="AutoRefreshCheck" Content="{loc:Loc L_Auto_c614ba7c}" Style="{StaticResource ToolCheck}" Margin="8,0,0,0"
                           Checked="AutoRefresh_Changed" Unchecked="AutoRefresh_Changed"
-                          ToolTip="Poll on a timer. Rate columns cover the interval between polls."/>
+                          ToolTip="{loc:Loc L_Poll_on_a_timer_Rate_columns_cover_the_int_822ae596}"/>
                 <ComboBox x:Name="IntervalCombo" Style="{StaticResource ToolCombo}" Margin="6,0,0,0" Width="72"
-                          SelectionChanged="Interval_Changed" ToolTip="How often to poll while Auto is on"/>
+                          SelectionChanged="Interval_Changed" ToolTip="{loc:Loc L_How_often_to_poll_while_Auto_is_on_7ad1e69f}"/>
                 <Border Width="1" Background="{DynamicResource SqlxControlHover}" Margin="10,2,10,2"/>
-                <Button x:Name="CopyButton" Content="Copy tab" Style="{StaticResource ToolButton}" Click="CopyTab_Click"
-                        ToolTip="Copy the active tab's grid as tab-separated text"/>
-                <Button x:Name="ScriptButton" Content="Open as query" Style="{StaticResource ToolButton}" Margin="4,0,0,0"
-                        Click="OpenAsQuery_Click" ToolTip="Open the T-SQL behind the active tab in a new query window"/>
-                <Button x:Name="ShowSqlButton" Content="Show SQL" Style="{StaticResource ToolButton}" Margin="4,0,0,0"
-                        Click="ShowSql_Click" ToolTip="Open the selected row's full statement text in a new query window"/>
+                <Button x:Name="CopyButton" Content="{loc:Loc L_Copy_tab_1a2fd3b8}" Style="{StaticResource ToolButton}" Click="CopyTab_Click"
+                        ToolTip="{loc:Loc L_Copy_the_active_tab_s_grid_as_tab_separate_4ca1335d}"/>
+                <Button x:Name="ScriptButton" Content="{loc:Loc L_Open_as_query_2025fa68}" Style="{StaticResource ToolButton}" Margin="4,0,0,0"
+                        Click="OpenAsQuery_Click" ToolTip="{loc:Loc L_Open_the_T_SQL_behind_the_active_tab_in_a_46652292}"/>
+                <Button x:Name="ShowSqlButton" Content="{loc:Loc L_Show_SQL_147d3c84}" Style="{StaticResource ToolButton}" Margin="4,0,0,0"
+                        Click="ShowSql_Click" ToolTip="{loc:Loc L_Open_the_selected_row_s_full_statement_tex_7f06a0e9}"/>
             </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,4,0">
@@ -120,7 +121,7 @@
             </TabControl.ItemContainerStyle>
 
             <!-- ============================ Live ============================ -->
-            <TabItem Header="Live">
+            <TabItem Header="{loc:Loc L_Live_65c821a5}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="2,4,2,2">
                     <StackPanel x:Name="VitalsPanel">
                         <WrapPanel Orientation="Horizontal">
@@ -128,18 +129,18 @@
                             <!-- CPU -->
                             <Border Style="{StaticResource TileBorder}">
                                 <StackPanel>
-                                    <TextBlock Text="CPU — SQL SERVER" Style="{StaticResource TileCaption}"/>
+                                    <TextBlock Text="{loc:Loc L_CPU_SQL_SERVER_f31c3913}" Style="{StaticResource TileCaption}"/>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding CpuSqlPercent, Converter={StaticResource Pct}}" Style="{StaticResource TileValue}"/>
                                     </StackPanel>
                                     <mon:Sparkline Samples="{Binding CpuHistory}" LineBrush="{DynamicResource SqlxHeading}" Height="26" Margin="0,5,0,0"
-                                                   ToolTip="Per-minute CPU from the scheduler-monitor ring buffer, oldest to newest"/>
+                                                   ToolTip="{loc:Loc L_Per_minute_CPU_from_the_scheduler_monitor_9b62731c}"/>
                                     <TextBlock Style="{StaticResource TileSub}">
-                                        <Run Text="other processes"/>
+                                        <Run Text="{loc:Loc L_other_processes_a76cc00f}"/>
                                         <Run Text="{Binding CpuOtherPercent, Converter={StaticResource Pct}, Mode=OneWay}"/>
                                         <Run Text="·"/>
                                         <Run Text="{Binding CpuCount, Mode=OneWay}"/>
-                                        <Run Text="cores"/>
+                                        <Run Text="{loc:Loc L_cores_f5616c44}"/>
                                     </TextBlock>
                                 </StackPanel>
                             </Border>
@@ -147,16 +148,16 @@
                             <!-- Batch requests -->
                             <Border Style="{StaticResource TileBorder}">
                                 <StackPanel>
-                                    <TextBlock Text="BATCH REQUESTS" Style="{StaticResource TileCaption}"/>
+                                    <TextBlock Text="{loc:Loc L_BATCH_REQUESTS_18ec4e58}" Style="{StaticResource TileCaption}"/>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding BatchRequestsPerSec, Converter={StaticResource Num}}" Style="{StaticResource TileValue}"/>
-                                        <TextBlock Text="/sec" Style="{StaticResource TileUnit}"/>
+                                        <TextBlock Text="{loc:Loc L_sec_0afe8872}" Style="{StaticResource TileUnit}"/>
                                     </StackPanel>
                                     <mon:Sparkline Samples="{Binding BatchHistory}" LineBrush="{DynamicResource SqlxGood}" Height="26" Margin="0,5,0,0"/>
                                     <TextBlock Style="{StaticResource TileSub}">
-                                        <Run Text="compiles"/>
+                                        <Run Text="{loc:Loc L_compiles_90144cf5}"/>
                                         <Run Text="{Binding CompilationsPerSec, Converter={StaticResource PerSec}, Mode=OneWay}"/>
-                                        <Run Text="· recompiles"/>
+                                        <Run Text="{loc:Loc L_recompiles_68fc28ab}"/>
                                         <Run Text="{Binding RecompilesPerSec, Converter={StaticResource PerSec}, Mode=OneWay}"/>
                                     </TextBlock>
                                 </StackPanel>
@@ -165,18 +166,18 @@
                             <!-- Active / blocked -->
                             <Border Style="{StaticResource TileBorder}">
                                 <StackPanel>
-                                    <TextBlock Text="ACTIVE REQUESTS" Style="{StaticResource TileCaption}"/>
+                                    <TextBlock Text="{loc:Loc L_ACTIVE_REQUESTS_90aa8dce}" Style="{StaticResource TileCaption}"/>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding ActiveRequests}" Style="{StaticResource TileValue}"/>
                                         <TextBlock Style="{StaticResource TileUnit}">
-                                            <Run Text="of"/>
+                                            <Run Text="{loc:Loc L_of_de04fa0e}"/>
                                             <Run Text="{Binding UserSessions, Mode=OneWay}"/>
-                                            <Run Text="sessions"/>
+                                            <Run Text="{loc:Loc L_sessions_781791f5}"/>
                                         </TextBlock>
                                     </StackPanel>
                                     <mon:Sparkline Samples="{Binding ActiveHistory}" LineBrush="{DynamicResource SqlxSynFunction}" Height="26" Margin="0,5,0,0"/>
                                     <TextBlock Style="{StaticResource TileSub}">
-                                        <Run Text="longest running"/>
+                                        <Run Text="{loc:Loc L_longest_running_4efcac5c}"/>
                                         <Run Text="{Binding LongestRunningSeconds, Converter={StaticResource Secs}, Mode=OneWay}"/>
                                     </TextBlock>
                                 </StackPanel>
@@ -185,7 +186,7 @@
                             <!-- Blocking -->
                             <Border Style="{StaticResource TileBorder}">
                                 <StackPanel>
-                                    <TextBlock Text="BLOCKED REQUESTS" Style="{StaticResource TileCaption}"/>
+                                    <TextBlock Text="{loc:Loc L_BLOCKED_REQUESTS_89d390cb}" Style="{StaticResource TileCaption}"/>
                                     <TextBlock Text="{Binding BlockedRequests}" FontSize="21" FontWeight="Light">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -201,7 +202,7 @@
                                     <mon:Sparkline Samples="{Binding BlockedHistory}" LineBrush="{DynamicResource SqlxBad}" Height="26" Margin="0,5,0,0"/>
                                     <TextBlock Style="{StaticResource TileSub}">
                                         <Run Text="{Binding ActiveTransactions, Mode=OneWay}"/>
-                                        <Run Text="open transactions · lock waits"/>
+                                        <Run Text="{loc:Loc L_open_transactions_lock_waits_a955f5fb}"/>
                                         <Run Text="{Binding LockWaitsPerSec, Converter={StaticResource PerSec}, Mode=OneWay}"/>
                                     </TextBlock>
                                 </StackPanel>
@@ -210,15 +211,15 @@
                             <!-- Page life expectancy -->
                             <Border Style="{StaticResource TileBorder}">
                                 <StackPanel>
-                                    <TextBlock Text="PAGE LIFE EXPECTANCY" Style="{StaticResource TileCaption}"/>
+                                    <TextBlock Text="{loc:Loc L_PAGE_LIFE_EXPECTANCY_decb32b4}" Style="{StaticResource TileCaption}"/>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding PageLifeExpectancy, Converter={StaticResource Secs}}" Style="{StaticResource TileValue}"/>
                                     </StackPanel>
                                     <mon:Sparkline Samples="{Binding PleHistory}" LineBrush="{DynamicResource SqlxSynPurple}" Height="26" Margin="0,5,0,0"/>
                                     <TextBlock Style="{StaticResource TileSub}">
-                                        <Run Text="buffer pool"/>
+                                        <Run Text="{loc:Loc L_buffer_pool_5b3f549d}"/>
                                         <Run Text="{Binding TotalServerMemoryKb, Converter={StaticResource Kb}, Mode=OneWay}"/>
-                                        <Run Text="of"/>
+                                        <Run Text="{loc:Loc L_of_de04fa0e}"/>
                                         <Run Text="{Binding TargetServerMemoryKb, Converter={StaticResource Kb}, Mode=OneWay}"/>
                                     </TextBlock>
                                 </StackPanel>
@@ -227,11 +228,11 @@
                             <!-- tempdb -->
                             <Border Style="{StaticResource TileBorder}">
                                 <StackPanel>
-                                    <TextBlock Text="TEMPDB USED" Style="{StaticResource TileCaption}"/>
+                                    <TextBlock Text="{loc:Loc L_TEMPDB_USED_519551a8}" Style="{StaticResource TileCaption}"/>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding TempdbUsedPercent, Converter={StaticResource Pct}}" Style="{StaticResource TileValue}"/>
                                         <TextBlock Style="{StaticResource TileUnit}">
-                                            <Run Text="of"/>
+                                            <Run Text="{loc:Loc L_of_de04fa0e}"/>
                                             <Run Text="{Binding TempdbTotalMb, StringFormat={}{0:N0} MB, Mode=OneWay}"/>
                                         </TextBlock>
                                     </StackPanel>
@@ -245,41 +246,41 @@
                             </Border>
                         </WrapPanel>
 
-                        <TextBlock Text="Slowest files this interval" Style="{StaticResource SectionHeading}"/>
+                        <TextBlock Text="{loc:Loc L_Slowest_files_this_interval_328020fd}" Style="{StaticResource SectionHeading}"/>
                         <TextBlock x:Name="TopFilesEmpty" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" Margin="0,0,0,6"
-                                   Text="No file I/O recorded in the sample window."/>
+                                   Text="{loc:Loc L_No_file_I_O_recorded_in_the_sample_window_a815a353}"/>
                         <DataGrid x:Name="TopFilesGrid" Style="{StaticResource MonitorGrid}" MaxHeight="200" Visibility="Collapsed">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="160"/>
-                                <DataGridTextColumn Header="File" Binding="{Binding LogicalName, Converter={StaticResource Dash}}" Width="130"/>
-                                <DataGridTextColumn Header="Type" Binding="{Binding FileType, Converter={StaticResource Dash}}" Width="80"/>
-                                <DataGridTextColumn Header="Read latency" Binding="{Binding ReadLatencyMs, Converter={StaticResource Ms}}" Width="110"
+                                <DataGridTextColumn Header="{loc:Loc L_File_2c3cafa4}" Binding="{Binding LogicalName, Converter={StaticResource Dash}}" Width="130"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Type_3deb7456}" Binding="{Binding FileType, Converter={StaticResource Dash}}" Width="80"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Read_latency_da971971}" Binding="{Binding ReadLatencyMs, Converter={StaticResource Ms}}" Width="110"
                                                     ElementStyle="{StaticResource NumCell}"/>
-                                <DataGridTextColumn Header="Write latency" Binding="{Binding WriteLatencyMs, Converter={StaticResource Ms}}" Width="110"
+                                <DataGridTextColumn Header="{loc:Loc L_Write_latency_dbe0ae5b}" Binding="{Binding WriteLatencyMs, Converter={StaticResource Ms}}" Width="110"
                                                     ElementStyle="{StaticResource NumCell}"/>
-                                <DataGridTextColumn Header="Reads" Binding="{Binding ReadsDelta, Converter={StaticResource Num}}" Width="90"
+                                <DataGridTextColumn Header="{loc:Loc L_Reads_1c6674de}" Binding="{Binding ReadsDelta, Converter={StaticResource Num}}" Width="90"
                                                     ElementStyle="{StaticResource NumCell}"/>
-                                <DataGridTextColumn Header="Writes" Binding="{Binding WritesDelta, Converter={StaticResource Num}}" Width="90"
+                                <DataGridTextColumn Header="{loc:Loc L_Writes_9b1ff2c9}" Binding="{Binding WritesDelta, Converter={StaticResource Num}}" Width="90"
                                                     ElementStyle="{StaticResource NumCell}"/>
-                                <DataGridTextColumn Header="Path" Binding="{Binding PhysicalName, Converter={StaticResource Dash}}" Width="*"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Path_519e3913}" Binding="{Binding PhysicalName, Converter={StaticResource Dash}}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <TextBlock Text="Top waits this interval" Style="{StaticResource SectionHeading}"/>
+                        <TextBlock Text="{loc:Loc L_Top_waits_this_interval_933163f7}" Style="{StaticResource SectionHeading}"/>
                         <TextBlock x:Name="TopWaitsEmpty" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" Margin="0,0,0,6"
-                                   Text="No waits recorded in the sample window."/>
+                                   Text="{loc:Loc L_No_waits_recorded_in_the_sample_window_6b35c955}"/>
                         <DataGrid x:Name="TopWaitsGrid" Style="{StaticResource MonitorGrid}" MaxHeight="200" Visibility="Collapsed">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Wait type" Binding="{Binding WaitType}" Width="260"/>
-                                <DataGridTextColumn Header="Wait time" Binding="{Binding WaitTimeMsDelta, Converter={StaticResource Ms}}" Width="110"
+                                <DataGridTextColumn Header="{loc:Loc L_Wait_type_d84dfb96}" Binding="{Binding WaitType}" Width="260"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Wait_time_1c18fc5d}" Binding="{Binding WaitTimeMsDelta, Converter={StaticResource Ms}}" Width="110"
                                                     ElementStyle="{StaticResource NumCell}"/>
-                                <DataGridTextColumn Header="Share" Binding="{Binding PercentOfTotal, Converter={StaticResource Pct}}" Width="80"
+                                <DataGridTextColumn Header="{loc:Loc L_Share_09ca55ca}" Binding="{Binding PercentOfTotal, Converter={StaticResource Pct}}" Width="80"
                                                     ElementStyle="{StaticResource NumCell}"/>
-                                <DataGridTextColumn Header="Waits" Binding="{Binding WaitingTasksDelta, Converter={StaticResource Num}}" Width="90"
+                                <DataGridTextColumn Header="{loc:Loc L_Waits_fb041ecc}" Binding="{Binding WaitingTasksDelta, Converter={StaticResource Num}}" Width="90"
                                                     ElementStyle="{StaticResource NumCell}"/>
-                                <DataGridTextColumn Header="Avg per wait" Binding="{Binding AvgMsPerWait, Converter={StaticResource Ms}}" Width="110"
+                                <DataGridTextColumn Header="{loc:Loc L_Avg_per_wait_c4e38043}" Binding="{Binding AvgMsPerWait, Converter={StaticResource Ms}}" Width="110"
                                                     ElementStyle="{StaticResource NumCell}"/>
-                                <DataGridTextColumn Header="Signal share" Binding="{Binding SignalWaitPercent, Converter={StaticResource Pct}}" Width="*"
+                                <DataGridTextColumn Header="{loc:Loc L_Signal_share_55e297fe}" Binding="{Binding SignalWaitPercent, Converter={StaticResource Pct}}" Width="*"
                                                     ElementStyle="{StaticResource NumCell}"/>
                             </DataGrid.Columns>
                         </DataGrid>
@@ -288,7 +289,7 @@
             </TabItem>
 
             <!-- ============================ Activity ============================ -->
-            <TabItem Header="Activity">
+            <TabItem Header="{loc:Loc L_Activity_81c0d915}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -296,54 +297,54 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,4,0,6">
-                        <CheckBox x:Name="ActiveOnlyCheck" Content="Running only" Style="{StaticResource ToolCheck}"
+                        <CheckBox x:Name="ActiveOnlyCheck" Content="{loc:Loc L_Running_only_28d5f1c2}" Style="{StaticResource ToolCheck}"
                                   Checked="ActivityFilter_Changed" Unchecked="ActivityFilter_Changed"
-                                  ToolTip="Hide idle sessions that are only listed because they hold an open transaction"/>
+                                  ToolTip="{loc:Loc L_Hide_idle_sessions_that_are_only_listed_be_61f06fd6}"/>
                         <TextBlock x:Name="ActivityHint" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center"
-                                   Text="Idle sessions holding an open transaction are included — they never appear in sys.dm_exec_requests but are a common head blocker."/>
+                                   Text="{loc:Loc L_Idle_sessions_holding_an_open_transaction_0de6288d}"/>
                     </StackPanel>
 
                     <DataGrid x:Name="ActivityGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}"
                               ContextMenu="{StaticResource StatementMenu}"
                               MouseDoubleClick="StatementGrid_MouseDoubleClick" PreviewMouseRightButtonDown="StatementGrid_PreviewMouseRightButtonDown">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="SPID" Binding="{Binding SessionId}" Width="60" ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Blocked by" Binding="{Binding BlockingSessionId, Converter={StaticResource Num}}" Width="85"
+                            <DataGridTextColumn Header="{loc:Loc L_SPID_bed1cd32}" Binding="{Binding SessionId}" Width="60" ElementStyle="{StaticResource NumCell}"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Blocked_by_ea05d770}" Binding="{Binding BlockingSessionId, Converter={StaticResource Num}}" Width="85"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Blocking" Binding="{Binding BlockedCount, Converter={StaticResource Num}}" Width="75"
+                            <DataGridTextColumn Header="{loc:Loc L_Blocking_d785c0d4}" Binding="{Binding BlockedCount, Converter={StaticResource Num}}" Width="75"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Status" Binding="{Binding Status, Converter={StaticResource Dash}}" Width="90"/>
-                            <DataGridTextColumn Header="Elapsed" Binding="{Binding ElapsedMs, Converter={StaticResource Ms}}" Width="90"
+                            <DataGridTextColumn Header="{loc:Loc L_Status_bae7d5be}" Binding="{Binding Status, Converter={StaticResource Dash}}" Width="90"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Elapsed_5fc97790}" Binding="{Binding ElapsedMs, Converter={StaticResource Ms}}" Width="90"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="CPU" Binding="{Binding CpuTimeMs, Converter={StaticResource Ms}}" Width="85"
+                            <DataGridTextColumn Header="{loc:Loc L_CPU_ff221d47}" Binding="{Binding CpuTimeMs, Converter={StaticResource Ms}}" Width="85"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Wait type" Binding="{Binding WaitType, Converter={StaticResource Dash}}" Width="155"/>
-                            <DataGridTextColumn Header="Wait time" Binding="{Binding WaitTimeMs, Converter={StaticResource Ms}}" Width="90"
+                            <DataGridTextColumn Header="{loc:Loc L_Wait_type_d84dfb96}" Binding="{Binding WaitType, Converter={StaticResource Dash}}" Width="155"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Wait_time_1c18fc5d}" Binding="{Binding WaitTimeMs, Converter={StaticResource Ms}}" Width="90"
                                                 ElementStyle="{StaticResource NumCell}"/>
                             <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="130"/>
-                            <DataGridTextColumn Header="Statement" Binding="{Binding StatementText, Converter={StaticResource OneLine}}" Width="380"
+                            <DataGridTextColumn Header="{loc:Loc L_Statement_a72ca256}" Binding="{Binding StatementText, Converter={StaticResource OneLine}}" Width="380"
                                                 ElementStyle="{StaticResource SqlCell}"/>
-                            <DataGridTextColumn Header="Command" Binding="{Binding Command, Converter={StaticResource Dash}}" Width="150"/>
-                            <DataGridTextColumn Header="Logical reads" Binding="{Binding LogicalReads, Converter={StaticResource Num}}" Width="105"
+                            <DataGridTextColumn Header="{loc:Loc L_Command_8901895f}" Binding="{Binding Command, Converter={StaticResource Dash}}" Width="150"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Logical_reads_397787a3}" Binding="{Binding LogicalReads, Converter={StaticResource Num}}" Width="105"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Writes" Binding="{Binding Writes, Converter={StaticResource Num}}" Width="85"
+                            <DataGridTextColumn Header="{loc:Loc L_Writes_9b1ff2c9}" Binding="{Binding Writes, Converter={StaticResource Num}}" Width="85"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Grant" Binding="{Binding GrantedMemoryKb, Converter={StaticResource Kb}}" Width="90"
+                            <DataGridTextColumn Header="{loc:Loc L_Grant_c02329c4}" Binding="{Binding GrantedMemoryKb, Converter={StaticResource Kb}}" Width="90"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Open tran" Binding="{Binding OpenTransactionCount}" Width="80"
+                            <DataGridTextColumn Header="{loc:Loc L_Open_tran_fc8f0e18}" Binding="{Binding OpenTransactionCount}" Width="80"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Login" Binding="{Binding LoginName, Converter={StaticResource Dash}}" Width="140"/>
-                            <DataGridTextColumn Header="Host" Binding="{Binding HostName, Converter={StaticResource Dash}}" Width="130"/>
-                            <DataGridTextColumn Header="Program" Binding="{Binding ProgramName, Converter={StaticResource Dash}}" Width="200"/>
-                            <DataGridTextColumn Header="Wait resource" Binding="{Binding WaitResource, Converter={StaticResource Dash}}" Width="200"/>
-                            <DataGridTextColumn Header="Started" Binding="{Binding StartTime, Converter={StaticResource Ts}}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Login_4e5a2893}" Binding="{Binding LoginName, Converter={StaticResource Dash}}" Width="140"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Host_3960ec4c}" Binding="{Binding HostName, Converter={StaticResource Dash}}" Width="130"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Program_9d68007b}" Binding="{Binding ProgramName, Converter={StaticResource Dash}}" Width="200"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Wait_resource_739a0b04}" Binding="{Binding WaitResource, Converter={StaticResource Dash}}" Width="200"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Started_faa9e7e7}" Binding="{Binding StartTime, Converter={StaticResource Ts}}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
             </TabItem>
 
             <!-- ============================ Blocking ============================ -->
-            <TabItem Header="Blocking">
+            <TabItem Header="{loc:Loc L_Blocking_d785c0d4}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -351,14 +352,14 @@
                     </Grid.RowDefinitions>
 
                     <TextBlock x:Name="BlockingEmpty" Grid.Row="0" Foreground="{DynamicResource SqlxGood}" FontSize="11" Margin="0,6,0,6"
-                               Text="Nothing is blocked."/>
+                               Text="{loc:Loc L_Nothing_is_blocked_d99beee1}"/>
 
                     <DataGrid x:Name="BlockingGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}" Visibility="Collapsed"
                               ContextMenu="{StaticResource StatementMenu}"
                               MouseDoubleClick="StatementGrid_MouseDoubleClick" PreviewMouseRightButtonDown="StatementGrid_PreviewMouseRightButtonDown">
                         <DataGrid.Columns>
                             <!-- The indent is part of the cell text so the chain shape survives however it is sorted or copied. -->
-                            <DataGridTemplateColumn Header="Chain" Width="150" SortMemberPath="SessionId">
+                            <DataGridTemplateColumn Header="{loc:Loc L_Chain_d81f3692}" Width="150" SortMemberPath="SessionId">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock FontFamily="Consolas" FontSize="12">
@@ -368,23 +369,23 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Head blocker" Binding="{Binding HeadBlockerSessionId}" Width="95"
+                            <DataGridTextColumn Header="{loc:Loc L_Head_blocker_82f83183}" Binding="{Binding HeadBlockerSessionId}" Width="95"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Blocking" Binding="{Binding BlockedCount, Converter={StaticResource Num}}" Width="75"
+                            <DataGridTextColumn Header="{loc:Loc L_Blocking_d785c0d4}" Binding="{Binding BlockedCount, Converter={StaticResource Num}}" Width="75"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Status" Binding="{Binding Status, Converter={StaticResource Dash}}" Width="100"/>
-                            <DataGridTextColumn Header="Wait time" Binding="{Binding WaitTimeMs, Converter={StaticResource Ms}}" Width="95"
+                            <DataGridTextColumn Header="{loc:Loc L_Status_bae7d5be}" Binding="{Binding Status, Converter={StaticResource Dash}}" Width="100"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Wait_time_1c18fc5d}" Binding="{Binding WaitTimeMs, Converter={StaticResource Ms}}" Width="95"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Elapsed" Binding="{Binding ElapsedMs, Converter={StaticResource Ms}}" Width="95"
+                            <DataGridTextColumn Header="{loc:Loc L_Elapsed_5fc97790}" Binding="{Binding ElapsedMs, Converter={StaticResource Ms}}" Width="95"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Wait type" Binding="{Binding WaitType, Converter={StaticResource Dash}}" Width="150"/>
-                            <DataGridTextColumn Header="Wait resource" Binding="{Binding WaitResource, Converter={StaticResource Dash}}" Width="190"/>
-                            <DataGridTextColumn Header="Open tran" Binding="{Binding OpenTransactionCount}" Width="80"
+                            <DataGridTextColumn Header="{loc:Loc L_Wait_type_d84dfb96}" Binding="{Binding WaitType, Converter={StaticResource Dash}}" Width="150"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Wait_resource_739a0b04}" Binding="{Binding WaitResource, Converter={StaticResource Dash}}" Width="190"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Open_tran_fc8f0e18}" Binding="{Binding OpenTransactionCount}" Width="80"
                                                 ElementStyle="{StaticResource NumCell}"/>
                             <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="130"/>
-                            <DataGridTextColumn Header="Login" Binding="{Binding LoginName, Converter={StaticResource Dash}}" Width="130"/>
-                            <DataGridTextColumn Header="Program" Binding="{Binding ProgramName, Converter={StaticResource Dash}}" Width="180"/>
-                            <DataGridTextColumn Header="Statement" Binding="{Binding StatementText, Converter={StaticResource OneLine}}" Width="*"
+                            <DataGridTextColumn Header="{loc:Loc L_Login_4e5a2893}" Binding="{Binding LoginName, Converter={StaticResource Dash}}" Width="130"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Program_9d68007b}" Binding="{Binding ProgramName, Converter={StaticResource Dash}}" Width="180"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Statement_a72ca256}" Binding="{Binding StatementText, Converter={StaticResource OneLine}}" Width="*"
                                                 ElementStyle="{StaticResource SqlCell}"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -392,7 +393,7 @@
             </TabItem>
 
             <!-- ============================ Waits ============================ -->
-            <TabItem Header="Waits">
+            <TabItem Header="{loc:Loc L_Waits_fb041ecc}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -400,31 +401,31 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,4,0,6">
-                        <CheckBox x:Name="BenignWaitsCheck" Content="Include benign waits" Style="{StaticResource ToolCheck}"
+                        <CheckBox x:Name="BenignWaitsCheck" Content="{loc:Loc L_Include_benign_waits_a416e0bb}" Style="{StaticResource ToolCheck}"
                                   Checked="BenignWaits_Changed" Unchecked="BenignWaits_Changed"
-                                  ToolTip="Show the idle and background waits that are filtered out by default"/>
+                                  ToolTip="{loc:Loc L_Show_the_idle_and_background_waits_that_ar_a05d5e29}"/>
                         <TextBlock x:Name="WaitsHint" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center"
-                                   Text="Deltas over the sample window, not totals since the instance started."/>
+                                   Text="{loc:Loc L_Deltas_over_the_sample_window_not_totals_s_4b080579}"/>
                     </StackPanel>
 
                     <DataGrid x:Name="WaitsGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Wait type" Binding="{Binding WaitType}" Width="280"/>
-                            <DataGridTextColumn Header="Wait time" Binding="{Binding WaitTimeMsDelta, Converter={StaticResource Ms}}" Width="110"
+                            <DataGridTextColumn Header="{loc:Loc L_Wait_type_d84dfb96}" Binding="{Binding WaitType}" Width="280"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Wait_time_1c18fc5d}" Binding="{Binding WaitTimeMsDelta, Converter={StaticResource Ms}}" Width="110"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Share" Binding="{Binding PercentOfTotal, Converter={StaticResource Pct}}" Width="80"
+                            <DataGridTextColumn Header="{loc:Loc L_Share_09ca55ca}" Binding="{Binding PercentOfTotal, Converter={StaticResource Pct}}" Width="80"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Waits" Binding="{Binding WaitingTasksDelta, Converter={StaticResource Num}}" Width="95"
+                            <DataGridTextColumn Header="{loc:Loc L_Waits_fb041ecc}" Binding="{Binding WaitingTasksDelta, Converter={StaticResource Num}}" Width="95"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Avg per wait" Binding="{Binding AvgMsPerWait, Converter={StaticResource Ms}}" Width="110"
+                            <DataGridTextColumn Header="{loc:Loc L_Avg_per_wait_c4e38043}" Binding="{Binding AvgMsPerWait, Converter={StaticResource Ms}}" Width="110"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Signal share" Binding="{Binding SignalWaitPercent, Converter={StaticResource Pct}}" Width="105"
+                            <DataGridTextColumn Header="{loc:Loc L_Signal_share_55e297fe}" Binding="{Binding SignalWaitPercent, Converter={StaticResource Pct}}" Width="105"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Max single wait" Binding="{Binding MaxWaitTimeMs, Converter={StaticResource Ms}}" Width="120"
+                            <DataGridTextColumn Header="{loc:Loc L_Max_single_wait_49639e31}" Binding="{Binding MaxWaitTimeMs, Converter={StaticResource Ms}}" Width="120"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Total since startup" Binding="{Binding WaitTimeMsTotal, Converter={StaticResource Ms}}" Width="140"
+                            <DataGridTextColumn Header="{loc:Loc L_Total_since_startup_dceca430}" Binding="{Binding WaitTimeMsTotal, Converter={StaticResource Ms}}" Width="140"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Waits since startup" Binding="{Binding WaitingTasksTotal, Converter={StaticResource Num}}" Width="*"
+                            <DataGridTextColumn Header="{loc:Loc L_Waits_since_startup_760cf37f}" Binding="{Binding WaitingTasksTotal, Converter={StaticResource Num}}" Width="*"
                                                 ElementStyle="{StaticResource NumCell}"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -432,7 +433,7 @@
             </TabItem>
 
             <!-- ============================ Top queries ============================ -->
-            <TabItem Header="Top queries">
+            <TabItem Header="{loc:Loc L_Top_queries_61d0540f}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -440,13 +441,13 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,4,0,6">
-                        <TextBlock Text="Rank by" Foreground="{DynamicResource SqlxTextChrome}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="{loc:Loc L_Rank_by_5fd408d8}" Foreground="{DynamicResource SqlxTextChrome}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
                         <ComboBox x:Name="MetricCombo" Style="{StaticResource ToolCombo}" Width="165"
                                   SelectionChanged="QueryOption_Changed"/>
                         <ComboBox x:Name="TopCountCombo" Style="{StaticResource ToolCombo}" Width="80" Margin="6,0,0,0"
                                   SelectionChanged="QueryOption_Changed"/>
                         <TextBlock Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center"
-                                   Text="Aggregates from the plan cache since each plan was compiled — not limited to the sample window."/>
+                                   Text="{loc:Loc L_Aggregates_from_the_plan_cache_since_each_8447b2e0}"/>
                     </StackPanel>
 
                     <DataGrid x:Name="QueriesGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}"
@@ -454,33 +455,33 @@
                               MouseDoubleClick="StatementGrid_MouseDoubleClick" PreviewMouseRightButtonDown="StatementGrid_PreviewMouseRightButtonDown">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="140"/>
-                            <DataGridTextColumn Header="Executions" Binding="{Binding ExecutionCount, Converter={StaticResource Num}}" Width="95"
+                            <DataGridTextColumn Header="{loc:Loc L_Executions_8999e584}" Binding="{Binding ExecutionCount, Converter={StaticResource Num}}" Width="95"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Avg CPU" Binding="{Binding AvgCpuMs, Converter={StaticResource Ms}}" Width="95"
+                            <DataGridTextColumn Header="{loc:Loc L_Avg_CPU_6ad5e032}" Binding="{Binding AvgCpuMs, Converter={StaticResource Ms}}" Width="95"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Total CPU" Binding="{Binding TotalCpuMs, Converter={StaticResource Ms}}" Width="105"
+                            <DataGridTextColumn Header="{loc:Loc L_Total_CPU_73521940}" Binding="{Binding TotalCpuMs, Converter={StaticResource Ms}}" Width="105"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Avg duration" Binding="{Binding AvgDurationMs, Converter={StaticResource Ms}}" Width="110"
+                            <DataGridTextColumn Header="{loc:Loc L_Avg_duration_9f47e27a}" Binding="{Binding AvgDurationMs, Converter={StaticResource Ms}}" Width="110"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Total duration" Binding="{Binding TotalDurationMs, Converter={StaticResource Ms}}" Width="115"
+                            <DataGridTextColumn Header="{loc:Loc L_Total_duration_03d44bde}" Binding="{Binding TotalDurationMs, Converter={StaticResource Ms}}" Width="115"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Max duration" Binding="{Binding MaxDurationMs, Converter={StaticResource Ms}}" Width="110"
+                            <DataGridTextColumn Header="{loc:Loc L_Max_duration_4e546b5a}" Binding="{Binding MaxDurationMs, Converter={StaticResource Ms}}" Width="110"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Avg reads" Binding="{Binding AvgLogicalReads, Converter={StaticResource Num}}" Width="100"
+                            <DataGridTextColumn Header="{loc:Loc L_Avg_reads_4108f8a7}" Binding="{Binding AvgLogicalReads, Converter={StaticResource Num}}" Width="100"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Total reads" Binding="{Binding TotalLogicalReads, Converter={StaticResource Num}}" Width="110"
+                            <DataGridTextColumn Header="{loc:Loc L_Total_reads_c8dd40c8}" Binding="{Binding TotalLogicalReads, Converter={StaticResource Num}}" Width="110"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Statement" Binding="{Binding StatementText, Converter={StaticResource OneLine}}" Width="460"
+                            <DataGridTextColumn Header="{loc:Loc L_Statement_a72ca256}" Binding="{Binding StatementText, Converter={StaticResource OneLine}}" Width="460"
                                                 ElementStyle="{StaticResource SqlCell}"/>
-                            <DataGridTextColumn Header="Last run" Binding="{Binding LastExecutionTime, Converter={StaticResource Ts}}" Width="140"/>
-                            <DataGridTextColumn Header="Plan cached" Binding="{Binding CreationTime, Converter={StaticResource Ts}}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Last_run_333c63a5}" Binding="{Binding LastExecutionTime, Converter={StaticResource Ts}}" Width="140"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Plan_cached_48cb3286}" Binding="{Binding CreationTime, Converter={StaticResource Ts}}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
             </TabItem>
 
             <!-- ============================ File I/O ============================ -->
-            <TabItem Header="File I/O">
+            <TabItem Header="{loc:Loc L_File_I_O_0b2ab472}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -488,28 +489,28 @@
                     </Grid.RowDefinitions>
 
                     <TextBlock Grid.Row="0" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" Margin="0,6,0,6"
-                               Text="Latency over the sample window. Amber from 20 ms, red from 50 ms; files with no I/O this interval are omitted rather than shown as zero."/>
+                               Text="{loc:Loc L_Latency_over_the_sample_window_Amber_from_55b121bf}"/>
 
                     <DataGrid x:Name="FilesGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="170"/>
-                            <DataGridTextColumn Header="File" Binding="{Binding LogicalName, Converter={StaticResource Dash}}" Width="140"/>
-                            <DataGridTextColumn Header="Type" Binding="{Binding FileType, Converter={StaticResource Dash}}" Width="80"/>
-                            <DataGridTextColumn Header="Read latency" Binding="{Binding ReadLatencyMs, Converter={StaticResource Ms}}" Width="110"
+                            <DataGridTextColumn Header="{loc:Loc L_File_2c3cafa4}" Binding="{Binding LogicalName, Converter={StaticResource Dash}}" Width="140"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Type_3deb7456}" Binding="{Binding FileType, Converter={StaticResource Dash}}" Width="80"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Read_latency_da971971}" Binding="{Binding ReadLatencyMs, Converter={StaticResource Ms}}" Width="110"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Write latency" Binding="{Binding WriteLatencyMs, Converter={StaticResource Ms}}" Width="110"
+                            <DataGridTextColumn Header="{loc:Loc L_Write_latency_dbe0ae5b}" Binding="{Binding WriteLatencyMs, Converter={StaticResource Ms}}" Width="110"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Reads" Binding="{Binding ReadsDelta, Converter={StaticResource Num}}" Width="90"
+                            <DataGridTextColumn Header="{loc:Loc L_Reads_1c6674de}" Binding="{Binding ReadsDelta, Converter={StaticResource Num}}" Width="90"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Writes" Binding="{Binding WritesDelta, Converter={StaticResource Num}}" Width="90"
+                            <DataGridTextColumn Header="{loc:Loc L_Writes_9b1ff2c9}" Binding="{Binding WritesDelta, Converter={StaticResource Num}}" Width="90"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Read" Binding="{Binding BytesReadDelta, Converter={StaticResource Bytes}}" Width="100"
+                            <DataGridTextColumn Header="{loc:Loc L_Read_852b438f}" Binding="{Binding BytesReadDelta, Converter={StaticResource Bytes}}" Width="100"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Written" Binding="{Binding BytesWrittenDelta, Converter={StaticResource Bytes}}" Width="100"
+                            <DataGridTextColumn Header="{loc:Loc L_Written_4f5f2a39}" Binding="{Binding BytesWrittenDelta, Converter={StaticResource Bytes}}" Width="100"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Size on disk" Binding="{Binding SizeOnDiskBytes, Converter={StaticResource Bytes}}" Width="110"
+                            <DataGridTextColumn Header="{loc:Loc L_Size_on_disk_d1dafab7}" Binding="{Binding SizeOnDiskBytes, Converter={StaticResource Bytes}}" Width="110"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Path" Binding="{Binding PhysicalName, Converter={StaticResource Dash}}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Path_519e3913}" Binding="{Binding PhysicalName, Converter={StaticResource Dash}}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
@@ -522,14 +523,14 @@
                 change on a Refresh, not every poll, and the verdict wording and its colour are one decision
                 made in one place (ApplyServerInfo).
             -->
-            <TabItem Header="Server info">
+            <TabItem Header="{loc:Loc L_Server_info_2c910dc1}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="2,4,2,2">
                     <StackPanel>
                         <WrapPanel Orientation="Horizontal">
 
                             <Border Style="{StaticResource TileBorder}" MinWidth="230">
                                 <StackPanel>
-                                    <TextBlock Text="VERSION" Style="{StaticResource TileCaption}"/>
+                                    <TextBlock Text="{loc:Loc L_VERSION_b33892fb}" Style="{StaticResource TileCaption}"/>
                                     <TextBlock x:Name="InfoReleaseText" Style="{StaticResource TileValue}" Text="—" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock x:Name="InfoEditionText" Style="{StaticResource TileSub}" TextWrapping="Wrap"/>
                                     <TextBlock x:Name="InfoVersionText" Style="{StaticResource TileSub}" Foreground="{DynamicResource SqlxTextMuted}"/>
@@ -538,7 +539,7 @@
 
                             <Border Style="{StaticResource TileBorder}" MinWidth="250">
                                 <StackPanel>
-                                    <TextBlock Text="SERVICING LEVEL" Style="{StaticResource TileCaption}"/>
+                                    <TextBlock Text="{loc:Loc L_SERVICING_LEVEL_0d9f1361}" Style="{StaticResource TileCaption}"/>
                                     <TextBlock x:Name="InfoPatchText" Style="{StaticResource TileValue}" Text="—" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock x:Name="InfoPatchStatusText" Style="{StaticResource TileSub}" TextWrapping="Wrap"/>
                                     <TextBlock x:Name="InfoLatestText" Style="{StaticResource TileSub}" Foreground="{DynamicResource SqlxTextMuted}" TextWrapping="Wrap"/>
@@ -547,7 +548,7 @@
 
                             <Border Style="{StaticResource TileBorder}" MinWidth="230">
                                 <StackPanel>
-                                    <TextBlock Text="SUPPORT" Style="{StaticResource TileCaption}"/>
+                                    <TextBlock Text="{loc:Loc L_SUPPORT_0e5b114f}" Style="{StaticResource TileCaption}"/>
                                     <TextBlock x:Name="InfoSupportText" Style="{StaticResource TileValue}" Text="—"/>
                                     <TextBlock x:Name="InfoSupportSubText" Style="{StaticResource TileSub}" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -555,7 +556,7 @@
 
                             <Border Style="{StaticResource TileBorder}">
                                 <StackPanel>
-                                    <TextBlock Text="UPTIME" Style="{StaticResource TileCaption}"/>
+                                    <TextBlock Text="{loc:Loc L_UPTIME_c115c354}" Style="{StaticResource TileCaption}"/>
                                     <TextBlock x:Name="InfoUptimeText" Style="{StaticResource TileValue}" Text="—"/>
                                     <TextBlock x:Name="InfoStartedText" Style="{StaticResource TileSub}"/>
                                 </StackPanel>
@@ -565,19 +566,19 @@
                         <!-- Provenance, not decoration: the build list is a snapshot and every verdict above is
                              only as current as it is. -->
                         <TextBlock Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap">
-                            <Run x:Name="InfoSourceRun" Text="Build list snapshot"/>
+                            <Run x:Name="InfoSourceRun" Text="{loc:Loc L_Build_list_snapshot_72fe10cb}"/>
                             <Hyperlink RequestNavigate="InfoSource_Navigate"
                                        NavigateUri="https://sqlserverbuilds.blogspot.com/" Foreground="{DynamicResource SqlxHeading}">
                                 <Run Text="sqlserverbuilds.blogspot.com"/>
                             </Hyperlink>
                         </TextBlock>
 
-                        <TextBlock Text="Instance properties" Style="{StaticResource SectionHeading}"/>
+                        <TextBlock Text="{loc:Loc L_Instance_properties_c1f42404}" Style="{StaticResource SectionHeading}"/>
                         <DataGrid x:Name="ServerInfoGrid" Style="{StaticResource MonitorGrid}" MaxHeight="460">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Group" Binding="{Binding Group}" Width="120"/>
-                                <DataGridTextColumn Header="Property" Binding="{Binding Name}" Width="250"/>
-                                <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*">
+                                <DataGridTextColumn Header="{loc:Loc L_Property_9ae33a7d}" Binding="{Binding Name}" Width="250"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Value_8dce170d}" Binding="{Binding Value}" Width="*">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="ToolTip" Value="{Binding Hint}"/>
@@ -588,16 +589,16 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <TextBlock Text="Updates released since this build" Style="{StaticResource SectionHeading}"/>
+                        <TextBlock Text="{loc:Loc L_Updates_released_since_this_build_682df3e0}" Style="{StaticResource SectionHeading}"/>
                         <TextBlock x:Name="NewerBuildsEmpty" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11" Margin="0,0,0,6"
-                                   Text="Nothing to show until the server information has been collected."/>
+                                   Text="{loc:Loc L_Nothing_to_show_until_the_server_informati_313b8876}"/>
                         <DataGrid x:Name="NewerBuildsGrid" Style="{StaticResource MonitorGrid}" MaxHeight="300" Visibility="Collapsed">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Build" Binding="{Binding Build}" Width="120"/>
-                                <DataGridTextColumn Header="Level" Binding="{Binding LevelDisplay, Converter={StaticResource Dash}}" Width="190"/>
-                                <DataGridTextColumn Header="Released" Binding="{Binding Released, StringFormat=yyyy-MM-dd}" Width="100"/>
-                                <DataGridTextColumn Header="KB" Binding="{Binding KbNumber, Converter={StaticResource Dash}}" Width="90"/>
-                                <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*"
+                                <DataGridTextColumn Header="{loc:Loc L_Build_bbd80cf7}" Binding="{Binding Build}" Width="120"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Level_7c7f5d04}" Binding="{Binding LevelDisplay, Converter={StaticResource Dash}}" Width="190"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Released_35d9bc51}" Binding="{Binding Released, StringFormat=yyyy-MM-dd}" Width="100"/>
+                                <DataGridTextColumn Header="{loc:Loc L_KB_315b39a0}" Binding="{Binding KbNumber, Converter={StaticResource Dash}}" Width="90"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Description_55f8ebc8}" Binding="{Binding Description}" Width="*"
                                                     ElementStyle="{StaticResource SqlCell}"/>
                             </DataGrid.Columns>
                         </DataGrid>
@@ -614,7 +615,7 @@
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="StatusText" sqlxtheme:StatusFooter.Track="True" Grid.Column="0" Foreground="{DynamicResource SqlxTextMuted}" FontSize="11"
                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                       Text="Open a query window connected to the server you want to watch, then press Refresh."/>
+                       Text="{loc:Loc L_Open_a_query_window_connected_to_the_serve_573220dd}"/>
             <TextBlock x:Name="TimingText" Grid.Column="1" Foreground="{DynamicResource SqlxHeading}" FontSize="11" Margin="8,0,2,0"
                        VerticalAlignment="Center"/>
         </Grid>

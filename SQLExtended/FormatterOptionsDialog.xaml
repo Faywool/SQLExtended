@@ -1,7 +1,8 @@
 ﻿<Window x:Class="SQLExtended.FormatterOptionsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="SQLExtended for SSMS Format Options"
+        xmlns:loc="clr-namespace:SQLExtended.Localization"
+        Title="{loc:Loc L_SQLExtended_for_SSMS_Format_Options_ad4bf1de}"
         Width="1100" Height="700"
         MinWidth="900" MinHeight="550"
         WindowStartupLocation="CenterScreen"
@@ -200,13 +201,13 @@
         <!-- Profile selector bar -->
         <Border Grid.Row="0" Background="{DynamicResource SqlxSurfaceAlt}" BorderBrush="{DynamicResource SqlxBorderSubtle}" BorderThickness="1" CornerRadius="3" Padding="8,6" Margin="0,0,0,8">
             <DockPanel>
-                <TextBlock Text="Profile:" Foreground="{DynamicResource SqlxHeading}" FontSize="12" FontWeight="SemiBold"
+                <TextBlock Text="{loc:Loc L_Profile_17d487ba}" Foreground="{DynamicResource SqlxHeading}" FontSize="12" FontWeight="SemiBold"
                            VerticalAlignment="Center" DockPanel.Dock="Left" Margin="0,0,8,0"/>
                 <ComboBox x:Name="CboProfile" Style="{StaticResource DarkComboBox}" MinWidth="200"
                           SelectionChanged="Profile_Changed" DockPanel.Dock="Left" Margin="0,0,8,0"/>
-                <Button Content="Save As..." Style="{StaticResource ToolbarButton}" Click="SaveProfileAs_Click"
+                <Button Content="{loc:Loc L_Save_As_d8916376}" Style="{StaticResource ToolbarButton}" Click="SaveProfileAs_Click"
                         DockPanel.Dock="Left" Margin="0,0,4,0"/>
-                <Button x:Name="BtnRenameProfile" Content="Rename" Style="{StaticResource ToolbarButton}" Click="RenameProfile_Click"
+                <Button x:Name="BtnRenameProfile" Content="{loc:Loc L_Rename_d3f4cb89}" Style="{StaticResource ToolbarButton}" Click="RenameProfile_Click"
                         DockPanel.Dock="Left" Margin="0,0,4,0"/>
                 <Button x:Name="BtnDeleteProfile" Content="Delete" Style="{StaticResource ToolbarButton}" Click="DeleteProfile_Click"
                         DockPanel.Dock="Left" Margin="0,0,0,0"/>
@@ -227,46 +228,46 @@
             <TabControl Grid.Column="0" x:Name="OptionTabs">
 
                 <!-- Tab 1: General -->
-                <TabItem Header="General">
+                <TabItem Header="{loc:Loc L_General_9239ee2c}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Keyword Casing"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Keyword_Casing_f6c250ae}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Keyword case:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Keyword_case_481f9cf7}" Width="160"/>
                                 <ComboBox x:Name="CboKeywordCase" Style="{StaticResource DarkComboBox}" SelectionChanged="Option_Changed"/>
                             </StackPanel>
 
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Built-in function case:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Built_in_function_case_1a7b13fb}" Width="160"/>
                                 <ComboBox x:Name="CboBuiltInFunctionCase" Style="{StaticResource DarkComboBox}" SelectionChanged="Option_Changed"/>
                             </StackPanel>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Identifier Casing"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Identifier_Casing_f21471b8}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Identifier case:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Identifier_case_84aeced5}" Width="160"/>
                                 <ComboBox x:Name="CboIdentifierCase" Style="{StaticResource DarkComboBox}" SelectionChanged="Option_Changed"/>
                             </StackPanel>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Indentation"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Indentation_c9ec7fcf}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Indent style:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Indent_style_1132f90c}" Width="160"/>
                                 <ComboBox x:Name="CboIndentStyle" Style="{StaticResource DarkComboBox}" SelectionChanged="Option_Changed"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Indent size:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Indent_size_93ee3b78}" Width="160"/>
                                 <TextBox x:Name="TxtIndentSize" Style="{StaticResource NumericInput}" TextChanged="Option_Changed"/>
                             </StackPanel>
-                            <CheckBox x:Name="ChkIndentConditions" Style="{StaticResource DarkCheckBox}" Content="Indent AND/OR under WHERE" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkIndentConditions" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Indent_AND_OR_under_WHERE_f1874ec5}" Click="Option_Changed"/>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Line Width"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Line_Width_f53081bf}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Max line width:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Max_line_width_853aefdb}" Width="160"/>
                                 <TextBox x:Name="TxtMaxLineWidth" Style="{StaticResource NumericInput}" TextChanged="Option_Changed"/>
                             </StackPanel>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Semicolons"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Semicolons_1158dc63}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Trailing semicolons:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Trailing_semicolons_e0d4c2ba}" Width="160"/>
                                 <ComboBox x:Name="CboSemicolon" Style="{StaticResource DarkComboBox}" SelectionChanged="Option_Changed"/>
                             </StackPanel>
                         </StackPanel>
@@ -274,65 +275,65 @@
                 </TabItem>
 
                 <!-- Tab 2: Layout -->
-                <TabItem Header="Layout">
+                <TabItem Header="{loc:Loc L_Layout_972ad8d8}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="SELECT Columns"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_SELECT_Columns_bce94438}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Column layout:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Column_layout_46bf31fe}" Width="160"/>
                                 <ComboBox x:Name="CboSelectLayout" Style="{StaticResource DarkComboBox}" SelectionChanged="Option_Changed"/>
                             </StackPanel>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Comma Placement"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Comma_Placement_b9db79d5}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Comma position:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Comma_position_75f79f56}" Width="160"/>
                                 <ComboBox x:Name="CboCommaPosition" Style="{StaticResource DarkComboBox}" SelectionChanged="Option_Changed"/>
                             </StackPanel>
-                            <CheckBox x:Name="ChkLeadingCommaKeepIndent" Style="{StaticResource DarkCheckBox}" Content="Leading comma at column indent (, [Name])" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkLeadingCommaKeepIndent" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Leading_comma_at_column_indent_Name_5f921181}" Click="Option_Changed"/>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="JOIN Layout"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_JOIN_Layout_07bc4d6b}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="JOIN layout:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_JOIN_layout_7b737582}" Width="160"/>
                                 <ComboBox x:Name="CboJoinLayout" Style="{StaticResource DarkComboBox}" SelectionChanged="Option_Changed"/>
                             </StackPanel>
-                            <CheckBox x:Name="ChkJoinOnSameLine" Style="{StaticResource DarkCheckBox}" Content="ON on same line as JOIN" Click="Option_Changed"/>
-                            <CheckBox x:Name="ChkAlignFromAndJoins" Style="{StaticResource DarkCheckBox}" Content="Align FROM and JOINs at same level" Click="Option_Changed"/>
-                            <CheckBox x:Name="ChkNormalizeJoins" Style="{StaticResource DarkCheckBox}" Content="Normalize JOIN types (LEFT/RIGHT OUTER JOIN &#8594; LEFT/RIGHT JOIN)" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkJoinOnSameLine" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_ON_on_same_line_as_JOIN_ae01ca1b}" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkAlignFromAndJoins" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Align_FROM_and_JOINs_at_same_level_6a73e2d7}" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkNormalizeJoins" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Normalize_JOIN_types_LEFT_RIGHT_OUTER_JOIN_9632eb4d}" Click="Option_Changed"/>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="CTEs"/>
-                            <CheckBox x:Name="ChkCteStacked" Style="{StaticResource DarkCheckBox}" Content="Stacked CTE layout (AS ( on WITH line, ) at margin)" Click="Option_Changed"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_CTEs_297361ab}"/>
+                            <CheckBox x:Name="ChkCteStacked" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Stacked_CTE_layout_AS_on_WITH_line_at_marg_703ebd05}" Click="Option_Changed"/>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Derived Tables"/>
-                            <CheckBox x:Name="ChkDerivedTableStacked" Style="{StaticResource DarkCheckBox}" Content="Stacked derived table layout (( on JOIN line, ) with the alias)" Click="Option_Changed"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Derived_Tables_089db034}"/>
+                            <CheckBox x:Name="ChkDerivedTableStacked" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Stacked_derived_table_layout_on_JOIN_line_00e10d4b}" Click="Option_Changed"/>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="WHERE Clause"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_WHERE_Clause_6196b448}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Condition layout:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Condition_layout_6f5b58b3}" Width="160"/>
                                 <ComboBox x:Name="CboWhereLayout" Style="{StaticResource DarkComboBox}" SelectionChanged="Option_Changed"/>
                             </StackPanel>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="UPDATE / SET"/>
-                            <CheckBox x:Name="ChkMultilineSet" Style="{StaticResource DarkCheckBox}" Content="Each SET clause on its own line" Click="Option_Changed"/>
-                            <CheckBox x:Name="ChkAlignSet" Style="{StaticResource DarkCheckBox}" Content="Align SET clause values" Click="Option_Changed"/>
-                            <CheckBox x:Name="ChkAlignSetWithUpdate" Style="{StaticResource DarkCheckBox}" Content="SET left-aligned with UPDATE" Click="Option_Changed"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_UPDATE_SET_3adae7ba}"/>
+                            <CheckBox x:Name="ChkMultilineSet" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Each_SET_clause_on_its_own_line_9dae336f}" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkAlignSet" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Align_SET_clause_values_9ae0426e}" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkAlignSetWithUpdate" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_SET_left_aligned_with_UPDATE_b896d871}" Click="Option_Changed"/>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Parentheses"/>
-                            <CheckBox x:Name="ChkNewLineOpenParen" Style="{StaticResource DarkCheckBox}" Content="New line before open parenthesis" Click="Option_Changed"/>
-                            <CheckBox x:Name="ChkNewLineCloseParen" Style="{StaticResource DarkCheckBox}" Content="New line before close parenthesis" Click="Option_Changed"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Parentheses_f9627107}"/>
+                            <CheckBox x:Name="ChkNewLineOpenParen" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_New_line_before_open_parenthesis_779d159e}" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkNewLineCloseParen" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_New_line_before_close_parenthesis_c6d1fa21}" Click="Option_Changed"/>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Other Clauses"/>
-                            <CheckBox x:Name="ChkNewLineOffset" Style="{StaticResource DarkCheckBox}" Content="OFFSET/FETCH on new line" Click="Option_Changed"/>
-                            <CheckBox x:Name="ChkNewLineWindow" Style="{StaticResource DarkCheckBox}" Content="WINDOW clause on new line" Click="Option_Changed"/>
-                            <CheckBox x:Name="ChkAsKeywordOwnLine" Style="{StaticResource DarkCheckBox}" Content="AS keyword on own line (CTEs)" Click="Option_Changed"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Other_Clauses_516020a9}"/>
+                            <CheckBox x:Name="ChkNewLineOffset" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_OFFSET_FETCH_on_new_line_1887cf35}" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkNewLineWindow" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_WINDOW_clause_on_new_line_f1950045}" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkAsKeywordOwnLine" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_AS_keyword_on_own_line_CTEs_2fa0a531}" Click="Option_Changed"/>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Blank Lines"/>
-                            <CheckBox x:Name="ChkBlankLineBeforeStatement" Style="{StaticResource DarkCheckBox}" Content="Blank line before statements (SELECT, INSERT, ALTER, CREATE, ...)" Click="Option_Changed"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Blank_Lines_79a404b9}"/>
+                            <CheckBox x:Name="ChkBlankLineBeforeStatement" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Blank_line_before_statements_SELECT_INSERT_e6c0357a}" Click="Option_Changed"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Between statements:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Between_statements_ef71904b}" Width="160"/>
                                 <TextBox x:Name="TxtBlankLinesBetween" Style="{StaticResource NumericInput}" TextChanged="Option_Changed"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="After GO:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_After_GO_1b9b1877}" Width="160"/>
                                 <TextBox x:Name="TxtBlankLinesAfterGo" Style="{StaticResource NumericInput}" TextChanged="Option_Changed"/>
                             </StackPanel>
                         </StackPanel>
@@ -340,57 +341,57 @@
                 </TabItem>
 
                 <!-- Tab 3: Style -->
-                <TabItem Header="Style">
+                <TabItem Header="{loc:Loc L_Style_99a0efc6}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Aliases"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Aliases_6a8b49f2}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Alias style:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Alias_style_2d9fba6f}" Width="160"/>
                                 <ComboBox x:Name="CboAliasStyle" Style="{StaticResource DarkComboBox}" SelectionChanged="Option_Changed"/>
                             </StackPanel>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="CASE Expressions"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_CASE_Expressions_338040be}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="CASE layout:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_CASE_layout_f6612081}" Width="160"/>
                                 <ComboBox x:Name="CboCaseWhenLayout" Style="{StaticResource DarkComboBox}" SelectionChanged="Option_Changed"
-                                          ToolTip="Puts every WHEN and ELSE of a CASE expression on its own line, with END back at the CASE keyword's column."/>
+                                          ToolTip="{loc:Loc L_Puts_every_WHEN_and_ELSE_of_a_CASE_express_1dba4c7b}"/>
                             </StackPanel>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Bracket Quoting"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Bracket_Quoting_3ca802b6}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Bracket quoting:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Bracket_quoting_783989ff}" Width="160"/>
                                 <ComboBox x:Name="CboBracketQuoting" Style="{StaticResource DarkComboBox}" SelectionChanged="Option_Changed"/>
                             </StackPanel>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="INSERT Statements"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_INSERT_Statements_82379dc2}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Columns per line:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Columns_per_line_6938eb5d}" Width="160"/>
                                 <TextBox x:Name="TxtInsertColumnsPerLine" Style="{StaticResource NumericInput}" TextChanged="Option_Changed"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Values per line:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Values_per_line_d944ac7b}" Width="160"/>
                                 <TextBox x:Name="TxtInsertValuesPerLine" Style="{StaticResource NumericInput}" TextChanged="Option_Changed"/>
                             </StackPanel>
-                            <CheckBox x:Name="ChkInsertOpenParenSameLine" Style="{StaticResource DarkCheckBox}" Content="Opening ( on the table line (INSERT INTO #tt ()" Click="Option_Changed"/>
-                            <CheckBox x:Name="ChkInsertParensSameLine" Style="{StaticResource DarkCheckBox}" Content="Keep ( ) on same line as content" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkInsertOpenParenSameLine" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Opening_on_the_table_line_INSERT_INTO_tt_6ea4e39d}" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkInsertParensSameLine" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Keep_on_same_line_as_content_86e7b2b5}" Click="Option_Changed"/>
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <TextBlock Style="{StaticResource OptionLabel}" Text="Template default:" Width="160"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="{loc:Loc L_Template_default_4649c20c}" Width="160"/>
                                 <ComboBox x:Name="CboInsertTemplateStyle" Style="{StaticResource DarkComboBox}" SelectionChanged="Option_Changed"/>
                             </StackPanel>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Data Types"/>
-                            <CheckBox x:Name="ChkSpaceBeforeTypeParams" Style="{StaticResource DarkCheckBox}" Content="Space before type params: VARCHAR (50)" Click="Option_Changed"/>
-                            <CheckBox x:Name="ChkSpaceBetweenTypeParams" Style="{StaticResource DarkCheckBox}" Content="Space between type params: DECIMAL(10, 2)" Click="Option_Changed"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Data_Types_c1884287}"/>
+                            <CheckBox x:Name="ChkSpaceBeforeTypeParams" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Space_before_type_params_VARCHAR_50_7e1fe093}" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkSpaceBetweenTypeParams" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Space_between_type_params_DECIMAL_10_2_46e9f72f}" Click="Option_Changed"/>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="Procedures / Functions"/>
-                            <CheckBox x:Name="ChkProcParamsSameLine" Style="{StaticResource DarkCheckBox}" Content="Parameters on same line (wrap at max width)" Click="Option_Changed"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Procedures_Functions_84c28d15}"/>
+                            <CheckBox x:Name="ChkProcParamsSameLine" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Parameters_on_same_line_wrap_at_max_width_d41f17e0}" Click="Option_Changed"/>
 
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="DDL Formatting"/>
-                            <CheckBox x:Name="ChkAlignColumnDefs" Style="{StaticResource DarkCheckBox}" Content="Align column definition fields" Click="Option_Changed"/>
-                            <CheckBox x:Name="ChkNewLineCheckConstraint" Style="{StaticResource DarkCheckBox}" Content="CHECK constraints on new line" Click="Option_Changed"/>
-                            <CheckBox x:Name="ChkNewLineIndexDef" Style="{StaticResource DarkCheckBox}" Content="Format index definitions" Click="Option_Changed"/>
-                            <CheckBox x:Name="ChkMultilineViewCols" Style="{StaticResource DarkCheckBox}" Content="View columns on separate lines" Click="Option_Changed"/>
-                            <CheckBox x:Name="ChkIndentViewBody" Style="{StaticResource DarkCheckBox}" Content="Indent view body" Click="Option_Changed"/>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_DDL_Formatting_74440331}"/>
+                            <CheckBox x:Name="ChkAlignColumnDefs" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Align_column_definition_fields_005b630a}" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkNewLineCheckConstraint" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_CHECK_constraints_on_new_line_70f6f4eb}" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkNewLineIndexDef" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Format_index_definitions_bb43c5be}" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkMultilineViewCols" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_View_columns_on_separate_lines_292d630a}" Click="Option_Changed"/>
+                            <CheckBox x:Name="ChkIndentViewBody" Style="{StaticResource DarkCheckBox}" Content="{loc:Loc L_Indent_view_body_0e753517}" Click="Option_Changed"/>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
@@ -412,16 +413,16 @@
                 <!-- Preview source toolbar -->
                 <Border Grid.Row="0" Background="{DynamicResource SqlxSurfaceAlt}" BorderBrush="{DynamicResource SqlxBorderSubtle}" BorderThickness="1,1,1,0" Padding="6,4">
                     <DockPanel>
-                        <TextBlock Text="Preview" Foreground="{DynamicResource SqlxHeading}" FontSize="12" FontWeight="SemiBold"
+                        <TextBlock Text="{loc:Loc L_Preview_f1fbb2b4}" Foreground="{DynamicResource SqlxHeading}" FontSize="12" FontWeight="SemiBold"
                                    VerticalAlignment="Center" DockPanel.Dock="Left" Margin="0,0,12,0"/>
 
                         <!-- Source toggle buttons -->
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
                             <RadioButton x:Name="RbSampleSql" Style="{StaticResource SourceToggle}"
-                                         Content="Sample SQL" IsChecked="True" GroupName="PreviewSource"
+                                         Content="{loc:Loc L_Sample_SQL_021b2cea}" IsChecked="True" GroupName="PreviewSource"
                                          Checked="PreviewSource_Changed"/>
                             <RadioButton x:Name="RbCurrentDocument" Style="{StaticResource SourceToggle}"
-                                         Content="Current Document" GroupName="PreviewSource"
+                                         Content="{loc:Loc L_Current_Document_1eee9b76}" GroupName="PreviewSource"
                                          Checked="PreviewSource_Changed"/>
                         </StackPanel>
 
@@ -455,7 +456,7 @@
                 <!-- Formatted output: header + textbox in a single star-sized row -->
                 <DockPanel Grid.Row="3">
                     <Border DockPanel.Dock="Top" Background="{DynamicResource SqlxSurface}" BorderBrush="{DynamicResource SqlxBorderSubtle}" BorderThickness="1,1,1,0" Padding="6,3">
-                        <TextBlock Text="Formatted Output" Foreground="{DynamicResource SqlxGood}" FontSize="11" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:Loc L_Formatted_Output_6bb78b12}" Foreground="{DynamicResource SqlxGood}" FontSize="11" FontWeight="SemiBold"/>
                     </Border>
                     <TextBox x:Name="PreviewOutput"
                              IsReadOnly="True"
@@ -476,7 +477,7 @@
 
         <!-- Bottom button bar -->
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="4,8,4,4">
-            <Button Content="Reset to Defaults"
+            <Button Content="{loc:Loc L_Reset_to_Defaults_299ef4aa}"
                     Style="{StaticResource ActionButton}"
                     Click="ResetDefaults_Click"
                     Margin="0,0,8,0"/>
@@ -488,13 +489,13 @@
                     Style="{StaticResource ActionButton}"
                     Click="Export_Click"
                     Margin="0,0,8,0"/>
-            <Button Content="OK"
+            <Button Content="{loc:Loc L_OK_9ce3bd42}"
                     Style="{StaticResource ActionButton}"
                     Click="OK_Click"
                     IsDefault="True"
                     Margin="0,0,8,0"
                     MinWidth="80"/>
-            <Button Content="Cancel"
+            <Button Content="{loc:Loc L_Cancel_77dfd213}"
                     Style="{StaticResource ActionButton}"
                     Click="Cancel_Click"
                     IsCancel="True"

@@ -1,6 +1,7 @@
 <UserControl x:Class="SQLExtended.ScriptLibrary.ScriptLibraryControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:SQLExtended.Localization" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
              xmlns:avalonedit="http://icsharpcode.net/sharpdevelop/avalonedit"
              Background="{DynamicResource SqlxSurface}">
 
@@ -98,11 +99,11 @@
                      TextChanged="SearchTextBox_TextChanged"/>
 
             <Button Grid.Column="1"
-                    Content="New"
+                    Content="{loc:Loc L_New_6403f2b7}"
                     Style="{StaticResource ToolButton}"
                     Click="New_Click"
                     Margin="4,0,0,0"
-                    ToolTip="Create a new user script"/>
+                    ToolTip="{loc:Loc L_Create_a_new_user_script_afabfc30}"/>
         </Grid>
 
         <!-- Row 1: split — script list (left) / preview + actions (right) -->
@@ -125,12 +126,12 @@
                      MouseDoubleClick="ScriptList_MouseDoubleClick">
                 <ListBox.ContextMenu>
                     <ContextMenu Background="{DynamicResource SqlxSurfaceRaised}" Foreground="{DynamicResource SqlxText}" BorderBrush="{DynamicResource SqlxBorderStrong}">
-                        <MenuItem Header="Open in New Query Window" Click="Open_Click"/>
-                        <MenuItem Header="Run" Click="Run_Click"/>
-                        <MenuItem Header="Copy to Clipboard" Click="Copy_Click"/>
+                        <MenuItem Header="{loc:Loc L_Open_in_New_Query_Window_f2bf03ae}" Click="Open_Click"/>
+                        <MenuItem Header="{loc:Loc L_Run_b1b39260}" Click="Run_Click"/>
+                        <MenuItem Header="{loc:Loc L_Copy_to_Clipboard_f9c15aed}" Click="Copy_Click"/>
                         <Separator/>
                         <MenuItem Header="Edit..." Click="Edit_Click"/>
-                        <MenuItem Header="Duplicate as User Script" Click="Duplicate_Click"/>
+                        <MenuItem Header="{loc:Loc L_Duplicate_as_User_Script_ac7c17d9}" Click="Duplicate_Click"/>
                         <MenuItem Header="Delete" Click="Delete_Click"/>
                     </ContextMenu>
                 </ListBox.ContextMenu>
@@ -152,7 +153,7 @@
                             <TextBlock Text="&#x1F512;" FontSize="11" Margin="0,0,4,0"
                                        VerticalAlignment="Center"
                                        Visibility="{Binding BuiltInBadgeVisibility}"
-                                       ToolTip="Built-in (read-only)"/>
+                                       ToolTip="{loc:Loc L_Built_in_read_only_4dc00d20}"/>
                             <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center"/>
                         </StackPanel>
                     </DataTemplate>
@@ -173,7 +174,7 @@
                 </Grid.RowDefinitions>
 
                 <TextBlock x:Name="PreviewHeader" Grid.Row="0"
-                           Text="Select a script"
+                           Text="{loc:Loc L_Select_a_script_26b2798b}"
                            Foreground="{DynamicResource SqlxText}" FontSize="13" FontWeight="SemiBold"
                            Padding="2,2,2,2"/>
 
@@ -198,24 +199,24 @@
 
                 <!-- Action buttons -->
                 <WrapPanel Grid.Row="3" Margin="0,6,0,0">
-                    <Button x:Name="OpenButton" Content="Open" Style="{StaticResource ToolButton}"
-                            Click="Open_Click" ToolTip="Open in a new query window"/>
-                    <Button x:Name="RunButton" Content="Run" Style="{StaticResource ToolButton}"
-                            Click="Run_Click" ToolTip="Open in a new query window and execute"/>
-                    <Button x:Name="CopyButton" Content="Copy" Style="{StaticResource ToolButton}"
-                            Click="Copy_Click" ToolTip="Copy script to clipboard"/>
+                    <Button x:Name="OpenButton" Content="{loc:Loc L_Open_cf9b7706}" Style="{StaticResource ToolButton}"
+                            Click="Open_Click" ToolTip="{loc:Loc L_Open_in_a_new_query_window_1d10ce6b}"/>
+                    <Button x:Name="RunButton" Content="{loc:Loc L_Run_b1b39260}" Style="{StaticResource ToolButton}"
+                            Click="Run_Click" ToolTip="{loc:Loc L_Open_in_a_new_query_window_and_execute_b78cc33f}"/>
+                    <Button x:Name="CopyButton" Content="{loc:Loc L_Copy_af74f7c5}" Style="{StaticResource ToolButton}"
+                            Click="Copy_Click" ToolTip="{loc:Loc L_Copy_script_to_clipboard_0ded6404}"/>
                     <Border Width="1" Background="{DynamicResource SqlxControlHover}" Margin="4,2,8,2"/>
-                    <Button x:Name="EditButton" Content="Edit" Style="{StaticResource ToolButton}"
-                            Click="Edit_Click" ToolTip="Edit this user script"/>
+                    <Button x:Name="EditButton" Content="{loc:Loc L_Edit_5301648d}" Style="{StaticResource ToolButton}"
+                            Click="Edit_Click" ToolTip="{loc:Loc L_Edit_this_user_script_af97f013}"/>
                     <Button x:Name="DeleteButton" Content="Delete" Style="{StaticResource ToolButton}"
-                            Click="Delete_Click" ToolTip="Delete this user script"/>
+                            Click="Delete_Click" ToolTip="{loc:Loc L_Delete_this_user_script_627c0ffb}"/>
                 </WrapPanel>
             </Grid>
         </Grid>
 
         <!-- Row 2: status bar -->
         <TextBlock x:Name="StatusText" sqlxtheme:StatusFooter.Track="True" Grid.Row="2"
-                   Text="Ready"
+                   Text="{loc:Loc L_Ready_20c7c552}"
                    Foreground="{DynamicResource SqlxTextMuted}" FontSize="11"
                    Margin="0,4,0,0" VerticalAlignment="Center"/>
     </Grid>

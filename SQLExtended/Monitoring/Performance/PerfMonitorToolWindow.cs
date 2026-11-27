@@ -1,5 +1,6 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Monitoring.Performance;
 
@@ -13,7 +14,7 @@ namespace SQLExtended.Monitoring.Performance;
 [Guid("B7E3F1A2-9C4D-4E8F-A1B2-C3D4E5F60008")]
 public sealed class PerfMonitorToolWindow : ToolWindowPane, IPinnedMonitorPane
 {
-    private const string BaseCaption = "Performance";
+    private static readonly string BaseCaption = Loc.Instance["ToolWindow_Performance"];
 
     public PerfMonitorToolWindow() : base(null)
     {

@@ -1,5 +1,6 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 
 namespace SQLExtended;
 
@@ -12,7 +13,7 @@ public sealed class SchemaCacheToolWindow : ToolWindowPane
 {
     public SchemaCacheToolWindow() : base(null)
     {
-        Caption = "Schema Cache";
+        Caption = Loc.Instance["ToolWindow_SchemaCache"];
         Content = new SchemaCacheControl();
     }
 }

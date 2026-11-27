@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SQLExtended.Search.SqlSearchControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:SQLExtended.Localization" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
              xmlns:avalonedit="http://icsharpcode.net/sharpdevelop/avalonedit"
              Background="{DynamicResource SqlxSurface}">
 
@@ -150,20 +151,20 @@
                      KeyDown="SearchTextBox_KeyDown"
                      TextChanged="SearchTextBox_TextChanged"/>
 
-            <CheckBox x:Name="MatchWholeWordCheck" Grid.Column="1" Content="Match whole word" Style="{StaticResource DarkCheck}"
+            <CheckBox x:Name="MatchWholeWordCheck" Grid.Column="1" Content="{loc:Loc L_Match_whole_word_502517b0}" Style="{StaticResource DarkCheck}"
                       FontSize="11" VerticalAlignment="Center" Margin="8,0,4,0"
                       Checked="MatchWholeWord_Changed" Unchecked="MatchWholeWord_Changed"
-                      ToolTip="Only find the term as a whole name or word: person finds dbo.person and [person], not personal, person_id or @person. Applies to names, columns, definitions and Agent jobs."/>
+                      ToolTip="{loc:Loc L_Only_find_the_term_as_a_whole_name_or_word_69a510a7}"/>
 
             <Button Grid.Column="2"
-                    Content="Search"
+                    Content="{loc:Loc L_Search_bce06414}"
                     Style="{StaticResource ToolButton}"
                     Click="Search_Click"
                     Margin="4,0,0,0"
                     Padding="10,4"/>
 
             <Button Grid.Column="3"
-                    Content="Clear"
+                    Content="{loc:Loc L_Clear_719ea396}"
                     Style="{StaticResource ToolButton}"
                     Click="Clear_Click"
                     Margin="4,0,0,0"/>
@@ -177,12 +178,12 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <TextBlock Grid.Column="0" Text="Server:" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="12"
+            <TextBlock Grid.Column="0" Text="{loc:Loc L_Server_05a15f6d}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="12"
                        VerticalAlignment="Center" Margin="0,0,6,0"/>
             <ComboBox x:Name="ServerCombo" Grid.Column="1" Style="{StaticResource DarkCombo}"
                       SelectionChanged="ServerCombo_SelectionChanged"/>
             <Button Grid.Column="2" Content="&#x21BB;" Style="{StaticResource ToolButton}"
-                    Click="RefreshServers_Click" Margin="4,0,0,0" ToolTip="Refresh server list"
+                    Click="RefreshServers_Click" Margin="4,0,0,0" ToolTip="{loc:Loc L_Refresh_server_list_bc7165af}"
                     FontSize="14" Padding="6,2"/>
         </Grid>
 
@@ -206,11 +207,11 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Databases:" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11"
+                    <TextBlock Grid.Column="0" Text="{loc:Loc L_Databases_6e2890f8}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11"
                                VerticalAlignment="Center" Margin="0,0,6,2"/>
                     <Button Grid.Column="1" Content="All" Style="{StaticResource ToolButton}"
                             Click="SelectAllDatabases_Click" FontSize="10" Padding="4,1" Margin="0,0,2,2"/>
-                    <Button Grid.Column="2" Content="None" Style="{StaticResource ToolButton}"
+                    <Button Grid.Column="2" Content="{loc:Loc L_None_6eef6648}" Style="{StaticResource ToolButton}"
                             Click="SelectNoDatabases_Click" FontSize="10" Padding="4,1" Margin="0,0,0,2"/>
                 </Grid>
                 <ListBox x:Name="DatabaseList" Grid.Row="1"
@@ -250,29 +251,29 @@
 
             <!-- Type multi-select checkboxes -->
             <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                <TextBlock Text="Types:" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11" Margin="0,0,0,2"/>
-                <CheckBox x:Name="ChkTypeTables" Content="Tables" Style="{StaticResource DarkCheck}"
+                <TextBlock Text="{loc:Loc L_Types_1c02047b}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11" Margin="0,0,0,2"/>
+                <CheckBox x:Name="ChkTypeTables" Content="{loc:Loc L_Tables_193daf13}" Style="{StaticResource DarkCheck}"
                           IsChecked="True" FontSize="11" Margin="0,1"/>
-                <CheckBox x:Name="ChkTypeViews" Content="Views" Style="{StaticResource DarkCheck}"
+                <CheckBox x:Name="ChkTypeViews" Content="{loc:Loc L_Views_24be6128}" Style="{StaticResource DarkCheck}"
                           IsChecked="True" FontSize="11" Margin="0,1"/>
-                <CheckBox x:Name="ChkTypeProcs" Content="Procedures" Style="{StaticResource DarkCheck}"
+                <CheckBox x:Name="ChkTypeProcs" Content="{loc:Loc L_Procedures_d682fc9d}" Style="{StaticResource DarkCheck}"
                           IsChecked="True" FontSize="11" Margin="0,1"/>
-                <CheckBox x:Name="ChkTypeFunctions" Content="Functions" Style="{StaticResource DarkCheck}"
+                <CheckBox x:Name="ChkTypeFunctions" Content="{loc:Loc L_Functions_2b961dea}" Style="{StaticResource DarkCheck}"
                           IsChecked="True" FontSize="11" Margin="0,1"/>
             </StackPanel>
 
             <!-- Search-in checkboxes -->
             <StackPanel Grid.Column="2" Margin="8,0,0,0">
-                <TextBlock Text="Search in:" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11" Margin="0,0,0,2"/>
-                <CheckBox x:Name="SearchObjectNamesCheck" Content="Names" Style="{StaticResource DarkCheck}"
+                <TextBlock Text="{loc:Loc L_Search_in_7b13f34d}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11" Margin="0,0,0,2"/>
+                <CheckBox x:Name="SearchObjectNamesCheck" Content="{loc:Loc L_Names_2b7c08c3}" Style="{StaticResource DarkCheck}"
                           IsChecked="True" FontSize="11" Margin="0,1"/>
-                <CheckBox x:Name="SearchColumnNamesCheck" Content="Columns" Style="{StaticResource DarkCheck}"
+                <CheckBox x:Name="SearchColumnNamesCheck" Content="{loc:Loc L_Columns_cf723c59}" Style="{StaticResource DarkCheck}"
                           IsChecked="True" FontSize="11" Margin="0,1"/>
-                <CheckBox x:Name="SearchDefinitionsCheck" Content="Definitions" Style="{StaticResource DarkCheck}"
+                <CheckBox x:Name="SearchDefinitionsCheck" Content="{loc:Loc L_Definitions_15225baa}" Style="{StaticResource DarkCheck}"
                           IsChecked="True" FontSize="11" Margin="0,1"/>
-                <CheckBox x:Name="SearchJobStepsCheck" Content="Agent jobs" Style="{StaticResource DarkCheck}"
+                <CheckBox x:Name="SearchJobStepsCheck" Content="{loc:Loc L_Agent_jobs_82295ea2}" Style="{StaticResource DarkCheck}"
                           IsChecked="True" FontSize="11" Margin="0,1"
-                          ToolTip="Search SQL Server Agent job step commands, step names and job names in msdb on the selected server. Jobs belong to the server, so the database selection does not apply to them."/>
+                          ToolTip="{loc:Loc L_Search_SQL_Server_Agent_job_step_commands_0b79bff1}"/>
             </StackPanel>
         </Grid>
 
@@ -296,13 +297,13 @@
                      MouseDoubleClick="ResultsList_MouseDoubleClick">
                 <ListBox.ContextMenu>
                     <ContextMenu Background="{DynamicResource SqlxSurfaceRaised}" Foreground="{DynamicResource SqlxText}" BorderBrush="{DynamicResource SqlxBorderStrong}">
-                        <MenuItem Header="Open in Schema Viewer" Click="ViewSchemaDialog_Click"/>
-                        <MenuItem Header="Open Job Properties…" Click="OpenJobProperties_Click"/>
-                        <MenuItem Header="Copy Name" Click="CopyName_Click"/>
-                        <MenuItem Header="Copy Qualified Name" Click="CopyQualifiedName_Click"/>
-                        <MenuItem Header="Copy Schema Script" Click="CopySchemaScript_Click"/>
+                        <MenuItem Header="{loc:Loc L_Open_in_Schema_Viewer_6eaf549b}" Click="ViewSchemaDialog_Click"/>
+                        <MenuItem Header="{loc:Loc L_Open_Job_Properties_aaab22fa}" Click="OpenJobProperties_Click"/>
+                        <MenuItem Header="{loc:Loc L_Copy_Name_ba659e07}" Click="CopyName_Click"/>
+                        <MenuItem Header="{loc:Loc L_Copy_Qualified_Name_b5b86e62}" Click="CopyQualifiedName_Click"/>
+                        <MenuItem Header="{loc:Loc L_Copy_Schema_Script_d85acdf9}" Click="CopySchemaScript_Click"/>
                         <Separator/>
-                        <MenuItem Header="Find References" Click="FindReferences_Click"/>
+                        <MenuItem Header="{loc:Loc L_Find_References_fd72f042}" Click="FindReferences_Click"/>
                     </ContextMenu>
                 </ListBox.ContextMenu>
                 <ListBox.ItemTemplate>
@@ -394,13 +395,13 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="PreviewHeader"
                                Grid.Column="0"
-                               Text="Select a result to view schema"
+                               Text="{loc:Loc L_Select_a_result_to_view_schema_31b32642}"
                                Foreground="{DynamicResource SqlxTextMuted}"
                                FontSize="11"
                                Padding="6,4"
                                VerticalAlignment="Center"/>
                     <Button Grid.Column="1"
-                            Content="Copy"
+                            Content="{loc:Loc L_Copy_af74f7c5}"
                             Style="{StaticResource ToolButton}"
                             Click="CopySchemaScript_Click"
                             Padding="8,2"
@@ -428,7 +429,7 @@
                                  HorizontalScrollBarVisibility="Auto"
                                  VerticalScrollBarVisibility="Auto"/>
                     </TabItem>
-                    <TabItem Header="Temp Table" x:Name="TempTableTab" Visibility="Collapsed">
+                    <TabItem Header="{loc:Loc L_Temp_Table_33b3e799}" x:Name="TempTableTab" Visibility="Collapsed">
                         <avalonedit:TextEditor x:Name="TempTableEditor"
                                  IsReadOnly="True"
                                  ShowLineNumbers="True"
@@ -456,7 +457,7 @@
 
             <TextBlock x:Name="StatusText" sqlxtheme:StatusFooter.Track="True"
                        Grid.Column="0"
-                       Text="Ready — type to search"
+                       Text="{loc:Loc L_Ready_type_to_search_b14c5359}"
                        Foreground="{DynamicResource SqlxTextMuted}"
                        FontSize="11"
                        VerticalAlignment="Center"/>

@@ -1,5 +1,6 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Statistics;
 
@@ -13,7 +14,7 @@ public sealed class StatisticsToolWindow : ToolWindowPane
 {
     public StatisticsToolWindow() : base(null)
     {
-        Caption = "Statistics";
+        Caption = Loc.Instance["ToolWindow_Statistics"];
         Content = new StatisticsControl();
     }
 

@@ -1,6 +1,7 @@
 <UserControl x:Class="SQLExtended.SchemaCompare.UI.SchemaCompareView"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:SQLExtended.Localization" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
         xmlns:ui="clr-namespace:SQLExtended.SchemaCompare.UI"
         Background="{DynamicResource SqlxSurface}" Foreground="{DynamicResource SqlxText}"
         FontFamily="Segoe UI" FontSize="12.5" UseLayoutRounding="True" Focusable="True">
@@ -48,19 +49,19 @@
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="LEFT" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SqlxTextSubtle}" Margin="2,0,0,4" />
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="OnDatabaseLeft" ToolTip="Choose a SQL Server database" Margin="4,0,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="OnDatabaseLeft" ToolTip="{loc:Loc L_Choose_a_SQL_Server_database_f3da247e}" Margin="4,0,0,0">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE968;" />
                         </Button>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="OnBrowseLeft" ToolTip="Choose a folder" Margin="4,0,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="OnBrowseLeft" ToolTip="{loc:Loc L_Choose_a_folder_0df0b09f}" Margin="4,0,0,0">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" />
                         </Button>
                         <ComboBox x:Name="LeftPath" IsEditable="True"
-                                  ToolTip="An export folder, a database project folder or .sqlproj, any folder of .sql files, or a live database as mssql://server/database" />
+                                  ToolTip="{loc:Loc L_An_export_folder_a_database_project_folder_933ddb1d}" />
                     </DockPanel>
                     <TextBlock x:Name="LeftInfo" Style="{StaticResource Muted}" Margin="2,5,0,0" FontSize="11.5" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
-                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Click="OnSwap" ToolTip="Swap left and right" Margin="10,19,10,0" VerticalAlignment="Top">
+                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Click="OnSwap" ToolTip="{loc:Loc L_Swap_left_and_right_498799fd}" Margin="10,19,10,0" VerticalAlignment="Top">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE8AB;" />
                 </Button>
 
@@ -68,31 +69,31 @@
                 <StackPanel Grid.Column="2">
                     <TextBlock Text="RIGHT" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SqlxTextSubtle}" Margin="2,0,0,4" />
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="OnDatabaseRight" ToolTip="Choose a SQL Server database" Margin="4,0,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="OnDatabaseRight" ToolTip="{loc:Loc L_Choose_a_SQL_Server_database_f3da247e}" Margin="4,0,0,0">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE968;" />
                         </Button>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="OnBrowseRight" ToolTip="Choose a folder" Margin="4,0,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="OnBrowseRight" ToolTip="{loc:Loc L_Choose_a_folder_0df0b09f}" Margin="4,0,0,0">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" />
                         </Button>
                         <ComboBox x:Name="RightPath" IsEditable="True"
-                                  ToolTip="An export folder, a database project folder or .sqlproj, any folder of .sql files, or a live database as mssql://server/database" />
+                                  ToolTip="{loc:Loc L_An_export_folder_a_database_project_folder_933ddb1d}" />
                     </DockPanel>
                     <TextBlock x:Name="RightInfo" Style="{StaticResource Muted}" Margin="2,5,0,0" FontSize="11.5" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
                 <Button x:Name="CompareButton" Grid.Column="3" Style="{StaticResource AccentButton}" Click="OnCompare" Margin="16,19,0,0" VerticalAlignment="Top"
-                        ToolTip="Read both sides and compare (F5)">
+                        ToolTip="{loc:Loc L_Read_both_sides_and_compare_F5_536d8d8b}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="12" Margin="0,0,8,0" />
-                        <TextBlock Text="Compare" />
+                        <TextBlock Text="{loc:Loc L_Compare_8d105cf4}" />
                     </StackPanel>
                 </Button>
 
                 <Button x:Name="ScriptButton" Grid.Column="4" Style="{StaticResource GhostButton}" Click="OnScriptChanges" Margin="8,19,0,0" VerticalAlignment="Top" IsEnabled="False"
-                        ToolTip="Write the T-SQL that makes one side like the other, for the differences shown in the list">
+                        ToolTip="{loc:Loc L_Write_the_T_SQL_that_makes_one_side_like_t_69674271}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE943;" FontSize="12" Margin="0,0,8,0" />
-                        <TextBlock Text="Change script" />
+                        <TextBlock Text="{loc:Loc L_Change_script_756011cd}" />
                     </StackPanel>
                 </Button>
             </Grid>
@@ -104,16 +105,16 @@
                 <Border x:Name="ThemeSwitch" DockPanel.Dock="Right" BorderBrush="{DynamicResource SqlxBorder}" BorderThickness="1" CornerRadius="4" VerticalAlignment="Center" Margin="12,2,0,2">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton x:Name="ThemeSsms" Style="{StaticResource Segment}" GroupName="Theme" Checked="OnThemeChosen" Content="SSMS" />
-                        <RadioButton x:Name="ThemeLight" Style="{StaticResource Segment}" GroupName="Theme" Checked="OnThemeChosen" ToolTip="Light">
+                        <RadioButton x:Name="ThemeLight" Style="{StaticResource Segment}" GroupName="Theme" Checked="OnThemeChosen" ToolTip="{loc:Loc L_Light_a36ef8ab}">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE706;" FontSize="12" />
                         </RadioButton>
-                        <RadioButton x:Name="ThemeDark" Style="{StaticResource Segment}" GroupName="Theme" Checked="OnThemeChosen" ToolTip="Dark">
+                        <RadioButton x:Name="ThemeDark" Style="{StaticResource Segment}" GroupName="Theme" Checked="OnThemeChosen" ToolTip="{loc:Loc L_Dark_ae1ef014}">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE708;" FontSize="12" />
                         </RadioButton>
                     </StackPanel>
                 </Border>
                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource Muted}" VerticalAlignment="Center" FontSize="11.5"
-                           Text="Alt+↓/↑ difference   ·   Ctrl+Alt+↓/↑ object   ·   F5 compare" />
+                           Text="{loc:Loc L_Alt_difference_Ctrl_Alt_object_F5_compare_88918bbd}" />
                 <TextBlock x:Name="StatusText" sqlxtheme:StatusFooter.Track="True" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource SqlxTextChrome}" />
             </DockPanel>
         </Border>
@@ -131,16 +132,16 @@
                 <StackPanel DockPanel.Dock="Top" Margin="10,10,10,6">
                     <WrapPanel>
                         <CheckBox x:Name="ShowDifferent" IsChecked="True" Margin="0,0,14,6" Click="OnFilterChanged">
-                            <TextBlock><Run Text="≠ " Foreground="{DynamicResource SqlxWarn}" FontWeight="Bold" /><Run x:Name="CountDifferent" Text="Different" /></TextBlock>
+                            <TextBlock><Run Text="≠ " Foreground="{DynamicResource SqlxWarn}" FontWeight="Bold" /><Run x:Name="CountDifferent" Text="{loc:Loc L_Different_6824a5dc}" /></TextBlock>
                         </CheckBox>
                         <CheckBox x:Name="ShowLeftOnly" IsChecked="True" Margin="0,0,14,6" Click="OnFilterChanged">
-                            <TextBlock><Run Text="◀ " Foreground="{DynamicResource SqlxBad}" FontWeight="Bold" /><Run x:Name="CountLeftOnly" Text="Left only" /></TextBlock>
+                            <TextBlock><Run Text="◀ " Foreground="{DynamicResource SqlxBad}" FontWeight="Bold" /><Run x:Name="CountLeftOnly" Text="{loc:Loc L_Left_only_6241b890}" /></TextBlock>
                         </CheckBox>
                         <CheckBox x:Name="ShowRightOnly" IsChecked="True" Margin="0,0,14,6" Click="OnFilterChanged">
-                            <TextBlock><Run Text="▶ " Foreground="{DynamicResource SqlxGood}" FontWeight="Bold" /><Run x:Name="CountRightOnly" Text="Right only" /></TextBlock>
+                            <TextBlock><Run Text="▶ " Foreground="{DynamicResource SqlxGood}" FontWeight="Bold" /><Run x:Name="CountRightOnly" Text="{loc:Loc L_Right_only_ef29b6d1}" /></TextBlock>
                         </CheckBox>
                         <CheckBox x:Name="ShowIdentical" Margin="0,0,14,6" Click="OnFilterChanged">
-                            <TextBlock><Run Text="= " Foreground="{DynamicResource SqlxTextMuted}" FontWeight="Bold" /><Run x:Name="CountIdentical" Text="Identical" /></TextBlock>
+                            <TextBlock><Run Text="= " Foreground="{DynamicResource SqlxTextMuted}" FontWeight="Bold" /><Run x:Name="CountIdentical" Text="{loc:Loc L_Identical_2e4a1982}" /></TextBlock>
                         </CheckBox>
                     </WrapPanel>
                     <Grid Margin="0,2,0,0">
@@ -153,13 +154,13 @@
                           VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
                     <ListView.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Header="Open left file" Click="OnOpenLeftFile" Icon="&#xE8E5;" />
-                            <MenuItem Header="Open right file" Click="OnOpenRightFile" Icon="&#xE8E5;" />
+                            <MenuItem Header="{loc:Loc L_Open_left_file_045e3f7b}" Click="OnOpenLeftFile" Icon="&#xE8E5;" />
+                            <MenuItem Header="{loc:Loc L_Open_right_file_a593c24d}" Click="OnOpenRightFile" Icon="&#xE8E5;" />
                             <Separator />
-                            <MenuItem Header="Change script for this object…" Click="OnScriptObject" Icon="&#xE943;" />
+                            <MenuItem Header="{loc:Loc L_Change_script_for_this_object_e753ab28}" Click="OnScriptObject" Icon="&#xE943;" />
                             <Separator />
-                            <MenuItem Header="Copy name" Click="OnCopyName" Icon="&#xE8C8;" />
-                            <MenuItem Header="Exclude this object" Click="OnExcludeObject" Icon="&#xE8F8;" />
+                            <MenuItem Header="{loc:Loc L_Copy_name_138ab007}" Click="OnCopyName" Icon="&#xE8C8;" />
+                            <MenuItem Header="{loc:Loc L_Exclude_this_object_9e5c4e79}" Click="OnExcludeObject" Icon="&#xE8F8;" />
                         </ContextMenu>
                     </ListView.ContextMenu>
                     <ListView.View>
@@ -171,14 +172,14 @@
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn Header="Type" Width="84">
+                            <GridViewColumn Header="{loc:Loc L_Type_3deb7456}" Width="84">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding TypeText}" Foreground="{DynamicResource SqlxTextSubtle}" />
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn Header="Name" Width="210" DisplayMemberBinding="{Binding Name}" />
+                            <GridViewColumn Header="{loc:Loc L_Name_709a2322}" Width="210" DisplayMemberBinding="{Binding Name}" />
                         </GridView>
                     </ListView.View>
                 </ListView>
@@ -192,31 +193,31 @@
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <TextBlock x:Name="HunkText" VerticalAlignment="Center" Margin="0,0,8,0" Style="{StaticResource Muted}" />
-                            <Button Style="{StaticResource GhostButton}" Click="OnPreviousDifference" ToolTip="Previous difference (Alt+Up)">
+                            <Button Style="{StaticResource GhostButton}" Click="OnPreviousDifference" ToolTip="{loc:Loc L_Previous_difference_Alt_Up_c31f914c}">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE70E;" FontSize="12" />
                             </Button>
-                            <Button Style="{StaticResource GhostButton}" Click="OnNextDifference" ToolTip="Next difference (Alt+Down)">
+                            <Button Style="{StaticResource GhostButton}" Click="OnNextDifference" ToolTip="{loc:Loc L_Next_difference_Alt_Down_252d5557}">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="12" />
                             </Button>
                             <Border Width="1" Margin="8,6" Background="{DynamicResource SqlxDivider}" />
                             <Button x:Name="ScriptObjectButton" Style="{StaticResource GhostButton}" Click="OnScriptObject" Margin="0,0,4,0" IsEnabled="False"
-                                    ToolTip="Write the change script for this object only">
+                                    ToolTip="{loc:Loc L_Write_the_change_script_for_this_object_on_21afc8cc}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource Icon}" Text="&#xE943;" FontSize="13" Margin="0,0,6,0" />
-                                    <TextBlock Text="Script" />
+                                    <TextBlock Text="{loc:Loc L_Script_ee6d6afa}" />
                                 </StackPanel>
                             </Button>
                             <ToggleButton x:Name="OriginalToggle" Style="{StaticResource GhostToggle}" Click="OnViewModeChanged"
-                                          ToolTip="Show the scripts as written, instead of normalised with the ignore options applied">
+                                          ToolTip="{loc:Loc L_Show_the_scripts_as_written_instead_of_nor_3c36d9e5}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" FontSize="13" Margin="0,0,6,0" />
-                                    <TextBlock Text="Original" />
+                                    <TextBlock Text="{loc:Loc L_Original_c0a8060f}" />
                                 </StackPanel>
                             </ToggleButton>
-                            <ToggleButton x:Name="OptionsToggle" Style="{StaticResource GhostToggle}" Click="OnOptionsToggled" Margin="4,0,0,0" ToolTip="What counts as a difference">
+                            <ToggleButton x:Name="OptionsToggle" Style="{StaticResource GhostToggle}" Click="OnOptionsToggled" Margin="4,0,0,0" ToolTip="{loc:Loc L_What_counts_as_a_difference_1dd05c2a}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="13" Margin="0,0,6,0" />
-                                    <TextBlock Text="Options" />
+                                    <TextBlock Text="{loc:Loc L_Options_6bf5da9c}" />
                                 </StackPanel>
                             </ToggleButton>
                         </StackPanel>
@@ -247,65 +248,65 @@
                 <DockPanel>
                     <Border DockPanel.Dock="Top" Padding="14,10,10,4">
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="OnResetOptions" ToolTip="Put every option back to its default">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="OnResetOptions" ToolTip="{loc:Loc L_Put_every_option_back_to_its_default_237c9345}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource Icon}" Text="&#xE777;" FontSize="12" Margin="0,0,6,0" />
-                                    <TextBlock Text="Defaults" />
+                                    <TextBlock Text="{loc:Loc L_Defaults_428819bf}" />
                                 </StackPanel>
                             </Button>
-                            <TextBlock Text="Ignore" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource SqlxTextStrong}" />
+                            <TextBlock Text="{loc:Loc L_Ignore_98f55db5}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource SqlxTextStrong}" />
                         </DockPanel>
                     </Border>
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel x:Name="OptionsHost" Margin="14,0,14,14" ToggleButton.Checked="OnOptionChanged" ToggleButton.Unchecked="OnOptionChanged">
-                            <TextBlock Text="IN ALL SCRIPTS" Style="{StaticResource SectionHeader}" Margin="0,6,0,6" />
-                            <CheckBox Style="{StaticResource OptionBox}" Content="Comments" IsChecked="{Binding IgnoreComments}" />
-                            <CheckBox Style="{StaticResource OptionBox}" Content="Whitespace and blank lines" IsChecked="{Binding IgnoreWhitespace}" />
-                            <CheckBox Style="{StaticResource OptionBox}" Content="Upper/lower case" IsChecked="{Binding IgnoreCase}" />
-                            <CheckBox Style="{StaticResource OptionBox}" Content="[Square brackets] around names" IsChecked="{Binding IgnoreBrackets}" />
-                            <CheckBox Style="{StaticResource OptionBox}" Content="Statement-ending semicolons" IsChecked="{Binding IgnoreSemicolons}" />
+                            <TextBlock Text="{loc:Loc L_IN_ALL_SCRIPTS_1e0ed3d1}" Style="{StaticResource SectionHeader}" Margin="0,6,0,6" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_Comments_fce06e20}" IsChecked="{Binding IgnoreComments}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_Whitespace_and_blank_lines_2b4a9092}" IsChecked="{Binding IgnoreWhitespace}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_Upper_lower_case_52ed5043}" IsChecked="{Binding IgnoreCase}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_Square_brackets_around_names_29bb9be6}" IsChecked="{Binding IgnoreBrackets}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_Statement_ending_semicolons_4ad82bf5}" IsChecked="{Binding IgnoreSemicolons}" />
                             <CheckBox Style="{StaticResource OptionBox}" IsChecked="{Binding IgnoreSessionSettings}">
-                                <TextBlock TextWrapping="Wrap" Text="SET ANSI_NULLS / QUOTED_IDENTIFIER / ANSI_PADDING" />
+                                <TextBlock TextWrapping="Wrap" Text="{loc:Loc L_SET_ANSI_NULLS_QUOTED_IDENTIFIER_ANSI_PADD_0a88f17b}" />
                             </CheckBox>
-                            <CheckBox Style="{StaticResource OptionBox}" Content="CREATE vs ALTER vs CREATE OR ALTER" IsChecked="{Binding IgnoreCreateOrAlter}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_CREATE_vs_ALTER_vs_CREATE_OR_ALTER_4e29ea35}" IsChecked="{Binding IgnoreCreateOrAlter}" />
 
-                            <TextBlock Text="IN TABLES AND INDEXES" Style="{StaticResource SectionHeader}" />
+                            <TextBlock Text="{loc:Loc L_IN_TABLES_AND_INDEXES_1dc50371}" Style="{StaticResource SectionHeader}" />
                             <CheckBox Style="{StaticResource OptionBox}" IsChecked="{Binding IgnoreDefaultIndexOptions}">
-                                <TextBlock TextWrapping="Wrap" Text="Default index options (PAD_INDEX = OFF, ALLOW_ROW_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF …)" />
+                                <TextBlock TextWrapping="Wrap" Text="{loc:Loc L_Default_index_options_PAD_INDEX_OFF_ALLOW_83c2c698}" />
                             </CheckBox>
                             <CheckBox Style="{StaticResource OptionBox}" IsChecked="{Binding IgnoreAllIndexOptions}">
-                                <TextBlock TextWrapping="Wrap" Text="All index options (FILLFACTOR, DATA_COMPRESSION …)" />
+                                <TextBlock TextWrapping="Wrap" Text="{loc:Loc L_All_index_options_FILLFACTOR_DATA_COMPRESS_3686a0d0}" />
                             </CheckBox>
-                            <CheckBox Style="{StaticResource OptionBox}" Content="ON [PRIMARY] / TEXTIMAGE_ON [PRIMARY]" IsChecked="{Binding IgnoreDefaultFilegroup}" />
-                            <CheckBox Style="{StaticResource OptionBox}" Content="All filegroups and partition schemes" IsChecked="{Binding IgnoreAllFilegroups}" />
-                            <CheckBox Style="{StaticResource OptionBox}" Content="COLLATE on columns" IsChecked="{Binding IgnoreCollation}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_ON_PRIMARY_TEXTIMAGE_ON_PRIMARY_9d1dc99d}" IsChecked="{Binding IgnoreDefaultFilegroup}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_All_filegroups_and_partition_schemes_3ec00c6a}" IsChecked="{Binding IgnoreAllFilegroups}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_COLLATE_on_columns_9a825bbc}" IsChecked="{Binding IgnoreCollation}" />
                             <CheckBox Style="{StaticResource OptionBox}" IsChecked="{Binding IgnoreSystemNames}">
-                                <TextBlock TextWrapping="Wrap" Text="System-generated constraint names (PK__Foo__3214EC07…)" />
+                                <TextBlock TextWrapping="Wrap" Text="{loc:Loc L_System_generated_constraint_names_PK_Foo_3_578d0a13}" />
                             </CheckBox>
                             <CheckBox Style="{StaticResource OptionBox}" IsChecked="{Binding IgnoreRedundantParentheses}">
-                                <TextBlock TextWrapping="Wrap" Text="Extra parentheses in defaults and checks (((0)) vs 0)" />
+                                <TextBlock TextWrapping="Wrap" Text="{loc:Loc L_Extra_parentheses_in_defaults_and_checks_0_e78b47ac}" />
                             </CheckBox>
-                            <CheckBox Style="{StaticResource OptionBox}" Content="Constraint trust (WITH NOCHECK)" IsChecked="{Binding IgnoreConstraintTrust}" />
-                            <CheckBox Style="{StaticResource OptionBox}" Content="AUTHORIZATION [dbo] on schemas" IsChecked="{Binding IgnoreSchemaOwnerDbo}" />
-                            <CheckBox Style="{StaticResource OptionBox}" Content="Column order" IsChecked="{Binding IgnoreColumnOrder}" />
-                            <CheckBox Style="{StaticResource OptionBox}" Content="Indexes" IsChecked="{Binding IgnoreIndexes}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_Constraint_trust_WITH_NOCHECK_10c7ef97}" IsChecked="{Binding IgnoreConstraintTrust}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_AUTHORIZATION_dbo_on_schemas_3ba58fbe}" IsChecked="{Binding IgnoreSchemaOwnerDbo}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_Column_order_c0d546cd}" IsChecked="{Binding IgnoreColumnOrder}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_Indexes_f642ee19}" IsChecked="{Binding IgnoreIndexes}" />
 
-                            <TextBlock Text="OBJECTS" Style="{StaticResource SectionHeader}" />
-                            <CheckBox Style="{StaticResource OptionBox}" Content="Extended properties" IsChecked="{Binding IgnoreExtendedProperties}" />
-                            <CheckBox Style="{StaticResource OptionBox}" Content="Users, roles, logins and permissions" IsChecked="{Binding IgnoreSecurity}" />
+                            <TextBlock Text="{loc:Loc L_OBJECTS_83ccf14b}" Style="{StaticResource SectionHeader}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_Extended_properties_f7d58f7e}" IsChecked="{Binding IgnoreExtendedProperties}" />
+                            <CheckBox Style="{StaticResource OptionBox}" Content="{loc:Loc L_Users_roles_logins_and_permissions_6910604e}" IsChecked="{Binding IgnoreSecurity}" />
 
-                            <TextBlock Text="EXCLUDE OBJECTS" Style="{StaticResource SectionHeader}" />
+                            <TextBlock Text="{loc:Loc L_EXCLUDE_OBJECTS_b33f9d8c}" Style="{StaticResource SectionHeader}" />
                             <TextBox Text="{Binding ExcludeObjects}" AcceptsReturn="True" MinHeight="58" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" LostFocus="OnOptionTextChanged"
                                      Tag="HangFire.*" FontFamily="Cascadia Mono, Consolas"
-                                     ToolTip="One per line, * and ? wildcards, over schema.name or Type:schema.name. For example HangFire.* or Table:dbo.__RefactorLog" />
-                            <TextBlock Text="One per line, * and ? wildcards: HangFire.*  Table:dbo.Temp*" Style="{StaticResource Muted}" FontSize="11" Margin="2,4,0,0" TextWrapping="Wrap" />
+                                     ToolTip="{loc:Loc L_One_per_line_and_wildcards_over_schema_nam_11a19b71}" />
+                            <TextBlock Text="{loc:Loc L_One_per_line_and_wildcards_HangFire_Table_de6a8844}" Style="{StaticResource Muted}" FontSize="11" Margin="2,4,0,0" TextWrapping="Wrap" />
 
-                            <TextBlock Text="EQUIVALENT NAMES" Style="{StaticResource SectionHeader}" />
+                            <TextBlock Text="{loc:Loc L_EQUIVALENT_NAMES_7b51171d}" Style="{StaticResource SectionHeader}" />
                             <TextBox Text="{Binding EquivalentNames}" AcceptsReturn="True" MinHeight="58" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" LostFocus="OnOptionTextChanged"
                                      Tag="GENGER.Patient = GENGER-uat.Patient" FontFamily="Cascadia Mono, Consolas"
-                                     ToolTip="Names that differ by environment, one pair per line: left = right. The right-hand name is read as the left-hand one." />
+                                     ToolTip="{loc:Loc L_Names_that_differ_by_environment_one_pair_2a267a1c}" />
                             <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="2,4,0,0" TextWrapping="Wrap"
-                                       Text="left = right, one per line. A project's SQLCMD variable works too: GENGER.Patient = $(PatientDb)" />
+                                       Text="{loc:Loc L_left_right_one_per_line_A_project_s_SQLCMD_c1ee7914}" />
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>

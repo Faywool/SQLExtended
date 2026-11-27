@@ -1,5 +1,6 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Monitoring.Jobs;
 
@@ -13,7 +14,7 @@ namespace SQLExtended.Monitoring.Jobs;
 [Guid("B7E3F1A2-9C4D-4E8F-A1B2-C3D4E5F60009")]
 public sealed class JobsToolWindow : ToolWindowPane, IPinnedMonitorPane
 {
-    private const string BaseCaption = "Agent Jobs";
+    private static readonly string BaseCaption = Loc.Instance["ToolWindow_AgentJobs"];
 
     public JobsToolWindow() : base(null)
     {

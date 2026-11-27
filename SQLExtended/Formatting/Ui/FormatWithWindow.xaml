@@ -1,7 +1,8 @@
 <Window x:Class="SQLExtended.FormatWithWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Format With"
+        xmlns:loc="clr-namespace:SQLExtended.Localization"
+        Title="{loc:Loc L_Format_With_b1894a4c}"
         Width="640" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource SqlxSurface}"
@@ -65,7 +66,7 @@
     </Window.Resources>
 
     <StackPanel Margin="16">
-        <TextBlock Text="Tick the rules to apply to the selection (whole lines), or to the whole script when nothing is selected."
+        <TextBlock Text="{loc:Loc L_Tick_the_rules_to_apply_to_the_selection_w_f78ca0c4}"
                    TextWrapping="Wrap" Foreground="{DynamicResource SqlxTextSubtle}"/>
 
         <Grid Margin="0,12,0,0">
@@ -76,9 +77,9 @@
             </Grid.ColumnDefinitions>
 
             <DockPanel Grid.Column="0">
-                <TextBlock DockPanel.Dock="Top" Text="Presets" FontWeight="SemiBold" Foreground="{DynamicResource SqlxHeading}" Margin="0,0,0,6"/>
+                <TextBlock DockPanel.Dock="Top" Text="{loc:Loc L_Presets_e709e76f}" FontWeight="SemiBold" Foreground="{DynamicResource SqlxHeading}" Margin="0,0,0,6"/>
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
-                    <Button x:Name="MoveUpButton" Style="{StaticResource ActionButton}" Content="Move up" Margin="0" MinWidth="0" Click="MoveUp_Click"/>
+                    <Button x:Name="MoveUpButton" Style="{StaticResource ActionButton}" Content="{loc:Loc L_Move_up_b4f57cd0}" Margin="0" MinWidth="0" Click="MoveUp_Click"/>
                     <Button x:Name="DeleteButton" Style="{StaticResource ActionButton}" Content="Delete" MinWidth="0" Click="Delete_Click"/>
                 </StackPanel>
                 <ListBox x:Name="PresetList" Height="200" Background="{DynamicResource SqlxSurfaceAlt}" BorderBrush="{DynamicResource SqlxBorderStrong}"
@@ -98,11 +99,11 @@
             </DockPanel>
 
             <StackPanel Grid.Column="2">
-                <TextBlock Text="Rules" FontWeight="SemiBold" Foreground="{DynamicResource SqlxHeading}" Margin="0,0,0,6"/>
+                <TextBlock Text="{loc:Loc L_Rules_bb11a8e3}" FontWeight="SemiBold" Foreground="{DynamicResource SqlxHeading}" Margin="0,0,0,6"/>
 
-                <CheckBox x:Name="FullFormatBox" Content="Full format — every Format SQL rule, with the active profile"
+                <CheckBox x:Name="FullFormatBox" Content="{loc:Loc L_Full_format_every_Format_SQL_rule_with_the_13e2c4bd}"
                           Checked="Rule_Changed" Unchecked="Rule_Changed"/>
-                <TextBlock Text="Layout rules (line breaks, commas, indents) only exist together, as the full format. The rules below can each be applied alone."
+                <TextBlock Text="{loc:Loc L_Layout_rules_line_breaks_commas_indents_on_131f2933}"
                            TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource SqlxTextMuted}" Margin="20,-4,0,10"/>
 
                 <Grid Margin="0,0,0,8">
@@ -115,33 +116,33 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="Keywords" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Row="0" Text="{loc:Loc L_Keywords_f530db58}" VerticalAlignment="Center"/>
                     <ComboBox Grid.Row="0" Grid.Column="1" x:Name="KeywordCaseCombo" Style="{StaticResource DarkCombo}" Height="24" Margin="0,0,0,6"
                               SelectionChanged="Rule_Changed">
-                        <ComboBoxItem Content="Leave as is"/>
+                        <ComboBoxItem Content="{loc:Loc L_Leave_as_is_0f69c511}"/>
                         <ComboBoxItem Content="UPPER"/>
                         <ComboBoxItem Content="lower"/>
                     </ComboBox>
-                    <TextBlock Grid.Row="1" Text="Function names" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Row="1" Text="{loc:Loc L_Function_names_dbfe0bee}" VerticalAlignment="Center"/>
                     <ComboBox Grid.Row="1" Grid.Column="1" x:Name="FunctionCaseCombo" Style="{StaticResource DarkCombo}" Height="24" Margin="0,0,0,6"
                               SelectionChanged="Rule_Changed">
-                        <ComboBoxItem Content="Leave as is"/>
+                        <ComboBoxItem Content="{loc:Loc L_Leave_as_is_0f69c511}"/>
                         <ComboBoxItem Content="UPPER"/>
                         <ComboBoxItem Content="lower"/>
                     </ComboBox>
-                    <TextBlock Grid.Row="2" Text="Indentation" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Row="2" Text="{loc:Loc L_Indentation_c9ec7fcf}" VerticalAlignment="Center"/>
                     <ComboBox Grid.Row="2" Grid.Column="1" x:Name="IndentationCombo" Style="{StaticResource DarkCombo}" Height="24"
                               SelectionChanged="Rule_Changed">
-                        <ComboBoxItem Content="Leave as is"/>
-                        <ComboBoxItem Content="Tabs"/>
-                        <ComboBoxItem Content="Spaces"/>
+                        <ComboBoxItem Content="{loc:Loc L_Leave_as_is_0f69c511}"/>
+                        <ComboBoxItem Content="{loc:Loc L_Tabs_2a4d562b}"/>
+                        <ComboBoxItem Content="{loc:Loc L_Spaces_9b584b52}"/>
                     </ComboBox>
                 </Grid>
 
-                <CheckBox x:Name="RemoveBracketsBox" Content="Remove brackets that are not needed  ([Name] → Name)" Checked="Rule_Changed" Unchecked="Rule_Changed"/>
-                <CheckBox x:Name="ShortJoinsBox" Content="LEFT OUTER JOIN → LEFT JOIN" Checked="Rule_Changed" Unchecked="Rule_Changed"/>
-                <CheckBox x:Name="SemicolonsBox" Content="Add missing semicolons" Checked="Rule_Changed" Unchecked="Rule_Changed"/>
-                <CheckBox x:Name="TrimBox" Content="Trim trailing whitespace" Checked="Rule_Changed" Unchecked="Rule_Changed"/>
+                <CheckBox x:Name="RemoveBracketsBox" Content="{loc:Loc L_Remove_brackets_that_are_not_needed_Name_N_fa42296b}" Checked="Rule_Changed" Unchecked="Rule_Changed"/>
+                <CheckBox x:Name="ShortJoinsBox" Content="{loc:Loc L_LEFT_OUTER_JOIN_LEFT_JOIN_3bbba994}" Checked="Rule_Changed" Unchecked="Rule_Changed"/>
+                <CheckBox x:Name="SemicolonsBox" Content="{loc:Loc L_Add_missing_semicolons_62c72116}" Checked="Rule_Changed" Unchecked="Rule_Changed"/>
+                <CheckBox x:Name="TrimBox" Content="{loc:Loc L_Trim_trailing_whitespace_fa1715d6}" Checked="Rule_Changed" Unchecked="Rule_Changed"/>
             </StackPanel>
         </Grid>
 
@@ -151,16 +152,16 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Text="Preset name" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <TextBlock Text="{loc:Loc L_Preset_name_eb39e1d7}" VerticalAlignment="Center" Margin="0,0,10,0"/>
             <TextBox Grid.Column="1" x:Name="NameBox" TextChanged="NameBox_TextChanged"/>
-            <Button Grid.Column="2" x:Name="SaveButton" Style="{StaticResource ActionButton}" Content="Save preset" Click="Save_Click"/>
+            <Button Grid.Column="2" x:Name="SaveButton" Style="{StaticResource ActionButton}" Content="{loc:Loc L_Save_preset_82889739}" Click="Save_Click"/>
         </Grid>
 
         <TextBlock x:Name="HintText" Margin="0,12,0,0" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource SqlxTextMuted}"
-                   Text="The first five presets are Format Preset 1–5. Give them shortcuts in Tools › Options › Environment › Keyboard (search “FormatPreset”)."/>
+                   Text="{loc:Loc L_The_first_five_presets_are_Format_Preset_1_9fd10900}"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Style="{StaticResource ActionButton}" Content="Close" Click="Close_Click" IsCancel="True"/>
+            <Button Style="{StaticResource ActionButton}" Content="{loc:Loc L_Close_bbfa773e}" Click="Close_Click" IsCancel="True"/>
             <Button x:Name="ApplyButton" Style="{StaticResource ActionButton}" Content="Apply" Click="Apply_Click" IsDefault="True"/>
         </StackPanel>
     </StackPanel>

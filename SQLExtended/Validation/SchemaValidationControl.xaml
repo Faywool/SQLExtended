@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SQLExtended.Validation.SchemaValidationControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:SQLExtended.Localization" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
              Background="{DynamicResource SqlxSurface}">
 
     <UserControl.Resources>
@@ -130,12 +131,12 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <TextBlock Grid.Column="0" Text="Server:" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="12"
+            <TextBlock Grid.Column="0" Text="{loc:Loc L_Server_05a15f6d}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="12"
                        VerticalAlignment="Center" Margin="0,0,6,0"/>
             <ComboBox x:Name="ServerCombo" Grid.Column="1" Style="{StaticResource DarkCombo}"
                       SelectionChanged="ServerCombo_SelectionChanged"/>
             <Button Grid.Column="2" Content="&#x21BB;" Style="{StaticResource ToolButton}"
-                    Click="RefreshServers_Click" Margin="4,0,0,0" ToolTip="Refresh server list"
+                    Click="RefreshServers_Click" Margin="4,0,0,0" ToolTip="{loc:Loc L_Refresh_server_list_bc7165af}"
                     FontSize="14" Padding="6,2"/>
         </Grid>
 
@@ -158,11 +159,11 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Databases:" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11"
+                    <TextBlock Grid.Column="0" Text="{loc:Loc L_Databases_6e2890f8}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11"
                                VerticalAlignment="Center" Margin="0,0,6,2"/>
                     <Button Grid.Column="1" Content="All" Style="{StaticResource ToolButton}"
                             Click="SelectAllDatabases_Click" FontSize="10" Padding="4,1" Margin="0,0,2,2"/>
-                    <Button Grid.Column="2" Content="None" Style="{StaticResource ToolButton}"
+                    <Button Grid.Column="2" Content="{loc:Loc L_None_6eef6648}" Style="{StaticResource ToolButton}"
                             Click="SelectNoDatabases_Click" FontSize="10" Padding="4,1" Margin="0,0,0,2"/>
                 </Grid>
                 <ListBox x:Name="DatabaseList" Grid.Row="1"
@@ -202,16 +203,16 @@
 
             <!-- Actions -->
             <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Bottom">
-                <Button Content="Validate" Style="{StaticResource ToolButton}"
+                <Button Content="{loc:Loc L_Validate_6752f198}" Style="{StaticResource ToolButton}"
                         Click="Validate_Click" Padding="14,4" Margin="0,0,0,4"/>
-                <Button Content="Clear" Style="{StaticResource ToolButton}"
+                <Button Content="{loc:Loc L_Clear_719ea396}" Style="{StaticResource ToolButton}"
                         Click="Clear_Click" Margin="0,0,0,4"/>
-                <CheckBox x:Name="ShowOnlyProblemsCheck" Content="Only problems"
+                <CheckBox x:Name="ShowOnlyProblemsCheck" Content="{loc:Loc L_Only_problems_73c7eda7}"
                           Style="{StaticResource DarkCheck}" IsChecked="True" FontSize="11"
                           Click="ShowOnlyProblems_Click"/>
-                <Button x:Name="ManageIgnoresButton" Content="Ignored…" Style="{StaticResource ToolButton}"
+                <Button x:Name="ManageIgnoresButton" Content="{loc:Loc L_Ignored_e0418b86}" Style="{StaticResource ToolButton}"
                         Click="ManageIgnores_Click" Margin="0,4,0,0" FontSize="11"
-                        ToolTip="View and remove ignored objects/databases"/>
+                        ToolTip="{loc:Loc L_View_and_remove_ignored_objects_databases_0c12491c}"/>
             </StackPanel>
         </Grid>
 
@@ -252,31 +253,31 @@
                   MouseDoubleClick="ResultsGrid_MouseDoubleClick">
             <DataGrid.ContextMenu>
                 <ContextMenu Background="{DynamicResource SqlxSurfaceRaised}" Foreground="{DynamicResource SqlxText}" BorderBrush="{DynamicResource SqlxBorderStrong}">
-                    <MenuItem Header="Open Referencing Object" Click="OpenReferencing_Click"/>
-                    <MenuItem Header="Reveal in Object Explorer" Click="RevealInObjectExplorer_Click"/>
-                    <MenuItem Header="Copy Selected Rows" Click="CopyRows_Click" InputGestureText="Ctrl+C"/>
-                    <MenuItem Header="Copy Referencing Name" Click="CopyReferencing_Click"/>
-                    <MenuItem Header="Copy Referenced Name" Click="CopyReferenced_Click"/>
+                    <MenuItem Header="{loc:Loc L_Open_Referencing_Object_4826b393}" Click="OpenReferencing_Click"/>
+                    <MenuItem Header="{loc:Loc L_Reveal_in_Object_Explorer_e45ace09}" Click="RevealInObjectExplorer_Click"/>
+                    <MenuItem Header="{loc:Loc L_Copy_Selected_Rows_14235ac1}" Click="CopyRows_Click" InputGestureText="Ctrl+C"/>
+                    <MenuItem Header="{loc:Loc L_Copy_Referencing_Name_0037cc51}" Click="CopyReferencing_Click"/>
+                    <MenuItem Header="{loc:Loc L_Copy_Referenced_Name_f97fd4ea}" Click="CopyReferenced_Click"/>
                     <Separator/>
-                    <MenuItem Header="Ignore Referenced Object" Click="IgnoreObject_Click"/>
-                    <MenuItem Header="Ignore Referenced Database" Click="IgnoreDatabase_Click"/>
-                    <MenuItem Header="Manage Ignored…" Click="ManageIgnores_Click"/>
+                    <MenuItem Header="{loc:Loc L_Ignore_Referenced_Object_2e34e634}" Click="IgnoreObject_Click"/>
+                    <MenuItem Header="{loc:Loc L_Ignore_Referenced_Database_281a2d48}" Click="IgnoreDatabase_Click"/>
+                    <MenuItem Header="{loc:Loc L_Manage_Ignored_29e49717}" Click="ManageIgnores_Click"/>
                 </ContextMenu>
             </DataGrid.ContextMenu>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Severity" Binding="{Binding SeverityText}" Width="70"
+                <DataGridTextColumn Header="{loc:Loc L_Severity_de314fa0}" Binding="{Binding SeverityText}" Width="70"
                                     ElementStyle="{StaticResource SeverityCellText}"/>
                 <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="110"
                                     ElementStyle="{StaticResource WrapCellText}"/>
-                <DataGridTextColumn Header="Referencing Object" Binding="{Binding ReferencingDisplay}" Width="180"
+                <DataGridTextColumn Header="{loc:Loc L_Referencing_Object_12388828}" Binding="{Binding ReferencingDisplay}" Width="180"
                                     ElementStyle="{StaticResource WrapCellText}"/>
-                <DataGridTextColumn Header="Type" Binding="{Binding ReferencingTypeLabel}" Width="110"
+                <DataGridTextColumn Header="{loc:Loc L_Type_3deb7456}" Binding="{Binding ReferencingTypeLabel}" Width="110"
                                     ElementStyle="{StaticResource WrapCellText}"/>
-                <DataGridTextColumn Header="Kind" Binding="{Binding KindLabel}" Width="100"
+                <DataGridTextColumn Header="{loc:Loc L_Kind_e00ac23f}" Binding="{Binding KindLabel}" Width="100"
                                     ElementStyle="{StaticResource WrapCellText}"/>
-                <DataGridTextColumn Header="Referenced" Binding="{Binding ReferencedDisplay}" Width="200"
+                <DataGridTextColumn Header="{loc:Loc L_Referenced_ec5531c3}" Binding="{Binding ReferencedDisplay}" Width="200"
                                     ElementStyle="{StaticResource WrapCellText}"/>
-                <DataGridTextColumn Header="Issue" Binding="{Binding Issue}" Width="*"
+                <DataGridTextColumn Header="{loc:Loc L_Issue_73781a12}" Binding="{Binding Issue}" Width="*"
                                     ElementStyle="{StaticResource WrapCellText}"/>
             </DataGrid.Columns>
         </DataGrid>
@@ -301,7 +302,7 @@
 
             <TextBlock x:Name="StatusText" sqlxtheme:StatusFooter.Track="True"
                        Grid.Column="1"
-                       Text="Select database(s) and click Validate"
+                       Text="{loc:Loc L_Select_database_s_and_click_Validate_5ddf9ba3}"
                        Foreground="{DynamicResource SqlxTextMuted}"
                        FontSize="11"
                        VerticalAlignment="Center"/>

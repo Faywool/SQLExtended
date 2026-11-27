@@ -1,7 +1,8 @@
 <Window x:Class="SQLExtended.EnvTabs.EnvTabRulesDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
-        Title="Environment Tabs"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:SQLExtended.Localization" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
+        Title="{loc:Loc L_Environment_Tabs_16732119}"
         Width="900" Height="640"
         MinWidth="720" MinHeight="520"
         WindowStartupLocation="CenterScreen"
@@ -56,33 +57,33 @@
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="{DynamicResource SqlxTextSubtle}" Margin="0,0,0,10"
-                   Text="Colours and renames query tabs by the server and database they are connected to. Rules are evaluated top to bottom and the first match wins."/>
+                   Text="{loc:Loc L_Colours_and_renames_query_tabs_by_the_serv_aee845ca}"/>
 
-        <GroupBox Grid.Row="1" Header="Behaviour">
+        <GroupBox Grid.Row="1" Header="{loc:Loc L_Behaviour_171ca038}">
             <StackPanel>
-                <CheckBox x:Name="EnabledCheck" Content="Colour and rename query tabs by environment"/>
+                <CheckBox x:Name="EnabledCheck" Content="{loc:Loc L_Colour_and_rename_query_tabs_by_environmen_67de530e}"/>
                 <StackPanel Margin="18,0,0,0">
-                    <CheckBox x:Name="ColorCheck"  Content="Tint the tab with the rule's colour"/>
-                    <CheckBox x:Name="RenameCheck" Content="Prefix the tab caption with the rule's name"/>
-                    <CheckBox x:Name="PromptCheck" Content="Offer to create a rule when I connect somewhere unmapped"/>
+                    <CheckBox x:Name="ColorCheck"  Content="{loc:Loc L_Tint_the_tab_with_the_rule_s_colour_8bc53200}"/>
+                    <CheckBox x:Name="RenameCheck" Content="{loc:Loc L_Prefix_the_tab_caption_with_the_rule_s_nam_46d04438}"/>
+                    <CheckBox x:Name="PromptCheck" Content="{loc:Loc L_Offer_to_create_a_rule_when_I_connect_some_e80d71d3}"/>
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <TextBlock Text="Caption" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="{loc:Loc L_Caption_3428d97e}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                         <TextBox x:Name="TemplateBox" Width="200" VerticalAlignment="Center"/>
                         <TextBlock Foreground="{DynamicResource SqlxTextSubtle}" VerticalAlignment="Center" Margin="10,0,0,0"
                                    Text="{}Tokens: {label} {server} {database} {n}"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="New rules group by" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="{loc:Loc L_New_rules_group_by_ff61c18b}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                         <ComboBox x:Name="GroupingCombo" Style="{StaticResource DarkCombo}" Width="180" Height="24" VerticalAlignment="Center">
-                            <ComboBoxItem Content="Server"/>
-                            <ComboBoxItem Content="Server and database"/>
+                            <ComboBoxItem Content="{loc:Loc L_Server_cb0cb170}"/>
+                            <ComboBoxItem Content="{loc:Loc L_Server_and_database_0f615b13}"/>
                         </ComboBox>
                     </StackPanel>
                 </StackPanel>
             </StackPanel>
         </GroupBox>
 
-        <GroupBox Grid.Row="2" Header="Rules">
+        <GroupBox Grid.Row="2" Header="{loc:Loc L_Rules_bb11a8e3}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -97,12 +98,12 @@
                           HorizontalGridLinesBrush="{DynamicResource SqlxBorder}" SelectionMode="Single">
                     <DataGrid.Columns>
                         <DataGridCheckBoxColumn Header="On" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="40"/>
-                        <DataGridTextColumn Header="Name" Binding="{Binding Label, UpdateSourceTrigger=PropertyChanged}" Width="140"/>
-                        <DataGridTextColumn Header="Server" Binding="{Binding ServerPattern, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Name_709a2322}" Binding="{Binding Label, UpdateSourceTrigger=PropertyChanged}" Width="140"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Server_cb0cb170}" Binding="{Binding ServerPattern, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
                         <DataGridTextColumn Header="Database" Binding="{Binding DatabasePattern, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
-                        <DataGridComboBoxColumn x:Name="ModeColumn" Header="Match" Width="90"
+                        <DataGridComboBoxColumn x:Name="ModeColumn" Header="{loc:Loc L_Match_0335207f}" Width="90"
                                                 SelectedItemBinding="{Binding MatchMode, UpdateSourceTrigger=PropertyChanged}"/>
-                        <DataGridTemplateColumn Header="Colour" Width="130">
+                        <DataGridTemplateColumn Header="{loc:Loc L_Colour_f28563a4}" Width="130">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -117,16 +118,16 @@
                 </DataGrid>
 
                 <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                    <Button Style="{StaticResource ActionButton}" Content="Add"        Click="Add_Click"       Margin="0,0,0,6"/>
-                    <Button Style="{StaticResource ActionButton}" Content="Remove"     Click="Remove_Click"    Margin="0,0,0,6"/>
-                    <Button Style="{StaticResource ActionButton}" Content="Colour…"    Click="Colour_Click"    Margin="0,0,0,6"/>
-                    <Button Style="{StaticResource ActionButton}" Content="Move up"    Click="MoveUp_Click"    Margin="0,0,0,6"/>
-                    <Button Style="{StaticResource ActionButton}" Content="Move down"  Click="MoveDown_Click"  Margin="0,0,0,6"/>
+                    <Button Style="{StaticResource ActionButton}" Content="{loc:Loc L_Add_61cc55aa}"        Click="Add_Click"       Margin="0,0,0,6"/>
+                    <Button Style="{StaticResource ActionButton}" Content="{loc:Loc L_Remove_e963907d}"     Click="Remove_Click"    Margin="0,0,0,6"/>
+                    <Button Style="{StaticResource ActionButton}" Content="{loc:Loc L_Colour_29631bc6}"    Click="Colour_Click"    Margin="0,0,0,6"/>
+                    <Button Style="{StaticResource ActionButton}" Content="{loc:Loc L_Move_up_b4f57cd0}"    Click="MoveUp_Click"    Margin="0,0,0,6"/>
+                    <Button Style="{StaticResource ActionButton}" Content="{loc:Loc L_Move_down_260ff8ae}"  Click="MoveDown_Click"  Margin="0,0,0,6"/>
                 </StackPanel>
             </Grid>
         </GroupBox>
 
-        <Expander Grid.Row="3" Header="Diagnostics" Foreground="{DynamicResource SqlxTextChrome}" Margin="0,0,0,10">
+        <Expander Grid.Row="3" Header="{loc:Loc L_Diagnostics_3af2279f}" Foreground="{DynamicResource SqlxTextChrome}" Margin="0,0,0,10">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -138,8 +139,8 @@
         </Expander>
 
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Style="{StaticResource ActionButton}" Content="Cancel" Click="Cancel_Click" IsCancel="True"/>
-            <Button Style="{StaticResource ActionButton}" Content="Save"   Click="Save_Click"   IsDefault="True" Margin="0"/>
+            <Button Style="{StaticResource ActionButton}" Content="{loc:Loc L_Cancel_77dfd213}" Click="Cancel_Click" IsCancel="True"/>
+            <Button Style="{StaticResource ActionButton}" Content="{loc:Loc L_Save_efc007a3}"   Click="Save_Click"   IsDefault="True" Margin="0"/>
         </StackPanel>
     </Grid>
 </Window>

@@ -1,5 +1,6 @@
-﻿using EnvDTE;
+using EnvDTE;
 using Microsoft.VisualStudio.CommandBars;
+using SQLExtended.Localization;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using System;
@@ -40,59 +41,59 @@ internal static class MainMenuService
     // Items in display order. A null caption inserts a separator before the next item. Groups run from the
     // query editor outwards: editor actions, tool windows, results grid, monitoring, cache, servers, settings.
     // Keep SsmsSchemaViewerPackage.vsct's SQLExtended menu groups in the same order.
-    private static readonly (string Caption, int CommandId)[] Items =
+    private static readonly (string Key, int CommandId)[] Items =
     {
         // Query editor
-        ("View Schema", 0x0100),
-        ("Open Definition", 0x0110),
-        ("Locate in Object Explorer", 0x0120),
-        ("Format SQL", 0x0200),
-        ("Format Selection", 0x0250),
-        ("Format With...", 0x0260),
-        ("Uppercase Keywords", 0x0270),
-        ("Remove Brackets", 0x0271),
-        ("Insert Semicolons", 0x0272),
-        ("Qualify Columns", 0x0230),
-        ("Align On...", 0x0240),
-        ("Parse Statistics", 0x0d00),
+        ("Menu_ViewSchema", 0x0100),
+        ("Menu_OpenDefinition", 0x0110),
+        ("Menu_LocateInObjectExplorer", 0x0120),
+        ("Menu_FormatSql", 0x0200),
+        ("Menu_FormatSelection", 0x0250),
+        ("Menu_FormatWith", 0x0260),
+        ("Menu_UppercaseKeywords", 0x0270),
+        ("Menu_RemoveBrackets", 0x0271),
+        ("Menu_InsertSemicolons", 0x0272),
+        ("Menu_QualifyColumns", 0x0230),
+        ("Menu_AlignOn", 0x0240),
+        ("Menu_ParseStatistics", 0x0d00),
         (null, 0),
         // Tool windows
-        ("SQL Search", 0x0400),
-        ("SQL History", 0x0700),
-        ("Script Library", 0x0900),
-        ("Validate Schema References", 0x0a00),
-        ("Schema Compare", 0x0f30),
-        ("ScriptCast", 0x0f40),
+        ("Menu_SqlSearch", 0x0400),
+        ("Menu_SqlHistory", 0x0700),
+        ("Menu_ScriptLibrary", 0x0900),
+        ("Menu_ValidateSchemaReferences", 0x0a00),
+        ("Menu_SchemaCompare", 0x0f30),
+        ("Menu_ScriptCast", 0x0f40),
         (null, 0),
         // Results grid
-        ("Find in Results", 0x0c20),
-        ("Go to Column...", 0x0c30),
-        ("Grid Aggregates", 0x0c10),
-        ("Copy as IN Filter", 0x0c40),
-        ("Script Results as INSERT", 0x0c00),
-        ("Export to Excel...", 0x0c50),
+        ("Menu_FindInResults", 0x0c20),
+        ("Menu_GoToColumn", 0x0c30),
+        ("Menu_GridAggregates", 0x0c10),
+        ("Menu_CopyAsInFilter", 0x0c40),
+        ("Menu_ScriptResultsAsInsert", 0x0c00),
+        ("Menu_ExportToExcel", 0x0c50),
         (null, 0),
         // Monitoring dashboards
-        ("Performance Monitor", 0x0f00),
-        ("Agent Jobs", 0x0f10),
-        ("Always On Monitor", 0x0e00),
-        ("Replication Monitor", 0x0f20),
+        ("Menu_PerformanceMonitor", 0x0f00),
+        ("Menu_AgentJobs", 0x0f10),
+        ("Menu_AlwaysOnMonitor", 0x0e00),
+        ("Menu_ReplicationMonitor", 0x0f20),
         (null, 0),
         // Schema cache
-        ("Schema Cache...", 0x0330),
-        ("Refresh Schema Cache", 0x0300),
-        ("Refresh All Databases", 0x0310),
-        ("Clear Schema Cache", 0x0320),
+        ("Menu_SchemaCache", 0x0330),
+        ("Menu_RefreshSchemaCache", 0x0300),
+        ("Menu_RefreshAllDatabases", 0x0310),
+        ("Menu_ClearSchemaCache", 0x0320),
         (null, 0),
         // Servers and connections
-        ("Environment Tabs...", 0x0505),
-        ("Regroup Servers Now", 0x0b00),
+        ("Menu_EnvironmentTabs", 0x0505),
+        ("Menu_RegroupServersNow", 0x0b00),
         (null, 0),
         // Settings
-        ("SQLExtended Settings...", 0x0500),
-        ("Formatter...", 0x0210),
-        ("Snippets...", 0x0220),
-        ("Check for Updates...", 0x0800),
+        ("Menu_SqlExtendedSettings", 0x0500),
+        ("Menu_Formatter", 0x0210),
+        ("Menu_Snippets", 0x0220),
+        ("Menu_CheckForUpdates", 0x0800),
     };
 
     /// <summary>
@@ -140,7 +141,7 @@ internal static class MainMenuService
 
             foreach (var item in Items)
             {
-                if (item.Caption == null)
+                if (item.Key == null)
                 {
                     // Next added button starts a new group (separator line above it).
                     _pendingSeparator = true;
@@ -149,7 +150,7 @@ internal static class MainMenuService
 
                 var button = (CommandBarButton)popup.CommandBar.Controls.Add(
                     MsoControlType.msoControlButton, Type.Missing, Type.Missing, Type.Missing, true);
-                button.Caption = item.Caption;
+                button.Caption = Loc.Instance[item.Key];
                 button.Style = MsoButtonStyle.msoButtonCaption;
                 // A runtime-built button shows no shortcut of its own, and the shortcut is how most of these are
                 // reached - without it the menu is where people never learn there is one.
@@ -199,17 +200,17 @@ internal static class MainMenuService
 
         foreach (var item in Items)
         {
-            if (item.Caption == null)
+            if (item.Key == null)
                 continue;
-            rows.Add((item.Caption, Bound(item.CommandId)));
+            rows.Add((Loc.Instance[item.Key], Bound(item.CommandId)));
 
             if (item.CommandId == FormatWithCommand.FormatWithCommandId)
             {
                 var presets = Settings.SQLExtendedSettings.Load().GetFormatPresets();
                 for (int slot = 0; slot < FormatWithCommand.PresetSlots; slot++)
                 {
-                    string name = slot < presets.Count ? presets[slot].Name : "(no preset saved)";
-                    rows.Add(($"Format Preset {slot + 1} — {name}", Bound(FormatWithCommand.FormatPreset1CommandId + slot)));
+                    string name = slot < presets.Count ? presets[slot].Name : Loc.Instance["Menu_NoPresetSaved"];
+                    rows.Add((Loc.Instance.Format("Menu_FormatPreset", slot + 1, name), Bound(FormatWithCommand.FormatPreset1CommandId + slot)));
                 }
             }
         }

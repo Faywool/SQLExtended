@@ -1,6 +1,7 @@
-using Microsoft.VisualStudio.Shell;
+﻿using Microsoft.VisualStudio.Shell;
 using System;
 using System.Runtime.InteropServices;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ScriptLibrary;
 
@@ -12,7 +13,7 @@ public sealed class ScriptLibraryToolWindow : ToolWindowPane
 {
     public ScriptLibraryToolWindow() : base(null)
     {
-        Caption = "Script Library";
+        Caption = Loc.Instance["ToolWindow_ScriptLibrary"];
         Content = new ScriptLibraryControl();
     }
 }
