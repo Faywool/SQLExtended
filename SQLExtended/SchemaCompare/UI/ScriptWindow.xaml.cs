@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using ICSharpCode.AvalonEdit.Editing;
 using Microsoft.Win32;
 using SQLExtended.SchemaCompare.Engine;
+using SQLExtended.Localization;
 
 namespace SQLExtended.SchemaCompare.UI;
 
@@ -73,7 +74,8 @@ public partial class ScriptWindow : Window
 
     private async Task RegenerateAsync()
     {
-        if (_edited && MessageBox.Show(this, "Regenerating replaces the edits you've made to the script. Carry on?", Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+        if (_edited && MessageBox.Show(this, Loc.Instance["Msg_SchemaCompare_RegenerateConfirm"], Title,
+                MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
             return;
 
         var options = new ScriptOptions

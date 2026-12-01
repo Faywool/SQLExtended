@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Interop;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 
 namespace SQLExtended.EnvTabs;
 
@@ -103,7 +104,8 @@ public sealed partial class NewEnvTabRuleDialog : Window
     {
         if (string.IsNullOrWhiteSpace(ServerBox.Text))
         {
-            MessageBox.Show(this, "A rule needs a server pattern. Use * to match every server.", "Colour this connection?", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.Instance["Msg_EnvTabs_ServerPatternRequired"], Loc.Instance["MsgTitle_EnvTabs_ColourConnection"],
+                MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 

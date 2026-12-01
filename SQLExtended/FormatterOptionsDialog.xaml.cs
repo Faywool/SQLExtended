@@ -1,6 +1,7 @@
 ﻿using Microsoft.VisualStudio.Shell;
 using Microsoft.Win32;
 using SQLExtended.Formatting;
+using SQLExtended.Localization;
 using System;
 using System.Windows;
 using System.Windows.Input;
@@ -429,8 +430,8 @@ public partial class FormatterOptionsDialog : Window
         if (_profileManager.Profiles.ContainsKey(name))
         {
             var result = MessageBox.Show(
-                $"A profile named \"{name}\" already exists. Overwrite it?",
-                "Profile Exists", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                Loc.Instance.Format("Msg_Formatter_ProfileOverwriteConfirm", name),
+                Loc.Instance["MsgTitle_Formatter_ProfileExists"], MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (result != MessageBoxResult.Yes)
                 return;
         }
@@ -454,7 +455,7 @@ public partial class FormatterOptionsDialog : Window
 
         if (!_profileManager.RenameProfile(_selectedProfileName, newName))
         {
-            MessageBox.Show("A profile with that name already exists.", "Rename Failed",
+            MessageBox.Show(Loc.Instance["Msg_Formatter_ProfileNameExists"], Loc.Instance["MsgTitle_Formatter_RenameFailed"],
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -471,8 +472,8 @@ public partial class FormatterOptionsDialog : Window
             return;
 
         var result = MessageBox.Show(
-            $"Delete profile \"{_selectedProfileName}\"?",
-            "Delete Profile", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Loc.Instance.Format("Msg_Formatter_DeleteProfileConfirm", _selectedProfileName),
+            Loc.Instance["MsgTitle_Formatter_DeleteProfile"], MessageBoxButton.YesNo, MessageBoxImage.Question);
 
         if (result != MessageBoxResult.Yes)
             return;
@@ -609,8 +610,8 @@ public partial class FormatterOptionsDialog : Window
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to import settings: {ex.Message}",
-                    "Import Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Loc.Instance.Format("Msg_Formatter_ImportSettingsFailed", ex.Message),
+                    Loc.Instance["MsgTitle_Common_ImportError"], MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }
@@ -631,13 +632,13 @@ public partial class FormatterOptionsDialog : Window
             try
             {
                 _options.ExportTo(dlg.FileName);
-                MessageBox.Show("Settings exported successfully.",
-                    "Export", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Loc.Instance["Msg_Formatter_ExportSettingsSucceeded"],
+                    Loc.Instance["MsgTitle_Common_Export"], MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to export settings: {ex.Message}",
-                    "Export Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Loc.Instance.Format("Msg_Formatter_ExportSettingsFailed", ex.Message),
+                    Loc.Instance["MsgTitle_Common_ExportError"], MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

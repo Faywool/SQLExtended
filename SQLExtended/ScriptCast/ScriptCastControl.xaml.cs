@@ -15,6 +15,7 @@ using System.Windows.Threading;
 using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
 using SQLExtended.Settings;
+using SQLExtended.Localization;
 using SQLExtended.Theme;
 using Task = System.Threading.Tasks.Task;
 
@@ -378,7 +379,8 @@ public partial class ScriptCastControl : UserControl, IDisposable
                 ShowIssues(new[] { $"{Path.GetFileName(path)} was changed but couldn't be read, so the list here is unchanged: {ex.Message}" });
                 return;
             }
-            MessageBox.Show($"Could not load {path}.\n\n{ex.Message}", "ScriptCast", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.Instance.Format("Msg_ScriptCast_LoadFailed", path, ex.Message), Loc.Instance["MsgTitle_ScriptCast"],
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -491,7 +493,8 @@ public partial class ScriptCastControl : UserControl, IDisposable
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Could not save {dialog.FileName}.\n\n{ex.Message}", "ScriptCast", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.Instance.Format("Msg_ScriptCast_SaveFailed", dialog.FileName, ex.Message), Loc.Instance["MsgTitle_ScriptCast"],
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -574,10 +577,10 @@ public partial class ScriptCastControl : UserControl, IDisposable
             var blockers = ScriptCastAnalyzer.TransactionBlockers(script);
             if (blockers.Count > 0)
             {
-                MessageBox.Show("This script can't run in transaction mode:\n\n" + string.Join("\n", blockers.Take(8).Select(b => "  • " + b))
-                                + (blockers.Count > 8 ? $"\n  … and {blockers.Count - 8} more" : "")
-                                + "\n\nRemove those statements, or untick Run in transaction.",
-                    "ScriptCast", MessageBoxButton.OK, MessageBoxImage.Warning);
+                string blockersText = string.Join("\n", blockers.Take(8).Select(b => "  • " + b));
+                string moreBlockers = blockers.Count > 8 ? Loc.Instance.Format("Msg_ScriptCast_TransactionBlockedMore", blockers.Count - 8) : "";
+                MessageBox.Show(Loc.Instance.Format("Msg_ScriptCast_TransactionBlocked", blockersText, moreBlockers),
+                    Loc.Instance["MsgTitle_ScriptCast"], MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
         }
@@ -640,7 +643,8 @@ public partial class ScriptCastControl : UserControl, IDisposable
 
     private bool ConfirmCast(string script, List<TargetDatabase> targets)
     {
-        string where = $"{targets.Count} database{Plural(targets.Count)} on {targets.Select(t => t.Server).Distinct().Count()} server(s)";
+        int serverCount = targets.Select(t => t.Server).Distinct().Count();
+        string where = Loc.Instance.Format("Msg_ScriptCast_TargetScope", targets.Count, serverCount, Plural(targets.Count));
 
         // The query window's own guard, applied to the cast too: a missing WHERE is no less wrong times fifty.
         if (SQLExtendedSettings.Current.UnsafeDmlGuardEnabled)
@@ -649,8 +653,8 @@ public partial class ScriptCastControl : UserControl, IDisposable
             if (unsafeDml.Count > 0)
             {
                 string list = string.Join("\n", unsafeDml.Take(5).Select(f => $"  • {f.Kind} {f.Target} (line {f.Line})"));
-                if (MessageBox.Show($"This script has {unsafeDml.Count} UPDATE/DELETE statement(s) with no WHERE clause:\n\n{list}\n\nRun it on {where} anyway?",
-                        "ScriptCast", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                if (MessageBox.Show(Loc.Instance.Format("Msg_ScriptCast_UnsafeDmlConfirm", unsafeDml.Count, list, where),
+                        Loc.Instance["MsgTitle_ScriptCast"], MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                     return false;
             }
         }
@@ -661,10 +665,10 @@ public partial class ScriptCastControl : UserControl, IDisposable
             if (report.MayChange)
             {
                 string what = report.Kinds.Count > 0
-                    ? "It contains " + string.Join(", ", report.Kinds.Take(6)) + (report.Kinds.Count > 6 ? ", …" : "") + "."
-                    : "It couldn't be parsed, so it may change data or schema.";
-                if (MessageBox.Show($"Select All was used, and this script may change data or schema. {what}\n\nRun it on {where}?",
-                        "ScriptCast", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                    ? Loc.Instance.Format("Msg_ScriptCast_MayChangeKinds", string.Join(", ", report.Kinds.Take(6)) + (report.Kinds.Count > 6 ? ", …" : ""))
+                    : Loc.Instance["Msg_ScriptCast_MayChangeUnparsed"];
+                if (MessageBox.Show(Loc.Instance.Format("Msg_ScriptCast_SelectAllConfirm", what, where),
+                        Loc.Instance["MsgTitle_ScriptCast"], MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                     return false;
             }
         }
@@ -827,10 +831,8 @@ public partial class ScriptCastControl : UserControl, IDisposable
         long affected = _runs.Sum(r => r.RowsAffected);
         int servers = held.Select(r => r.Server).Distinct(StringComparer.OrdinalIgnoreCase).Count();
 
-        if (MessageBox.Show($"Commit on {held.Count} database{Plural(held.Count)} on {servers} server{Plural(servers)} ({affected:N0} row{Plural(affected)} affected)?\n\n"
-                            + "The commits run one database after another. If a connection fails partway, some databases will be committed and others not; "
-                            + "the Summary will say which.",
-                "ScriptCast", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+        if (MessageBox.Show(Loc.Instance.Format("Msg_ScriptCast_CommitAllConfirm", held.Count, servers, affected, Plural(held.Count), Plural(servers), Plural(affected)),
+                Loc.Instance["MsgTitle_ScriptCast"], MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
 
         // The countdown kept running behind the dialog; it may have rolled everything back while it was open.

@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel.Design;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 using Task = System.Threading.Tasks.Task;
 
 namespace SQLExtended.SchemaCompare.Ssms;
@@ -43,7 +44,8 @@ internal sealed class SchemaCompareCommand
                 // Fire-and-forget: a failure here (a missing AvalonEdit, a bad XAML resource) would otherwise vanish.
                 await _package.JoinableTaskFactory.SwitchToMainThreadAsync();
                 Diagnostics.SQLExtendedLog.Error("SchemaCompare", "Opening Schema Compare failed", ex);
-                System.Windows.MessageBox.Show("SQLExtended could not open Schema Compare.\n\n" + ex.Message, "SQLExtended for SSMS", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                System.Windows.MessageBox.Show(Loc.Instance.Format("Msg_SchemaCompare_CouldNotOpen", ex.Message), Loc.Instance["MsgTitle_Common_SQLExtendedForSsms"],
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
         });
     }

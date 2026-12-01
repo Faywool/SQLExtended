@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using SQLExtended.Search;
 using SQLExtended.Settings;
+using SQLExtended.Localization;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 
@@ -153,8 +154,8 @@ public partial class SchemaDialog : Window
 
         if (string.IsNullOrEmpty(_connectionString))
         {
-            MessageBox.Show("No active connection available for refresh.",
-                "Schema Viewer", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.Instance["Msg_SchemaViewer_NoActiveConnection"],
+                Loc.Instance["MsgTitle_SchemaViewer"], MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -182,11 +183,13 @@ public partial class SchemaDialog : Window
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
 
             if (failure != null)
-                MessageBox.Show($"Error refreshing schema: {failure.Message}", "Schema Viewer", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Loc.Instance.Format("Msg_SchemaViewer_RefreshFailed", failure.Message),
+                    Loc.Instance["MsgTitle_SchemaViewer"], MessageBoxButton.OK, MessageBoxImage.Error);
             else if (!string.IsNullOrEmpty(newScript))
                 ApplyScript(newScript);
             else
-                MessageBox.Show($"Object '{objectName}' not found.", "Schema Viewer", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Loc.Instance.Format("Msg_SchemaViewer_ObjectNotFound", objectName),
+                    Loc.Instance["MsgTitle_SchemaViewer"], MessageBoxButton.OK, MessageBoxImage.Warning);
         });
     }
 
@@ -270,8 +273,8 @@ public partial class SchemaDialog : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to copy: {ex.Message}",
-                "Schema Viewer", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.Instance.Format("Msg_SchemaViewer_CopyFailed", ex.Message),
+                Loc.Instance["MsgTitle_SchemaViewer"], MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

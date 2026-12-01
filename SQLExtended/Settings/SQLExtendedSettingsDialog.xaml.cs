@@ -4,6 +4,7 @@ using SQLExtended.Cache;
 using SQLExtended.Diagnostics;
 using SQLExtended.Formatting;
 using SQLExtended.History;
+using SQLExtended.Localization;
 using SQLExtended.Snippets;
 using SQLExtended.Updates;
 using System;
@@ -330,8 +331,8 @@ public partial class SQLExtendedSettingsDialog : Window
 
         UpdateCheckService.RunManualCheck();
         MessageBox.Show(
-            "Checking for updates… you'll see an InfoBar at the top of SSMS if a new version is available.",
-            "Check for Updates",
+            Loc.Instance["Msg_Settings_CheckingForUpdates"],
+            Loc.Instance["MsgTitle_Settings_CheckForUpdates"],
             MessageBoxButton.OK,
             MessageBoxImage.Information
         );
@@ -376,8 +377,8 @@ public partial class SQLExtendedSettingsDialog : Window
     private void ClearHistory_Click(object sender, RoutedEventArgs e)
     {
         var result = MessageBox.Show(
-            "Delete all captured history snapshots? This cannot be undone.",
-            "Clear History",
+            Loc.Instance["Msg_Settings_ClearHistoryConfirm"],
+            Loc.Instance["MsgTitle_Settings_ClearHistory"],
             MessageBoxButton.YesNo,
             MessageBoxImage.Question
         );
@@ -392,7 +393,7 @@ public partial class SQLExtendedSettingsDialog : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Clear History", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, Loc.Instance["MsgTitle_Settings_ClearHistory"], MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -406,7 +407,7 @@ public partial class SQLExtendedSettingsDialog : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Open Folder", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, Loc.Instance["MsgTitle_Settings_OpenFolder"], MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -527,7 +528,8 @@ public partial class SQLExtendedSettingsDialog : Window
         string code = TxtSnippetCode.Text?.Trim();
         if (string.IsNullOrEmpty(code))
         {
-            MessageBox.Show("Code is required.", "Save Snippet", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.Instance["Msg_Settings_CodeRequired"], Loc.Instance["MsgTitle_Settings_SaveSnippet"],
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -566,7 +568,8 @@ public partial class SQLExtendedSettingsDialog : Window
         if (SnippetList.SelectedItem is not SqlSnippet snippet)
             return;
 
-        var result = MessageBox.Show($"Delete snippet '{snippet.Code}'?", "Delete Snippet", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var result = MessageBox.Show(Loc.Instance.Format("Msg_Settings_DeleteSnippetConfirm", snippet.Code), Loc.Instance["MsgTitle_Settings_DeleteSnippet"],
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
 
         if (result == MessageBoxResult.Yes)
         {
@@ -588,7 +591,8 @@ public partial class SQLExtendedSettingsDialog : Window
                 var imported = Newtonsoft.Json.JsonConvert.DeserializeObject<List<SqlSnippet>>(json);
                 if (imported == null || imported.Count == 0)
                 {
-                    MessageBox.Show("No snippets found in file.", "Import", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show(Loc.Instance["Msg_Settings_NoSnippetsInFile"], Loc.Instance["MsgTitle_Settings_Import"],
+                        MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
 
@@ -596,11 +600,13 @@ public partial class SQLExtendedSettingsDialog : Window
                     SnippetManager.Instance.SaveSnippet(snippet);
 
                 LoadSnippetList();
-                MessageBox.Show($"Imported {imported.Count} snippet(s).", "Import", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Loc.Instance.Format("Msg_Settings_SnippetsImported", imported.Count), Loc.Instance["MsgTitle_Settings_Import"],
+                    MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to import: {ex.Message}", "Import Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Loc.Instance.Format("Msg_Settings_ImportFailed", ex.Message), Loc.Instance["MsgTitle_Common_ImportError"],
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }
@@ -642,19 +648,21 @@ public partial class SQLExtendedSettingsDialog : Window
         if (errors.Count > 0)
         {
             MessageBox.Show(
-                $"Imported {imported} snippet(s).\n\nSkipped {errors.Count} file(s):\n{string.Join("\n", errors)}",
-                "Import SQL Prompt",
+                Loc.Instance.Format("Msg_Settings_SqlPromptImportPartial", imported, errors.Count, string.Join("\n", errors)),
+                Loc.Instance["MsgTitle_Settings_ImportSqlPrompt"],
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning
             );
         }
         else if (imported == 0)
         {
-            MessageBox.Show("No snippets found in the selected file(s).", "Import SQL Prompt", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc.Instance["Msg_Settings_NoSnippetsInSelectedFiles"], Loc.Instance["MsgTitle_Settings_ImportSqlPrompt"],
+                MessageBoxButton.OK, MessageBoxImage.Information);
         }
         else
         {
-            MessageBox.Show($"Imported {imported} snippet(s).", "Import SQL Prompt", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc.Instance.Format("Msg_Settings_SnippetsImported", imported), Loc.Instance["MsgTitle_Settings_ImportSqlPrompt"],
+                MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
@@ -673,11 +681,13 @@ public partial class SQLExtendedSettingsDialog : Window
             {
                 string json = Newtonsoft.Json.JsonConvert.SerializeObject(SnippetManager.Instance.Snippets, Newtonsoft.Json.Formatting.Indented);
                 File.WriteAllText(dlg.FileName, json);
-                MessageBox.Show("Snippets exported successfully.", "Export", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Loc.Instance["Msg_Settings_SnippetsExported"], Loc.Instance["MsgTitle_Common_Export"],
+                    MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to export: {ex.Message}", "Export Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Loc.Instance.Format("Msg_Settings_ExportFailed", ex.Message), Loc.Instance["MsgTitle_Common_ExportError"],
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }
@@ -704,7 +714,8 @@ public partial class SQLExtendedSettingsDialog : Window
             string db = ConnectionHelper.GetCurrentDatabaseName();
             if (string.IsNullOrEmpty(connStr) || string.IsNullOrEmpty(db))
             {
-                MessageBox.Show("No active database connection.", "Refresh Cache", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Loc.Instance["Msg_Settings_NoActiveConnection"], Loc.Instance["MsgTitle_Settings_RefreshCache"],
+                    MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -717,7 +728,7 @@ public partial class SQLExtendedSettingsDialog : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Refresh Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, Loc.Instance["MsgTitle_Settings_RefreshError"], MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -731,8 +742,8 @@ public partial class SQLExtendedSettingsDialog : Window
     private void ClearCache_Click(object sender, RoutedEventArgs e)
     {
         var result = MessageBox.Show(
-            "Clear all cached schema data? This will remove all in-memory and persisted cache.",
-            "Clear Cache",
+            Loc.Instance["Msg_Settings_ClearCacheConfirm"],
+            Loc.Instance["MsgTitle_Settings_ClearCache"],
             MessageBoxButton.YesNo,
             MessageBoxImage.Question
         );
@@ -893,7 +904,7 @@ public partial class SQLExtendedSettingsDialog : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Copy Log", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, Loc.Instance["MsgTitle_Settings_CopyLog"], MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -914,7 +925,7 @@ public partial class SQLExtendedSettingsDialog : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Open Folder", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, Loc.Instance["MsgTitle_Settings_OpenFolder"], MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

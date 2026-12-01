@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Newtonsoft.Json;
 using Xunit;
 
@@ -66,6 +67,38 @@ public sealed class LocalizationTests
             .ToArray();
 
         Assert.Empty(missing);
+    }
+
+    [Fact]
+    public void Vsct_zh_cn_is_fully_translated()
+    {
+        string root = FindRepoRoot();
+        XDocument en = XDocument.Load(Path.Combine(root, "SQLExtended", "SsmsSchemaViewerPackage.vsct"));
+        XDocument zh = XDocument.Load(Path.Combine(root, "SQLExtended", "SsmsSchemaViewerPackage.zh-CN.vsct"));
+
+        List<XElement> enTexts = TextElements(en);
+        List<XElement> zhTexts = TextElements(zh);
+        Assert.Equal(enTexts.Count, zhTexts.Count);
+
+        var intentionallyUntranslated = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "SQLExtended",
+            "ScriptCast",
+        };
+
+        for (int i = 0; i < enTexts.Count; i++)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(zhTexts[i].Value), $"{zhTexts[i].Name.LocalName} at index {i} is empty");
+            if (!intentionallyUntranslated.Contains(enTexts[i].Value))
+                Assert.NotEqual(enTexts[i].Value, zhTexts[i].Value);
+        }
+    }
+
+    private static List<XElement> TextElements(XDocument document)
+    {
+        return document.Descendants()
+            .Where(element => element.Name.LocalName is "ButtonText" or "ToolTipText")
+            .ToList();
     }
 
     private static string[] SourceRoots(string root)

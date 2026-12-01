@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel.Design;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 using Task = System.Threading.Tasks.Task;
 
 namespace SQLExtended.ScriptCast;
@@ -42,7 +43,8 @@ internal sealed class ScriptCastCommand
             {
                 await _package.JoinableTaskFactory.SwitchToMainThreadAsync();
                 Diagnostics.SQLExtendedLog.Error("ScriptCast", "Opening ScriptCast failed", ex);
-                System.Windows.MessageBox.Show("SQLExtended could not open ScriptCast.\n\n" + ex.Message, "SQLExtended for SSMS", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                System.Windows.MessageBox.Show(Loc.Instance.Format("Msg_ScriptCast_CouldNotOpen", ex.Message), Loc.Instance["MsgTitle_Common_SQLExtendedForSsms"],
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
         });
     }

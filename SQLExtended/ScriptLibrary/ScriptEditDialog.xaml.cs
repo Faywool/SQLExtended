@@ -1,4 +1,5 @@
 using SQLExtended.ScriptLibrary.Models;
+using SQLExtended.Localization;
 using System.Windows;
 using System.Windows.Input;
 
@@ -39,7 +40,8 @@ public partial class ScriptEditDialog : Window
         var name = NameBox.Text?.Trim();
         if (string.IsNullOrEmpty(name))
         {
-            MessageBox.Show("Please enter a name.", "SQLExtended Script Library", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.Instance["Msg_ScriptLibrary_NameRequired"], Loc.Instance["MsgTitle_ScriptLibrary"],
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             NameBox.Focus();
             return;
         }

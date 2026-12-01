@@ -4,6 +4,7 @@ using SQLExtended.Theme;
 using SQLExtended.Cache.Models;
 using SQLExtended.Decryption;
 using SQLExtended.Export;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.Collections.Generic;
@@ -637,11 +638,8 @@ public partial class SchemaCacheControl : UserControl
             // Re-exporting over the top would leave the scripts of dropped objects in place, and the next
             // folder compare would report them as present on both servers.
             var answer = MessageBox.Show(
-                $"{folder}\n\nalready holds {existing:N0} exported .sql file{(existing == 1 ? "" : "s")}.\n\n" +
-                "Delete them first so the export reflects the server exactly? Only .sql files inside SQLExtended's own " +
-                "type folders are removed — anything else in the folder is left alone.\n\n" +
-                "Choosing No cancels the export.",
-                "Export schema to folder", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                Loc.Instance.Format("Msg_SchemaCache_OverwriteConfirm", folder, existing, existing == 1 ? "" : "s"),
+                Loc.Instance["MsgTitle_SchemaCache_ExportToFolder"], MessageBoxButton.YesNo, MessageBoxImage.Warning);
 
             if (answer != MessageBoxResult.Yes) return;
             clean = true;
@@ -694,7 +692,7 @@ public partial class SchemaCacheControl : UserControl
         if (failure != null)
         {
             SetStatus($"Export failed: {failure.Message}", sticky: true);
-            MessageBox.Show($"The export failed:\n\n{failure.Message}", "Export schema to folder",
+            MessageBox.Show(Loc.Instance.Format("Msg_SchemaCache_ExportFailed", failure.Message), Loc.Instance["MsgTitle_SchemaCache_ExportToFolder"],
                 MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
@@ -710,26 +708,26 @@ public partial class SchemaCacheControl : UserControl
         SetStatus(result.Cancelled ? "Export cancelled — " + summary : summary, sticky: true);
 
         var message = new StringBuilder();
-        message.AppendLine(result.Cancelled ? "Export cancelled part-way through." : "Export complete.");
+        message.AppendLine(result.Cancelled ? Loc.Instance["Msg_SchemaCache_ExportCancelledPartWay"] : Loc.Instance["Msg_SchemaCache_ExportComplete"]);
         message.AppendLine();
-        message.AppendLine($"{result.FilesWritten:N0} file{(result.FilesWritten == 1 ? "" : "s")} written to:");
+        message.AppendLine(Loc.Instance.Format("Msg_SchemaCache_ExportFilesWritten", result.FilesWritten, result.FilesWritten == 1 ? "" : "s"));
         message.AppendLine(folder);
 
         if (result.Warnings.Count > 0)
         {
             message.AppendLine();
-            message.AppendLine($"{result.Warnings.Count:N0} item{(result.Warnings.Count == 1 ? "" : "s")} could not be scripted:");
+            message.AppendLine(Loc.Instance.Format("Msg_SchemaCache_ExportWarnings", result.Warnings.Count, result.Warnings.Count == 1 ? "" : "s"));
             foreach (string warning in result.Warnings.Take(12))
                 message.AppendLine("  • " + warning);
             if (result.Warnings.Count > 12)
-                message.AppendLine($"  … and {result.Warnings.Count - 12:N0} more.");
+                message.AppendLine(Loc.Instance.Format("Msg_SchemaCache_ExportMoreWarnings", result.Warnings.Count - 12));
         }
 
         message.AppendLine();
-        message.Append("Open the folder now?");
+        message.Append(Loc.Instance["Msg_SchemaCache_ExportOpenFolder"]);
 
         var icon = result.Warnings.Count > 0 || result.Failed > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information;
-        if (MessageBox.Show(message.ToString(), "Export schema to folder", MessageBoxButton.YesNo, icon) == MessageBoxResult.Yes)
+        if (MessageBox.Show(message.ToString(), Loc.Instance["MsgTitle_SchemaCache_ExportToFolder"], MessageBoxButton.YesNo, icon) == MessageBoxResult.Yes)
         {
             try { Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true }); }
             catch (Exception ex) { SetStatus($"Could not open the folder: {ex.Message}", sticky: true); }

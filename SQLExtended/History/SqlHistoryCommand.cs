@@ -2,6 +2,7 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using System;
 using System.ComponentModel.Design;
+using SQLExtended.Localization;
 using Task = System.Threading.Tasks.Task;
 
 namespace SQLExtended.History;
@@ -55,12 +56,8 @@ internal sealed class SqlHistoryCommand
                 await _package.JoinableTaskFactory.SwitchToMainThreadAsync();
                 ActivityLogHelper.LogError(_package, "SQLExtended SQL History", $"Failed to open SQL History window: {ex}");
                 System.Windows.MessageBox.Show(
-                    "SQLExtended for SSMS could not open the SQL History window.\n\n" +
-                    $"{ex.Message}\n\n" +
-                    "This usually means a required file (ICSharpCode.AvalonEdit.dll or System.Data.SQLite.dll) is missing, blocked, " +
-                    "or conflicts with another installed SSMS extension. Reinstalling SQLExtended for SSMS normally fixes it. " +
-                    "Full details are in the SSMS ActivityLog.",
-                    "SQLExtended for SSMS",
+                    Loc.Instance.Format("Msg_SqlHistory_CouldNotOpen", ex.Message),
+                    Loc.Instance["MsgTitle_Common_SQLExtendedForSsms"],
                     System.Windows.MessageBoxButton.OK,
                     System.Windows.MessageBoxImage.Error);
             }

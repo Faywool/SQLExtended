@@ -209,6 +209,9 @@
     <VSCTCompile Include="SsmsSchemaViewerPackage.vsct">
       <ResourceName>Menus.ctmenu</ResourceName>
     </VSCTCompile>
+    <VSCTCompile Include="SsmsSchemaViewerPackage.zh-CN.vsct">
+      <ResourceName>Menus.ctmenu</ResourceName>
+    </VSCTCompile>
   </ItemGroup>
 
   <!-- Microsoft.Data.SqlClient's entire net48 runtime closure, shipped in the container.
@@ -362,6 +365,10 @@
     <!-- Language catalogues. LogicalName is explicit so Loc can address them without depending on RootNamespace. -->
     <EmbeddedResource Include="Localization\en.json" LogicalName="SQLExtended.Localization.en.json" />
     <EmbeddedResource Include="Localization\zh-CN.json" LogicalName="SQLExtended.Localization.zh-CN.json" />
+    <EmbeddedResource Update="Localization\VSPackage.zh-CN.resx">
+      <MergeWithCTO>true</MergeWithCTO>
+      <LogicalName>VSPackage.zh-CN.Resources</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
   <!-- SchemaDialog.xaml is auto-discovered by UseWPF=true -->

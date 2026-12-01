@@ -2,6 +2,7 @@ using EnvDTE;
 using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
 using SQLExtended.ScriptLibrary.Models;
+using SQLExtended.Localization;
 using System;
 using System.Linq;
 using System.Windows;
@@ -199,8 +200,8 @@ public partial class ScriptLibraryControl : UserControl
         var script = SelectedScript;
         if (script == null || script.IsBuiltIn) return;
 
-        var result = MessageBox.Show($"Delete user script '{script.Name}'?", "SQLExtended Script Library",
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var result = MessageBox.Show(Loc.Instance.Format("Msg_ScriptLibrary_DeleteConfirm", script.Name),
+            Loc.Instance["MsgTitle_ScriptLibrary"], MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (result != MessageBoxResult.Yes) return;
 
         ScriptLibraryService.Instance.DeleteUser(script.Id);

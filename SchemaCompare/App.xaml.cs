@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using SQLExtended.SchemaCompare.UI;
+using SQLExtended.Localization;
 
 namespace SQLExtended.SchemaCompare.Shell;
 
@@ -39,7 +40,8 @@ public partial class App : Application
             // Nowhere to write it; the message box still says what happened.
         }
 
-        MessageBox.Show(MainWindow, e.Exception.Message + Environment.NewLine + Environment.NewLine + "Details: " + ErrorLog, "Schema Compare", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageBox.Show(MainWindow, Loc.Instance.Format("Msg_SchemaCompare_UnhandledError", e.Exception.Message, ErrorLog),
+            Loc.Instance["MsgTitle_SchemaCompare_UnhandledError"], MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }
 }
