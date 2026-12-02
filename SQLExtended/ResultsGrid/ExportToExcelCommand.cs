@@ -3,6 +3,7 @@ using Microsoft.SqlServer.Management.UI.Grid;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using Microsoft.VisualStudio.Threading;
+using SQLExtended.Localization;
 using SQLExtended.ResultsGrid.Aggregates;
 using System;
 using System.Collections.Generic;
@@ -82,13 +83,13 @@ internal sealed class ExportToExcelCommand
             }
             if (grid == null)
             {
-                SetStatusBar("Export to Excel: click into the results grid and select the cells to export first.");
+            SetStatusBar(Loc.Instance["L_Export_to_Excel_click_into_the_results_gri_57f353da"]);
                 return;
             }
 
             if (!TryReadSelection(grid, out ResultGridData data, out string refusal))
             {
-                SetStatusBar("Export to Excel: " + refusal);
+            SetStatusBar(Loc.Instance.Format("L_Export_to_Excel_0_96b683e2", refusal));
                 return;
             }
 
@@ -100,14 +101,14 @@ internal sealed class ExportToExcelCommand
         catch (Exception ex)
         {
             Diagnostics.SQLExtendedLog.Warning("ExportToExcel", "Export to Excel failed", ex);
-            SetStatusBar($"Export to Excel failed: {ex.Message}");
+            SetStatusBar(Loc.Instance.Format("L_Export_to_Excel_failed_0_5cc1bc14", ex.Message));
         }
     }
 
     private async Task WriteAsync(string path, ResultGridData data)
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-        SetStatusBar($"Exporting {data.Rows.Count:N0} row(s) to {Path.GetFileName(path)}...");
+            SetStatusBar(Loc.Instance.Format("L_Exporting_0_N0_row_s_to_1_0962fe38", data.Rows.Count, Path.GetFileName(path)));
 
         XlsxWriteResult result;
         // Written to a temp file first, so a failure part way never leaves a corrupt workbook at the chosen path.
@@ -128,27 +129,27 @@ internal sealed class ExportToExcelCommand
 
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             Diagnostics.SQLExtendedLog.Warning("ExportToExcel", "Writing the workbook failed", ex);
-            string hint = ex is IOException ? " If the file is open in Excel, close it and try again." : "";
-            SetStatusBar("Export to Excel failed.");
-            ShowMessage($"Could not write {path}:\n\n{ex.Message}{hint}", OLEMSGICON.OLEMSGICON_WARNING, OLEMSGBUTTON.OLEMSGBUTTON_OK);
+            string hint = ex is IOException ? Loc.Instance["L_If_the_file_is_open_in_Excel_close_it_and_81dd517c"] : "";
+            SetStatusBar(Loc.Instance["L_Export_to_Excel_failed_aa66d0f5"]);
+            ShowMessage(Loc.Instance.Format("L_Could_not_write_0_1_2_13f2f72b", path, ex.Message, hint), OLEMSGICON.OLEMSGICON_WARNING, OLEMSGBUTTON.OLEMSGBUTTON_OK);
             return;
         }
 
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-        string summary = $"Exported {result.Rows:N0} row{(result.Rows == 1 ? "" : "s")} and {result.Columns:N0} column{(result.Columns == 1 ? "" : "s")} to {Path.GetFileName(path)}.";
+        string summary = Loc.Instance.Format("L_Exported_0_N0_row_s_and_1_N0_column_s_to_2_f43c6121", result.Rows, result.Columns, Path.GetFileName(path));
         SetStatusBar(summary);
 
         string truncated = result.TruncatedCells > 0
-            ? $"\n\n{result.TruncatedCells:N0} cell(s) were longer than Excel's {XlsxWriter.MaxCellText:N0}-character limit and were cut to it."
+            ? Loc.Instance.Format("L_0_N0_cell_s_were_longer_than_Excel_s_1_N0_340cbb25", result.TruncatedCells, XlsxWriter.MaxCellText)
             : "";
         string times = result.TruncatedTimes > 0
-            ? $"\n\n{result.TruncatedTimes:N0} date/time value(s) had digits below the millisecond, which Excel does not keep; they were cut to the millisecond."
+            ? Loc.Instance.Format("L_0_N0_date_time_value_s_had_digits_below_th_598bdee6", result.TruncatedTimes)
             : "";
-        int answer = ShowMessage($"{summary}{truncated}{times}\n\nOpen it now?", truncated.Length > 0 ? OLEMSGICON.OLEMSGICON_WARNING : OLEMSGICON.OLEMSGICON_QUERY, OLEMSGBUTTON.OLEMSGBUTTON_YESNO);
+        int answer = ShowMessage($"{summary}{truncated}{times}\n\n{Loc.Instance["L_Open_it_now_f3e23e68"]}", truncated.Length > 0 ? OLEMSGICON.OLEMSGICON_WARNING : OLEMSGICON.OLEMSGICON_QUERY, OLEMSGBUTTON.OLEMSGBUTTON_YESNO);
         if (answer == 6 /* IDYES */)
         {
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }); }
-            catch (Exception ex) { SetStatusBar($"Could not open {Path.GetFileName(path)}: {ex.Message}"); }
+        catch (Exception ex) { SetStatusBar(Loc.Instance.Format("L_Could_not_open_0_1_1510d307", Path.GetFileName(path), ex.Message)); }
         }
     }
 
@@ -280,8 +281,8 @@ internal sealed class ExportToExcelCommand
         ThreadHelper.ThrowIfNotOnUIThread();
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Export to Excel",
-            Filter = "Excel Workbook (*.xlsx)|*.xlsx",
+            Title = Loc.Instance["L_Export_to_Excel_d348521d"],
+            Filter = Loc.Instance["L_Excel_Workbook_xlsx_xlsx_f1737109"],
             DefaultExt = ".xlsx",
             AddExtension = true,
             OverwritePrompt = true,

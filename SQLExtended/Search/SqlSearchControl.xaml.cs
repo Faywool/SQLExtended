@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -8,8 +9,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using SQLExtended.Cache;
 using SQLExtended.Cache.Models;
+using SQLExtended.Localization;
 using SQLExtended.Monitoring.Jobs;
 using SQLExtended.Settings;
+using Microsoft.Data.SqlClient;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 
@@ -41,6 +44,19 @@ public partial class SqlSearchControl : UserControl
     /// CNAME is not the connection string's Data Source.
     /// </summary>
     private string _jobServerName;
+
+    /// <summary>
+    /// Database loads already in flight, keyed "connection|database". A search waits for the databases it is
+    /// about to query, and two searches in a row (a debounce tick, then Enter) must join the same load rather
+    /// than queue a second one behind it.
+    /// </summary>
+    private readonly ConcurrentDictionary<string, Task> _pendingLoads = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// How long a search waits for an uncached database before running against what it has. Long enough for a
+    /// big schema over a slow link, short enough that a dead server does not leave the window spinning.
+    /// </summary>
+    private static readonly TimeSpan IndexWaitTimeout = TimeSpan.FromSeconds(90);
 
     public SqlSearchControl()
     {
@@ -234,7 +250,7 @@ public partial class SqlSearchControl : UserControl
         var serverInfo = GetSelectedServer();
         if (serverInfo == null) return;
 
-        StatusText.Text = "Loading databases...";
+        StatusText.Text = Loc.Instance["Search_LoadingDatabases"];
 
         string connStr = serverInfo.ConnectionString;
         if (string.IsNullOrEmpty(connStr))
@@ -255,7 +271,7 @@ public partial class SqlSearchControl : UserControl
 
         if (string.IsNullOrEmpty(connStr))
         {
-            StatusText.Text = "No connection available for this server";
+            StatusText.Text = Loc.Instance["Search_NoConnectionForServer"];
             return;
         }
 
@@ -282,7 +298,7 @@ public partial class SqlSearchControl : UserControl
                 else
                     ApplyDefaultScope(databases);
 
-                StatusText.Text = $"{databases.Count} database(s) found";
+                StatusText.Text = Loc.Instance.Format("Search_DatabasesFound", databases.Count);
             }));
         });
     }
@@ -349,7 +365,7 @@ public partial class SqlSearchControl : UserControl
             SearchTextBox.Clear();
             ResultsList.ItemsSource = null;
             ClearPreview();
-            StatusText.Text = "Ready \u2014 type to search";
+            StatusText.Text = Loc.Instance["Search_Ready"];
             e.Handled = true;
         }
     }
@@ -365,7 +381,7 @@ public partial class SqlSearchControl : UserControl
         {
             ResultsList.ItemsSource = null;
             ClearPreview();
-            StatusText.Text = "Ready \u2014 type to search";
+            StatusText.Text = Loc.Instance["Search_Ready"];
         }
     }
 
@@ -376,85 +392,102 @@ public partial class SqlSearchControl : UserControl
         SearchTextBox.Clear();
         ResultsList.ItemsSource = null;
         ClearPreview();
-        StatusText.Text = "Ready \u2014 type to search";
+        StatusText.Text = Loc.Instance["Search_Ready"];
         SearchTextBox.Focus();
     }
 
     private void ExecuteSearch()
-    {
-        string searchTerm = SearchTextBox.Text?.Trim();
-        if (string.IsNullOrWhiteSpace(searchTerm))
-            return;
-
-        var serverInfo = GetSelectedServer();
-        if (serverInfo == null)
         {
-            StatusText.Text = "Select a server first";
-            return;
+            string searchTerm = SearchTextBox.Text?.Trim();
+            if (string.IsNullOrWhiteSpace(searchTerm))
+                return;
+
+            var serverInfo = GetSelectedServer();
+            if (serverInfo == null)
+            {
+                StatusText.Text = Loc.Instance["Search_SelectServerFirst"];
+                return;
+            }
+
+            var selectedDatabases = GetSelectedDatabases();
+            if (selectedDatabases.Count == 0)
+            {
+                StatusText.Text = Loc.Instance["Search_SelectAtLeastOneDatabase"];
+                return;
+            }
+
+            _searchCts?.Cancel();
+            _searchCts = new CancellationTokenSource();
+            var token = _searchCts.Token;
+
+            var options = BuildSearchOptions();
+
+            // Agent job steps are not part of SearchOptions: they live in msdb, belong to the server rather than to
+            // any of the selected databases, and none of the cache plumbing SearchOptions drives knows about them.
+            bool searchJobSteps = SearchJobStepsCheck.IsChecked == true;
+
+            string connStr = serverInfo.ConnectionString;
+            string connectionKey = SchemaCache.Instance.GetConnectionKey(connStr);
+
+            var databaseOrder = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < selectedDatabases.Count; i++)
+                databaseOrder[selectedDatabases[i]] = i;
+
+            // Say what it is waiting for. A first search on a server whose databases are not cached spends its time
+            // indexing, and a bare "Searching" over a minute of that reads as a hang.
+            int uncached = selectedDatabases.Count(db => SchemaCache.Instance.GetState(connectionKey, db) != CacheState.Ready);
+            StatusText.Text = uncached == 0
+                ? Loc.Instance["Search_Searching"]
+                : Loc.Instance.Format("Search_IndexingFirst", uncached);
+
+            _ = Task.Run(() => RunSearchAsync(searchTerm, options, searchJobSteps, connStr, connectionKey, selectedDatabases, databaseOrder, token));
         }
 
-        var selectedDatabases = GetSelectedDatabases();
-        if (selectedDatabases.Count == 0)
-        {
-            StatusText.Text = "Select at least one database";
-            return;
-        }
-
-        _searchCts?.Cancel();
-        _searchCts = new CancellationTokenSource();
-        var token = _searchCts.Token;
-
-        string typeFilter = GetTypeFilter();
-        var options = new SearchOptions
-        {
-            TypeFilter = typeFilter,
-            SearchObjectNames = SearchObjectNamesCheck.IsChecked == true,
-            SearchColumnNames = SearchColumnNamesCheck.IsChecked == true,
-            SearchDefinitions = SearchDefinitionsCheck.IsChecked == true,
-            WholeWord = MatchWholeWordCheck.IsChecked == true,
-            MaxResults = MaxResultsSetting()
-        };
-
-        // Agent job steps are not part of SearchOptions: they live in msdb, belong to the server rather than to
-        // any of the selected databases, and none of the cache plumbing SearchOptions drives knows about them.
-        bool searchJobSteps = SearchJobStepsCheck.IsChecked == true;
-
-        StatusText.Text = "Searching...";
-
-        string connStr = serverInfo.ConnectionString;
-        string connectionKey = SchemaCache.Instance.GetConnectionKey(connStr);
-
-        // Ensure selected databases are cached
-        _ = Task.Run(() => EnsureDatabasesCached(connStr, connectionKey, selectedDatabases));
-
-        _ = Task.Run(async () =>
+        /// <summary>
+        /// The search itself, off the UI thread. The order matters: the databases are indexed first, because a
+        /// database that was still loading used to be searched while empty, and the status line then said "No
+        /// matches found" for a database nobody had looked at yet.
+        ///
+        /// <para>Agent job steps run alongside the indexing rather than after it: they come from msdb, which the
+        /// schema cache knows nothing about, so they are the one part of the answer that need not wait.</para>
+        /// </summary>
+        private async Task RunSearchAsync(string searchTerm, SearchOptions options, bool searchJobSteps, string connectionString,
+                                          string connectionKey, List<string> databases, Dictionary<string, int> databaseOrder, CancellationToken token)
         {
             try
             {
-                var results = new List<SearchResultViewModel>();
                 var cache = SchemaCache.Instance;
 
-                foreach (string db in selectedDatabases)
+                Task<JobStepSearchService.Result> jobTask = searchJobSteps
+                    ? JobStepSearchService.SearchAsync(connectionString, searchTerm, options.MaxResults, options.WholeWord, token)
+                    : null;
+
+                var unindexed = await EnsureDatabasesIndexedAsync(connectionString, connectionKey, databases, token).ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+
+                var hits = new List<(string Database, int DatabaseOrder, SearchResult Result)>();
+                foreach (string db in databases)
                 {
-                    if (token.IsCancellationRequested) return;
-                    var dbResults = cache.Search(connectionKey, db, searchTerm, options);
-                    results.AddRange(dbResults.Select(r => new SearchResultViewModel(r, db, connectionKey, connStr)));
+                    token.ThrowIfCancellationRequested();
+                    foreach (var result in cache.Search(connectionKey, db, searchTerm, options))
+                        hits.Add((db, databaseOrder[db], result));
                 }
 
-                if (token.IsCancellationRequested) return;
+                // One row per object, best match first: four matching columns on one table are one table.
+                var results = SearchResultRanking.Group(searchTerm, options.WholeWord, hits)
+                    .Select(group => new SearchResultViewModel(group, connectionKey, connectionString))
+                    .ToList();
+                int hitCount = results.Sum(r => r.HitCount);
 
-                // Job steps are read live from msdb, once for the server rather than per database. Appended
-                // after the object results so the cached (instant) half of the answer keeps its usual order.
                 JobStepSearchService.Result jobResult = null;
-                if (searchJobSteps)
+                if (jobTask != null)
                 {
-                    jobResult = await JobStepSearchService.SearchAsync(connStr, searchTerm, options.MaxResults, options.WholeWord, token).ConfigureAwait(false);
-                    if (token.IsCancellationRequested) return;
-                    results.AddRange(jobResult.Matches.Select(m => new SearchResultViewModel(m, connectionKey, connStr)));
+                    jobResult = await jobTask.ConfigureAwait(false);
+                    token.ThrowIfCancellationRequested();
+                    results.AddRange(jobResult.Matches.Select(m => new SearchResultViewModel(m, connectionKey, connectionString)));
                 }
 
                 int jobCount = jobResult?.Matches.Count ?? 0;
-                string jobWarning = jobResult?.Warning;
                 string jobServer = jobResult?.ServerName;
 
                 _ = Dispatcher.BeginInvoke(new Action(() =>
@@ -462,17 +495,7 @@ public partial class SqlSearchControl : UserControl
                     if (token.IsCancellationRequested) return;
                     _jobServerName = jobServer ?? _jobServerName;
                     ResultsList.ItemsSource = results;
-
-                    string message = results.Count == 0
-                        ? "No matches found"
-                        : $"{results.Count} match{(results.Count == 1 ? "" : "es")} found across {selectedDatabases.Count} database(s)";
-                    if (jobCount > 0)
-                        message += $", including {jobCount} Agent job step{(jobCount == 1 ? "" : "s")}";
-                    // Never silently: a restricted login sees only its own jobs, and a missing Agent returns
-                    // nothing at all — both are indistinguishable from "no job step matches" without this.
-                    if (!string.IsNullOrEmpty(jobWarning))
-                        message += " — " + jobWarning;
-                    StatusText.Text = message;
+                    StatusText.Text = BuildResultStatus(results.Count, hitCount, databases.Count, unindexed.Count, jobCount, jobResult);
                 }));
             }
             catch (OperationCanceledException) { }
@@ -480,25 +503,108 @@ public partial class SqlSearchControl : UserControl
             {
                 _ = Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    StatusText.Text = $"Search error: {ex.Message}";
+                    StatusText.Text = Loc.Instance.Format("Search_Error", ex.Message);
                 }));
             }
-        }, token);
-    }
-
-    private void EnsureDatabasesCached(string connectionString, string connectionKey, List<string> databases)
-    {
-        var cache = SchemaCache.Instance;
-        foreach (string db in databases)
-        {
-            var state = cache.GetState(connectionKey, db);
-            if (state == CacheState.NotLoaded || state == CacheState.Error)
-            {
-                string dbConnStr = ConnectionHelper.GetConnectionStringForDatabase(connectionString, db);
-                _ = cache.LoadDatabaseAsync(dbConnStr, db);
-            }
         }
-    }
+
+        /// <summary>
+        /// What the status line says once the list is filled. A search that could not index a database says so
+        /// instead of "no matches": the two look identical on screen and only one of them is an answer.
+        /// </summary>
+        private static string BuildResultStatus(int objects, int hits, int databases, int unindexed, int jobSteps, JobStepSearchService.Result jobResult)
+        {
+            string warning = JobStepWarningText(jobResult);
+
+            if (objects == 0 && jobSteps == 0)
+                return unindexed == 0
+                    ? Loc.Instance["Search_NoMatches"]
+                    : Loc.Instance.Format("Search_NoMatchesUnindexed", unindexed);
+
+            string message = jobSteps == 0
+                ? Loc.Instance.Format("Search_Matches", objects, databases, hits)
+                : Loc.Instance.Format("Search_MatchesWithJobs", objects, databases, hits, jobSteps);
+            if (unindexed > 0)
+                message += " " + Loc.Instance.Format("Search_Incomplete", unindexed);
+            if (!string.IsNullOrEmpty(warning))
+                message += " " + warning;
+            return message;
+        }
+
+        /// <summary>
+        /// The job step search's own warning, in the interface language. It is never dropped: a restricted login
+        /// sees only its own jobs and a missing Agent returns nothing at all, and both are indistinguishable from
+        /// "no job step matches" without it.
+        /// </summary>
+        private static string JobStepWarningText(JobStepSearchService.Result jobResult)
+        {
+            return jobResult?.WarningKind switch
+            {
+                JobStepWarning.ReadFailed => Loc.Instance.Format("Search_JobWarningReadFailed", jobResult.WarningDetail),
+                JobStepWarning.NoResponse => Loc.Instance["Search_JobWarningNoResponse"],
+                JobStepWarning.AgentNotInstalled => Loc.Instance["Search_JobWarningNoAgent"],
+                JobStepWarning.RestrictedLogin => Loc.Instance["Search_JobWarningRestricted"],
+                _ => null
+            };
+        }
+
+        /// <summary>
+        /// Waits for the databases about to be searched to be in the cache, and reports the ones that are not.
+        ///
+        /// <para>Returns the databases still unindexed: a load that failed, or one that outlasted
+        /// <see cref="IndexWaitTimeout"/>. They are still searched — whatever is in the cache answers something,
+        /// and the status line says the answer is incomplete.</para>
+        /// </summary>
+        private async Task<List<string>> EnsureDatabasesIndexedAsync(string connectionString, string connectionKey, List<string> databases, CancellationToken token)
+        {
+            var cache = SchemaCache.Instance;
+            var pending = new List<Task>();
+
+            foreach (string db in databases)
+            {
+                token.ThrowIfCancellationRequested();
+                if (cache.GetState(connectionKey, db) == CacheState.Ready) continue;
+                pending.Add(LoadOrJoinAsync(connectionString, connectionKey, db));
+            }
+
+            if (pending.Count > 0)
+            {
+                var all = Task.WhenAll(pending);
+                var finished = await Task.WhenAny(all, Task.Delay(IndexWaitTimeout, token)).ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+
+                if (finished == all)
+                {
+                    try { await all.ConfigureAwait(false); }
+                    catch (OperationCanceledException) { throw; }
+                    catch (Exception ex)
+                    {
+                        // LoadDatabaseAsync records its own failures as CacheState.Error; this is the unexpected kind.
+                        Diagnostics.SQLExtendedLog.Error("Search", "Waiting for the schema cache before a search failed", ex);
+                    }
+                }
+                else
+                {
+                    // Still indexing. The exception is observed here so it cannot surface as an unobserved task.
+                    _ = all.ContinueWith(t => { _ = t.Exception; }, TaskScheduler.Default);
+                }
+            }
+
+            return databases.Where(db => cache.GetState(connectionKey, db) != CacheState.Ready).ToList();
+        }
+
+        /// <summary>Joins a load already in flight for this database rather than queueing a second one behind it.</summary>
+        private Task LoadOrJoinAsync(string connectionString, string connectionKey, string database)
+        {
+            string key = connectionKey + "|" + database;
+            if (_pendingLoads.TryGetValue(key, out var running) && !running.IsCompleted)
+                return running;
+
+            string databaseConnectionString = ConnectionHelper.GetConnectionStringForDatabase(connectionString, database);
+            var load = SchemaCache.Instance.LoadDatabaseAsync(databaseConnectionString, database);
+            _pendingLoads[key] = load;
+            return load;
+        }
 
     private SearchOptions BuildSearchOptions()
     {
@@ -570,7 +676,7 @@ public partial class SqlSearchControl : UserControl
             : $"{dbPrefix}{vm.SchemaName}.{vm.DisplayName}";
 
         // The object being loaded - on a column match that is the table, not the column (DisplayName).
-        PreviewHeader.Text = $"{objectName} \u2014 loading...";
+        PreviewHeader.Text = Loc.Instance.Format("Search_PreviewLoading", objectName);
         PreviewHeader.SetResourceReference(ForegroundProperty, "SqlxHeading");
         PreviewEditor.Text = "";
         TempTableEditor.Text = "";
@@ -595,7 +701,7 @@ public partial class SqlSearchControl : UserControl
 
             if (error != null)
             {
-                SetPreviewText(vm, $"-- Error: {error.Message}", isError: true);
+                SetPreviewText(vm, Loc.Instance.Format("Search_PreviewError", error.Message), isError: true);
             }
             else if (!string.IsNullOrEmpty(schemaScript))
             {
@@ -609,7 +715,7 @@ public partial class SqlSearchControl : UserControl
             }
             else
             {
-                SetPreviewText(vm, $"-- No schema found for '{objectName}'", isError: true);
+                SetPreviewText(vm, Loc.Instance.Format("Search_NoSchema", objectName), isError: true);
             }
         });
     }
@@ -633,22 +739,24 @@ public partial class SqlSearchControl : UserControl
             PreviewTabs.SelectedItem = SchemaTab;
 
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine($"-- Job:       {step.JobName}{(step.JobEnabled ? "" : "   (disabled)")}");
-        sb.AppendLine($"-- Step {step.StepId}:    {step.StepName}");
+        string disabled = step.JobEnabled ? "" : Loc.Instance["Search_PreviewJobDisabled"];
+        sb.AppendLine(Loc.Instance.Format("Search_PreviewJob", step.JobName, disabled));
+        sb.AppendLine(Loc.Instance.Format("Search_PreviewStep", step.StepId, step.StepName));
         if (!string.IsNullOrEmpty(step.Subsystem))
-            sb.AppendLine($"-- Subsystem: {step.Subsystem}");
+            sb.AppendLine(Loc.Instance.Format("Search_PreviewSubsystem", step.Subsystem));
         if (!string.IsNullOrEmpty(step.StepDatabase))
-            sb.AppendLine($"-- Database:  {step.StepDatabase}");
+            sb.AppendLine(Loc.Instance.Format("Search_PreviewDatabase", step.StepDatabase));
         sb.AppendLine("-- " + new string('-', 70));
         sb.AppendLine();
-        sb.Append(step.Command ?? "-- (this step has no command text)");
+        sb.Append(step.Command ?? Loc.Instance["Search_PreviewEmptyCommand"]);
 
-        PreviewHeader.Text = $"{step.JobName} — {vm.StepDisplay}";
+        PreviewHeader.Text = Loc.Instance.Format("Search_PreviewJobHeader", step.JobName, vm.StepDisplay);
         PreviewHeader.SetResourceReference(ForegroundProperty, "SqlxHeading");
 
         _searchHighlighter.SearchTerm = SearchTextBox.Text?.Trim();
         _searchHighlighter.WholeWord = MatchWholeWordCheck.IsChecked == true;
         PreviewEditor.Text = sb.ToString();
+        RevealFirstMatchInPreview(sb.ToString());
         TempTableEditor.Text = "";
     }
 
@@ -667,12 +775,48 @@ public partial class SqlSearchControl : UserControl
             _searchHighlighter.SearchTerm = isError ? null : SearchTextBox.Text?.Trim();
             _searchHighlighter.WholeWord = MatchWholeWordCheck.IsChecked == true;
             PreviewEditor.Text = text;
+            RevealFirstMatchInPreview(text);
         }));
+    }
+
+    /// <summary>
+    /// Puts the first match in the preview in view, and selects it.
+    ///
+    /// <para>A definition match on line 400 of a procedure used to open the pane at line 1, with the hit
+    /// somewhere below the fold — which on screen is indistinguishable from "this object does not contain what
+    /// you searched for". The term is the one the highlighter is already painting with, so the scroll cannot
+    /// land on a different occurrence than the highlighted one.</para>
+    /// </summary>
+    private void RevealFirstMatchInPreview(string text)
+    {
+        string term = _searchHighlighter.SearchTerm;
+        if (string.IsNullOrEmpty(term) || string.IsNullOrEmpty(text))
+            return;
+
+        int index = SearchTextMatcher.IndexOf(text, term, 0, _searchHighlighter.WholeWord);
+        if (index < 0)
+            return;
+
+        try
+        {
+            var document = PreviewEditor.Document;
+            if (document == null)
+                return;
+
+            int offset = Math.Min(index, document.TextLength);
+            PreviewEditor.ScrollToLine(document.GetLineByOffset(offset).LineNumber);
+            PreviewEditor.Select(offset, Math.Min(term.Length, document.TextLength - offset));
+        }
+        catch (Exception ex)
+        {
+            // The text is already in the pane; a failed scroll costs the highlight, not the preview.
+            Diagnostics.SQLExtendedLog.Warning("Search", "Could not bring the match into view in the preview", ex);
+        }
     }
 
     private void ClearPreview()
     {
-        PreviewHeader.Text = "Select a result to view schema";
+        PreviewHeader.Text = Loc.Instance["Search_SelectResult"];
         PreviewHeader.SetResourceReference(ForegroundProperty, "SqlxTextMuted");
         _searchHighlighter.SearchTerm = null;
         _tempTableHighlighter.SearchTerm = null;
@@ -733,6 +877,78 @@ public partial class SqlSearchControl : UserControl
         }
     }
 
+    /// <summary>
+    /// Selects the selected row's object in Object Explorer — the search window's counterpart of the editor's
+    /// Locate command, and half of why a result is worth having: before this a row could be copied, scripted or
+    /// opened in the schema dialog, but the object it names could not be reached in the tree.
+    ///
+    /// <para>The target is resolved on the server rather than taken from the row: the row carries a name and a
+    /// type, not the identity (schema, parent, trigger's table) <see cref="ObjectExplorerHelper.RevealAsync"/>
+    /// walks to. A job step has no object at all, so it is reported rather than guessed at.</para>
+    /// </summary>
+    private void LocateSelectedResultInObjectExplorer()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        if (ResultsList.SelectedItem is not SearchResultViewModel vm)
+            return;
+
+        if (vm.IsJobStep)
+        {
+            StatusText.Text = Loc.Instance["Search_LocateJobStep"];
+            return;
+        }
+
+        string objectName = string.IsNullOrEmpty(vm.SchemaName) ? vm.ObjectName : $"{vm.SchemaName}.{vm.ObjectName}";
+        string displayName = vm.QualifiedName;
+        string connectionString = vm.ConnectionString;
+        string databaseName = vm.DatabaseName;
+
+        StatusText.Text = Loc.Instance.Format("Search_Locating", displayName);
+
+        _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
+        {
+            try
+            {
+                SchemaQueryService.ResolvedObject target = null;
+                if (!string.IsNullOrEmpty(databaseName))
+                {
+                    string targetConnectionString = ConnectionHelper.GetConnectionStringForDatabase(connectionString, databaseName);
+                    await Task.Run(() => target = SchemaQueryService.ResolveObject(targetConnectionString, objectName)).ConfigureAwait(false);
+                }
+
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+
+                if (target == null)
+                {
+                    StatusText.Text = Loc.Instance.Format("Search_LocateNotFound", displayName);
+                    return;
+                }
+
+                string server = ConnectionHelper.NormalizeHarvestedDataSource(new SqlConnectionStringBuilder(connectionString).DataSource);
+                var outcome = await ObjectExplorerHelper.RevealAsync(server, target, connectWith: null, strictServer: true, activate: true);
+
+                StatusText.Text = outcome switch
+                {
+                    ObjectExplorerHelper.RevealOutcome.Found => Loc.Instance.Format("Search_Located", target.QualifiedName),
+                    ObjectExplorerHelper.RevealOutcome.Partial => Loc.Instance.Format("Search_LocatedPartial", target.QualifiedName),
+                    ObjectExplorerHelper.RevealOutcome.DatabaseNotFound => Loc.Instance.Format("Search_LocateDatabaseNotFound", target.Database),
+                    ObjectExplorerHelper.RevealOutcome.ServerNotConnected => Loc.Instance["Search_LocateServerNotConnected"],
+                    _ => Loc.Instance["Search_LocateNoObjectExplorer"]
+                };
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = Loc.Instance.Format("Search_LocateFailed", ex.Message);
+            }
+        });
+    }
+
+    private void LocateInObjectExplorer_Click(object sender, RoutedEventArgs e)
+    {
+        LocateSelectedResultInObjectExplorer();
+    }
+
     private void OpenJobProperties_Click(object sender, RoutedEventArgs e)
     {
         OpenJobPropertiesForSelectedResult();
@@ -752,13 +968,13 @@ public partial class SqlSearchControl : UserControl
 
         if (ResultsList.SelectedItem is not SearchResultViewModel vm || !vm.IsJobStep)
         {
-            StatusText.Text = "Select an Agent job step result first";
+            StatusText.Text = Loc.Instance["Search_SelectJobStepFirst"];
             return;
         }
 
         if (string.IsNullOrEmpty(_jobServerName))
         {
-            StatusText.Text = "The server name is not known yet — run the search again.";
+            StatusText.Text = Loc.Instance["Search_ServerNameUnknown"];
             return;
         }
 
@@ -769,16 +985,16 @@ public partial class SqlSearchControl : UserControl
         try
         {
             uiShell?.EnableModeless(0);
-            StatusText.Text = $"Opening Job Properties for {vm.JobStep.JobName}…";
+            StatusText.Text = Loc.Instance.Format("Search_OpeningJobProperties", vm.JobStep.JobName);
             JobDialogLauncher.ShowJobProperties(ServiceProvider.GlobalProvider, _jobServerName, vm.JobStep.JobId, vm.JobStep.JobName,
                                                 JobStepSearchService.BuildConnectionString(vm.ConnectionString), owner);
-            StatusText.Text = $"Closed Job Properties for {vm.JobStep.JobName}.";
+            StatusText.Text = Loc.Instance.Format("Search_ClosedJobProperties", vm.JobStep.JobName);
         }
         catch (Exception ex)
         {
             // Undocumented SSMS internals: a servicing update that moves one of the types costs this one
             // action. Object Explorer and the Agent jobs dashboard are both still there as the way in.
-            StatusText.Text = "Could not open the Job Properties dialog: " + JobDialogLauncher.Innermost(ex).Message;
+            StatusText.Text = Loc.Instance.Format("Search_JobPropertiesFailed", JobDialogLauncher.Innermost(ex).Message);
         }
         finally
         {
@@ -827,7 +1043,7 @@ public partial class SqlSearchControl : UserControl
 
                 if (error != null)
                 {
-                    StatusText.Text = $"Error: {error.Message}";
+                    StatusText.Text = Loc.Instance.Format("Search_Error", error.Message);
                 }
                 else if (!string.IsNullOrEmpty(schemaScript))
                 {
@@ -836,13 +1052,13 @@ public partial class SqlSearchControl : UserControl
                 else
                 {
                     string dbInfo = !string.IsNullOrEmpty(databaseName) ? $" in [{databaseName}]" : "";
-                    StatusText.Text = $"Object '{objectName}' not found{dbInfo}";
+                    StatusText.Text = Loc.Instance.Format("Search_ObjectNotFound", objectName, dbInfo);
                 }
             });
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Error: {ex.Message}";
+            StatusText.Text = Loc.Instance.Format("Search_Error", ex.Message);
         }
     }
 }

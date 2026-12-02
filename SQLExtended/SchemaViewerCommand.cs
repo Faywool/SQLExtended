@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 using System;
 using System.ComponentModel.Design;
 using Task = System.Threading.Tasks.Task;
@@ -51,7 +52,7 @@ internal sealed class SchemaViewerCommand
             string objectName = EditorHelper.GetObjectNameAtCursor(_package);
             if (string.IsNullOrWhiteSpace(objectName))
             {
-                ShowMessage("Schema Viewer", "Place your cursor on a table or view name, or select the name.");
+                ShowMessage(Loc.Instance["MsgTitle_SchemaViewer"], Loc.Instance["L_Place_your_cursor_on_a_table_or_view_name_e1d2e805"]);
                 return;
             }
 
@@ -59,7 +60,7 @@ internal sealed class SchemaViewerCommand
             string connectionString = ConnectionHelper.GetActiveConnectionString();
             if (string.IsNullOrWhiteSpace(connectionString))
             {
-                ShowMessage("Schema Viewer", "No active database connection found. Open a connected query window first.");
+                ShowMessage(Loc.Instance["MsgTitle_SchemaViewer"], Loc.Instance["L_No_active_database_connection_found_Open_a_44085bea"]);
                 return;
             }
 
@@ -87,16 +88,16 @@ internal sealed class SchemaViewerCommand
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
 
                 if (failure != null)
-                    ShowMessage("Schema Viewer - Error", failure.Message);
+                    ShowMessage(Loc.Instance["L_Schema_Viewer_Error_27f728b5"], failure.Message);
                 else if (string.IsNullOrWhiteSpace(schemaScript))
-                    ShowMessage("Schema Viewer", $"Object '{objectName}' not found in the current database.");
+                    ShowMessage(Loc.Instance["MsgTitle_SchemaViewer"], Loc.Instance.Format("L_Object_0_not_found_in_the_current_database_0e026d69", objectName));
                 else
                     new SchemaDialog(objectName, schemaScript, connectionString).ShowDialog();
             });
         }
         catch (Exception ex)
         {
-            ShowMessage("Schema Viewer - Error", ex.Message);
+            ShowMessage(Loc.Instance["L_Schema_Viewer_Error_27f728b5"], ex.Message);
         }
     }
 

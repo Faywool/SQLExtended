@@ -94,6 +94,54 @@ public sealed class LocalizationTests
         }
     }
 
+    /// <summary>
+    /// The status line, the notice bar and the message boxes take a string, so an English sentence handed
+    /// straight to one of them compiles, runs, and shows in English in the Chinese interface. This is the
+    /// sweep that was run by hand to finish the localisation; keeping it as a test is what stops the next
+    /// feature from quietly reintroducing one.
+    /// </summary>
+    [Fact]
+    public void No_user_visible_text_is_left_handed_in_code()
+    {
+        string root = FindRepoRoot();
+        var shapes = new[]
+        {
+            new Regex(@"SetStatus(?:Bar|BarText)?\(\s*\$?""([^""\\]{4,})""", RegexOptions.Compiled),
+            new Regex(@"CacheStatusBar\.SetText\(\s*\$?""([^""\\]{4,})""", RegexOptions.Compiled),
+            new Regex(@"ShowNotice\(\s*\$?""([^""\\]{4,})""", RegexOptions.Compiled),
+            new Regex(@"StatusText\.Text\s*=\s*\$?""([^""\\]{4,})""", RegexOptions.Compiled),
+            new Regex(@"PreviewHeader\.Text\s*=\s*\$?""([^""\\]{4,})""", RegexOptions.Compiled),
+            new Regex(@"MessageBox\.Show\(\s*\$?""([^""\\]{4,})""", RegexOptions.Compiled),
+            new Regex(@"VsShellUtilities\.ShowMessageBox\([^;]*?\$?""([^""\\]{6,})""", RegexOptions.Compiled),
+        };
+
+        // Not prose: file filters, generated SQL, paths and format-only fragments.
+        var notProse = new Regex(@"\.(sql|xlsx|json|md|txt|log)\b|^SELECT|^SET |^--|^\{", RegexOptions.Compiled);
+
+        string[] found = SourceRoots(root)
+            .SelectMany(sourceRoot => Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
+            .Where(path => !IsBuildOutput(path))
+            .SelectMany(path =>
+            {
+                string text = File.ReadAllText(path);
+                return shapes.SelectMany(shape => shape.Matches(text).Cast<Match>()
+                    .Select(match => new { File = path, Text = match.Groups[1].Value }));
+            })
+            .Where(hit => !notProse.IsMatch(hit.Text) && ReadsAsProse(hit.Text))
+            .Select(hit => $"{Path.GetFileName(hit.File)}: {hit.Text}")
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(line => line, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Empty(found);
+    }
+
+    private static bool ReadsAsProse(string text)
+    {
+        int words = Regex.Matches(text, "[A-Za-z]{2,}").Count;
+        return words >= 2 && text.Contains(" ");
+    }
+
     private static List<XElement> TextElements(XDocument document)
     {
         return document.Descendants()

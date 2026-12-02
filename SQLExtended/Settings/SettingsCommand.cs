@@ -2,6 +2,7 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using SQLExtended.Cache;
 using SQLExtended.Cache.Models;
+using SQLExtended.Localization;
 using System;
 using System.ComponentModel.Design;
 using Task = System.Threading.Tasks.Task;
@@ -71,7 +72,7 @@ internal sealed class SettingsCommand
         catch (Exception ex)
         {
             VsShellUtilities.ShowMessageBox(
-                _package, ex.Message, "SQLExtended Settings - Error",
+                _package, ex.Message, Loc.Instance["L_SQLExtended_Settings_Error_76498b67"],
                 OLEMSGICON.OLEMSGICON_CRITICAL,
                 OLEMSGBUTTON.OLEMSGBUTTON_OK,
                 OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
@@ -91,7 +92,7 @@ internal sealed class SettingsCommand
         catch (Exception ex)
         {
             VsShellUtilities.ShowMessageBox(
-                _package, ex.Message, "SQLExtended Snippets - Error",
+                _package, ex.Message, Loc.Instance["L_SQLExtended_Snippets_Error_7a71282e"],
                 OLEMSGICON.OLEMSGICON_CRITICAL,
                 OLEMSGBUTTON.OLEMSGBUTTON_OK,
                 OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
@@ -112,7 +113,7 @@ internal sealed class SettingsCommand
             if (string.IsNullOrEmpty(connStr) || string.IsNullOrEmpty(db))
                 return;
 
-            CacheStatusBar.SetText($"Schema: Refreshing {db}...");
+            CacheStatusBar.SetText(Loc.Instance.Format("L_Schema_Refreshing_0_f46e7c92", db));
             UpdateToolbarText($"Schema: Refreshing {db}...");
             _ = Task.Run(async () =>
             {

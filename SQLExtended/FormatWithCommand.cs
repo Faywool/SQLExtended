@@ -4,6 +4,7 @@ using SQLExtended.Settings;
 using System;
 using System.ComponentModel.Design;
 using Task = System.Threading.Tasks.Task;
+using SQLExtended.Localization;
 
 namespace SQLExtended;
 
@@ -75,7 +76,7 @@ internal sealed class FormatWithCommand
         var presets = SQLExtendedSettings.Load().GetFormatPresets();
         if (index >= presets.Count)
         {
-            FormatSelectionCommand.SetStatusBarText($"Format Preset {index + 1}: no preset saved in that slot — open SQLExtended › Format With… to save one.");
+            FormatSelectionCommand.SetStatusBarText(Loc.Instance.Format("L_Format_Preset_0_no_preset_saved_in_that_sl_76b79458", index + 1));
             return;
         }
 

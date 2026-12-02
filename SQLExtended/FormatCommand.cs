@@ -3,6 +3,7 @@ using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using SQLExtended.Formatting;
+using SQLExtended.Localization;
 using System;
 using System.ComponentModel.Design;
 using Task = System.Threading.Tasks.Task;
@@ -61,14 +62,14 @@ internal sealed class FormatCommand
             var dte = (DTE2)Microsoft.VisualStudio.Shell.Package.GetGlobalService(typeof(DTE));
             if (dte?.ActiveDocument == null)
             {
-                ShowMessage("Format SQL", "No active document.");
+                ShowMessage(Loc.Instance["Menu_FormatSql"], Loc.Instance["L_No_active_document_76693566"]);
                 return;
             }
 
             var textDocument = dte.ActiveDocument.Object("TextDocument") as TextDocument;
             if (textDocument == null)
             {
-                ShowMessage("Format SQL", "Active document is not a text document.");
+                ShowMessage(Loc.Instance["Menu_FormatSql"], Loc.Instance["L_Active_document_is_not_a_text_document_4c376611"]);
                 return;
             }
 
@@ -103,7 +104,7 @@ internal sealed class FormatCommand
             if (!result.Success)
             {
                 // Show error in status bar but don't modify the text
-                SetStatusBarText($"Format SQL: {result.ErrorMessage}");
+            SetStatusBarText(Loc.Instance.Format("L_Format_SQL_0_eccec1cf", result.ErrorMessage));
                 return;
             }
 
@@ -129,11 +130,11 @@ internal sealed class FormatCommand
                 throw;
             }
 
-            SetStatusBarText("SQL formatted successfully.");
+            SetStatusBarText(Loc.Instance["L_SQL_formatted_successfully_660c0303"]);
         }
         catch (Exception ex)
         {
-            ShowMessage("Format SQL - Error", ex.Message);
+            ShowMessage(Loc.Instance["L_Format_SQL_Error_d7a9a7d3"], ex.Message);
         }
     }
 
@@ -173,7 +174,7 @@ internal sealed class FormatCommand
         }
         catch (Exception ex)
         {
-            ShowMessage("Format Options - Error", ex.Message);
+            ShowMessage(Loc.Instance["L_Format_Options_Error_d460359b"], ex.Message);
         }
     }
 

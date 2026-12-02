@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using SQLExtended.Cache;
+using SQLExtended.Localization;
 using SQLExtended.Theme;
 using SQLExtended.Validation.Models;
 using Microsoft.VisualStudio.Shell;
@@ -122,7 +123,7 @@ public partial class SchemaValidationControl : UserControl
         var serverInfo = GetSelectedServer();
         if (serverInfo == null) return;
 
-        StatusText.Text = "Loading databases...";
+        StatusText.Text = Loc.Instance["L_Loading_databases_57608975"];
 
         string connStr = serverInfo.ConnectionString;
         if (string.IsNullOrEmpty(connStr))
@@ -142,7 +143,7 @@ public partial class SchemaValidationControl : UserControl
 
         if (string.IsNullOrEmpty(connStr))
         {
-            StatusText.Text = "No connection available for this server";
+            StatusText.Text = Loc.Instance["Search_NoConnectionForServer"];
             return;
         }
 
@@ -172,7 +173,7 @@ public partial class SchemaValidationControl : UserControl
                 else
                     DatabaseList.SelectAll();
 
-                StatusText.Text = $"{databases.Count} database(s) found";
+                StatusText.Text = Loc.Instance.Format("Search_DatabasesFound", databases.Count);
             }));
         });
     }
@@ -226,7 +227,7 @@ public partial class SchemaValidationControl : UserControl
         _validateCts?.Cancel();
         _allResults = new List<ValidationIssue>();
         ResultsGrid.ItemsSource = null;
-        StatusText.Text = "Select database(s) and click Validate";
+        StatusText.Text = Loc.Instance["L_Select_database_s_and_click_Validate_5ddf9ba3"];
         ShowProgress(false);
     }
 
@@ -235,21 +236,21 @@ public partial class SchemaValidationControl : UserControl
         var serverInfo = GetSelectedServer();
         if (serverInfo == null)
         {
-            StatusText.Text = "Select a server first";
+            StatusText.Text = Loc.Instance["Search_SelectServerFirst"];
             return;
         }
 
         var selectedDatabases = GetSelectedDatabases();
         if (selectedDatabases.Count == 0)
         {
-            StatusText.Text = "Select at least one database";
+            StatusText.Text = Loc.Instance["Search_SelectAtLeastOneDatabase"];
             return;
         }
 
         string connStr = serverInfo.ConnectionString;
         if (string.IsNullOrEmpty(connStr))
         {
-            StatusText.Text = "No connection available for this server";
+            StatusText.Text = Loc.Instance["Search_NoConnectionForServer"];
             return;
         }
 
@@ -259,7 +260,7 @@ public partial class SchemaValidationControl : UserControl
         _validateCts = new CancellationTokenSource();
         var token = _validateCts.Token;
 
-        StatusText.Text = $"Validating {selectedDatabases.Count} database(s)...";
+        StatusText.Text = Loc.Instance.Format("L_Validating_0_database_s_d8bf8fa0", selectedDatabases.Count);
         ShowProgress(true);
 
         // Marshals progress reports from the background thread back to the UI.
@@ -290,7 +291,7 @@ public partial class SchemaValidationControl : UserControl
             {
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    StatusText.Text = $"Validation error: {ex.Message}";
+                    StatusText.Text = Loc.Instance.Format("L_Validation_error_0_b6eddc78", ex.Message);
                     ShowProgress(false);
                 }));
             }
@@ -333,11 +334,11 @@ public partial class SchemaValidationControl : UserControl
         int shown = NotIgnored().Count();
         int errors = NotIgnored().Count(i => i.Severity == IssueSeverity.Error);
         int ignored = _allResults.Count - shown;
-        string ignoredSuffix = ignored > 0 ? $" ({ignored} ignored)" : "";
+        string ignoredSuffix = ignored > 0 ? Loc.Instance.Format("L_0_ignored_0ec91728", ignored) : "";
 
         StatusText.Text = errors == 0
-            ? $"No broken references found across {databaseCount} database(s){ignoredSuffix}"
-            : $"{errors} broken reference(s) found across {databaseCount} database(s){ignoredSuffix}";
+            ? Loc.Instance.Format("L_No_broken_references_found_across_0_databa_67de11b9", databaseCount, ignoredSuffix)
+            : Loc.Instance.Format("L_0_broken_reference_s_found_across_1_databa_3f394325", errors, databaseCount, ignoredSuffix);
     }
 
     // --- Ignore management ---
@@ -347,7 +348,7 @@ public partial class SchemaValidationControl : UserControl
         if (ResultsGrid.SelectedItem is not ValidationIssue issue) return;
         if (string.IsNullOrEmpty(issue.ReferencedEntity))
         {
-            StatusText.Text = "This row has no referenced object to ignore.";
+            StatusText.Text = Loc.Instance["L_This_row_has_no_referenced_object_to_ignor_ea8917e2"];
             return;
         }
 
@@ -355,7 +356,7 @@ public partial class SchemaValidationControl : UserControl
         {
             _ignores.Save();
             ApplyFilter();
-            StatusText.Text = $"Ignoring object '{ValidationIgnoreList.ObjectKey(issue.ReferencedSchema, issue.ReferencedEntity)}'.";
+            StatusText.Text = Loc.Instance.Format("L_Ignoring_object_0_d3a52832", ValidationIgnoreList.ObjectKey(issue.ReferencedSchema, issue.ReferencedEntity));
         }
     }
 
@@ -364,7 +365,7 @@ public partial class SchemaValidationControl : UserControl
         if (ResultsGrid.SelectedItem is not ValidationIssue issue) return;
         if (string.IsNullOrEmpty(issue.ReferencedDatabase))
         {
-            StatusText.Text = "This row has no referenced database to ignore.";
+            StatusText.Text = Loc.Instance["L_This_row_has_no_referenced_database_to_ign_507981cf"];
             return;
         }
 
@@ -372,7 +373,7 @@ public partial class SchemaValidationControl : UserControl
         {
             _ignores.Save();
             ApplyFilter();
-            StatusText.Text = $"Ignoring database '{issue.ReferencedDatabase}'.";
+            StatusText.Text = Loc.Instance.Format("L_Ignoring_database_0_2a54710a", issue.ReferencedDatabase);
         }
     }
 
@@ -420,7 +421,7 @@ public partial class SchemaValidationControl : UserControl
 
                 if (error != null)
                 {
-                    StatusText.Text = $"Error: {error.Message}";
+                    StatusText.Text = Loc.Instance.Format("Search_Error", error.Message);
                 }
                 else if (!string.IsNullOrEmpty(schemaScript))
                 {
@@ -432,13 +433,13 @@ public partial class SchemaValidationControl : UserControl
                 }
                 else
                 {
-                    StatusText.Text = $"Could not load script for '{objectName}'";
+                    StatusText.Text = Loc.Instance.Format("L_Could_not_load_script_for_0_dd3d3e65", objectName);
                 }
             });
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Error: {ex.Message}";
+            StatusText.Text = Loc.Instance.Format("Search_Error", ex.Message);
         }
     }
 
@@ -449,7 +450,7 @@ public partial class SchemaValidationControl : UserControl
 
         string label = $"{issue.ReferencingSchema}.{issue.ReferencingName}";
         string serverName = GetSelectedServer()?.ServerName;
-        StatusText.Text = $"Revealing {label} in Object Explorer…";
+        StatusText.Text = Loc.Instance.Format("L_Revealing_0_in_Object_Explorer_0209ff5d", label);
 
         _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
         {
@@ -459,12 +460,12 @@ public partial class SchemaValidationControl : UserControl
                 bool located = await ObjectExplorerHelper.RevealObjectAsync(
                     serverName, issue.DatabaseName, issue.ReferencingSchema, issue.ReferencingName, issue.ReferencingType);
                 StatusText.Text = located
-                    ? $"Revealed {label} in Object Explorer"
-                    : $"Could not locate {label} in Object Explorer";
+                    ? Loc.Instance.Format("L_Revealed_0_in_Object_Explorer_23b711fe", label)
+                    : Loc.Instance.Format("L_Could_not_locate_0_in_Object_Explorer_26fbb633", label);
             }
             catch (Exception ex)
             {
-                StatusText.Text = $"Reveal failed: {ex.Message}";
+                StatusText.Text = Loc.Instance.Format("L_Reveal_failed_0_4d24ad66", ex.Message);
             }
         });
     }
@@ -478,7 +479,7 @@ public partial class SchemaValidationControl : UserControl
         if (rows.Count == 0) return;
 
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("Severity\tDatabase\tReferencing Object\tType\tKind\tReferenced\tIssue");
+        sb.AppendLine(Loc.Instance["L_Severity_Database_Referencing_Object_Type_b5080add"]);
         foreach (var r in rows)
             sb.AppendLine($"{r.SeverityText}\t{r.DatabaseName}\t{r.ReferencingDisplay}\t{r.ReferencingTypeLabel}\t{r.KindLabel}\t{r.ReferencedDisplay}\t{r.Issue}");
 

@@ -100,3 +100,72 @@ selected; the single-server and pending-target cases were always just instances 
 
 `Validation/SchemaValidationControl.xaml.cs` is a copy of this server/database block, carried the same bug and
 took the same fix. There is no third copy — but if one is made, it starts with this.
+
+## SQL Search: the index has to be there before the answer is
+
+The cache is filled per database by a round trip, and the search used to fire those loads and search anyway:
+`EnsureDatabasesCached` was `_ = Task.Run(...)`, started beside the loop that read the cache. On a fresh SSMS
+that made the first search of every database report **"No matches found" while the load it needed was still
+running** — the one screen where "nothing" and "not yet" are indistinguishable. `RunSearchAsync` now awaits
+`EnsureDatabasesIndexedAsync` first, which joins any load already in flight (`_pendingLoads`) rather than
+starting a second one, and gives up waiting after `IndexWaitTimeout` (90 s) instead of holding the search
+open forever behind one slow database.
+
+**A search that ran with a database still unindexed says so** — `BuildResultStatus` counts what is not Ready
+and appends "results may be incomplete: … not indexed yet", and the zero-result line becomes "no matches (… not
+indexed yet)" rather than the plain one. The timeout is the only way to reach those lines, and a timeout is
+exactly when a short list is most likely to be read as a complete one.
+
+The job step half runs *beside* the wait (`jobTask` is started before it, awaited after the object results are
+in hand): it reads msdb live and does not depend on any index, so making it queue behind a cache load would
+have cost a round trip for nothing.
+
+## SQL Search: one row per object, ranked
+
+`Search/SearchResultRanking.cs` decides the two things a flat result list hides: **which object comes first,
+and which several hits are one object.** `SchemaCache.Search` returns one `SearchResult` per matched column,
+so a table whose four columns match read as four tables; and it stops at `MaxResults` **per database**, so the
+first selected database could fill the list with definition-snippet hits while an exact table name in the
+second was never read.
+
+- **Grouping is by database + schema + object name, not by name.** The same `dbo.Orders` exists in every
+  database on the server; folding across databases would delete one of them.
+- **The group's row is its best hit** (`Hits[0]`), and `HitCount` is what the row appends ("+3 more") and what
+  the status line counts. A group ordered by anything but its best hit shows a row for a weak match above a
+  strong one.
+- **Score is 4/3/2/1 (exact, prefix, contains, other) on the *name* that matched**, weighted by where it
+  matched (object name > step/job name > column name > command > definition). Scoring the definition snippet
+  would score an exact column name as a mere substring of a body.
+- **Ties fall to object type then schema then name**, so a table beats a view beats a procedure — the order
+  someone scans a result list in.
+- **The ranking is client-side on purpose.** The SQLite definition pass and msdb return rows in their own
+  order and cannot see the other databases; ranking there would need the term and the name in the same place
+  for every source. This is the same reason `SearchTextMatcher` is the single definition of a match.
+
+`SearchResultViewModel` takes a group now, so `ObjectName` is the object's name even on a column row (the
+older per-hit model put the *column* in the name field for column matches). `RevealType` is the parent type
+for a column row — what "Locate in Object Explorer" needs to pick a folder.
+
+## SQL Search: Locate in Object Explorer from a result
+
+The row menu calls the same walk as the editor command (`ObjectExplorerHelper.RevealAsync`) but starts from
+the row's own connection string, not the active query window's: the result may come from a server no window
+is on. The object is resolved on the server first (`SchemaQueryService.ResolveObject`) because the tree cannot
+say which schema an unqualified name means, and `strictServer: true` is passed for the reason
+`ObjectExplorer/LocateInObjectExplorerCommand.cs` gives — a same-named table on another server is a wrong
+answer that looks right.
+
+**A job step row has no object to reveal** and says so rather than guessing at the job's database. The job
+properties dialog is the equivalent for those (see above).
+
+## SQL Search: the preview scrolls to the match
+
+The preview was highlighted but never scrolled, so the match sat below the fold in every procedure longer
+than a screen: the pane showed the top of the script and the row claimed a hit. `RevealFirstMatchInPreview`
+asks `SearchTextMatcher.IndexOf` for the offset (the same matcher the highlighter uses, so the caret cannot
+land on one occurrence while another is highlighted), converts it with `Document.GetLineByOffset`, scrolls,
+and selects the term — selection rather than colouring, because AvalonEdit's scroll-to-caret behaviour follows
+the caret.
+
+Both preview paths call it: the schema script after `PreviewEditor.Text = ...`, and the job step command after
+the batch text is set.

@@ -6,6 +6,7 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.TextManager.Interop;
+using SQLExtended.Localization;
 using System;
 using System.ComponentModel.Design;
 using Task = System.Threading.Tasks.Task;
@@ -21,7 +22,7 @@ internal sealed class AlignOnCommand
 {
     public const int AlignOnCommandId = 0x0240;
 
-    private const string Title = "Align On";
+    private static readonly string Title = Loc.Instance["L_Align_On_0759ca94"];
 
     private readonly AsyncPackage _package;
 
@@ -47,7 +48,7 @@ internal sealed class AlignOnCommand
             var dte = (DTE2)Package.GetGlobalService(typeof(DTE));
             if (dte?.ActiveDocument?.Object("TextDocument") is not TextDocument textDocument)
             {
-                SetStatusBarText($"{Title}: no active query window.");
+                SetStatusBarText(Loc.Instance.Format("L_0_no_active_query_window_65283b08", Title));
                 return;
             }
 
@@ -68,7 +69,7 @@ internal sealed class AlignOnCommand
 
             if (bottom <= top)
             {
-                SetStatusBarText($"{Title}: select two or more lines to align.");
+                SetStatusBarText(Loc.Instance.Format("L_0_select_two_or_more_lines_to_align_39bbf981", Title));
                 return;
             }
 
@@ -87,7 +88,7 @@ internal sealed class AlignOnCommand
             var result = ColumnAligner.Align(text, window.Token, window.EveryOccurrence, useTabs, tabSize);
             if (!result.Changed)
             {
-                SetStatusBarText($"{Title}: nothing to align on \"{window.Token}\" — it needs to appear on two or more of the lines, outside strings and comments.");
+                SetStatusBarText(Loc.Instance.Format("L_0_nothing_to_align_on_1_it_needs_to_appear_a8cb3b48", Title, window.Token));
                 return;
             }
 
@@ -108,12 +109,12 @@ internal sealed class AlignOnCommand
             selection.MoveToLineAndOffset(bottom, 1, true);
             selection.EndOfLine(true);
 
-            SetStatusBarText($"{Title}: aligned \"{window.Token}\" on {result.LinesAligned} line{(result.LinesAligned == 1 ? "" : "s")}.");
+            SetStatusBarText(Loc.Instance.Format("L_0_aligned_1_on_2_line_s_ff442ef7", Title, window.Token, result.LinesAligned));
         }
         catch (Exception ex)
         {
             Diagnostics.SQLExtendedLog.Error("AlignOn", "Align On failed", ex);
-            VsShellUtilities.ShowMessageBox(_package, ex.Message, $"{Title} - Error", OLEMSGICON.OLEMSGICON_INFO, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
+            VsShellUtilities.ShowMessageBox(_package, ex.Message, Loc.Instance.Format("L_0_Error_00547b96", Title), OLEMSGICON.OLEMSGICON_INFO, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
         }
     }
 

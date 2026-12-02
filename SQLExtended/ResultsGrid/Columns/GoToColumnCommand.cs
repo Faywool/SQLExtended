@@ -9,6 +9,7 @@ using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Task = System.Threading.Tasks.Task;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ResultsGrid.Columns;
 
@@ -52,7 +53,7 @@ internal sealed class GoToColumnCommand
             var entries = ReadColumns(grids, focused);
             if (entries.Count == 0)
             {
-                SetStatusBar("Go to Column: no results grid with columns — run a query first.");
+                SetStatusBar(Loc.Instance["L_Go_to_Column_no_results_grid_with_columns_90fe2ef3"]);
                 return;
             }
 

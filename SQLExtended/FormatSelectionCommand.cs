@@ -3,6 +3,7 @@ using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using SQLExtended.Formatting;
+using SQLExtended.Localization;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Design;
@@ -20,7 +21,7 @@ internal sealed class FormatSelectionCommand
 {
     public const int FormatSelectionCommandId = 0x0250;
 
-    private const string Title = "Format Selection";
+    private static readonly string Title = Loc.Instance["Menu_FormatSelection"];
 
     private readonly AsyncPackage _package;
 
@@ -54,7 +55,7 @@ internal sealed class FormatSelectionCommand
             var dte = (DTE2)Package.GetGlobalService(typeof(DTE));
             if (dte?.ActiveDocument?.Object("TextDocument") is not TextDocument textDocument)
             {
-                SetStatusBarText($"{title}: no active query window.");
+                SetStatusBarText(Loc.Instance.Format("L_0_no_active_query_window_65283b08", title));
                 return;
             }
 
@@ -71,7 +72,7 @@ internal sealed class FormatSelectionCommand
                 return;
             if (!result.Success)
             {
-                SetStatusBarText($"{title}: {result.ErrorMessage}");
+                SetStatusBarText(Loc.Instance.Format("L_0_1_4d3c418a", title, result.ErrorMessage));
                 return;
             }
 
@@ -84,7 +85,7 @@ internal sealed class FormatSelectionCommand
 
             if (start.GetText(end) == result.Replacement)
             {
-                SetStatusBarText($"{title}: nothing to change.{(result.Note == null ? "" : " " + result.Note)}");
+                SetStatusBarText(Loc.Instance.Format("L_0_nothing_to_change_1_040fe945", title, result.Note == null ? "" : " " + result.Note));
                 return;
             }
 
@@ -105,12 +106,12 @@ internal sealed class FormatSelectionCommand
             selection.MoveToLineAndOffset(startLine, startCol);
             selection.MoveToLineAndOffset(newEndLine, newEndCol, true);
 
-            SetStatusBarText($"{title}: formatted lines {startLine}–{newEndLine}.{(result.Note == null ? "" : " " + result.Note)}");
+            SetStatusBarText(Loc.Instance.Format("L_0_formatted_lines_1_2_3_503eaeb4", title, startLine, newEndLine, result.Note == null ? "" : " " + result.Note));
         }
         catch (Exception ex)
         {
             Diagnostics.SQLExtendedLog.Error("FormatSelection", $"{title} failed", ex);
-            VsShellUtilities.ShowMessageBox(package, ex.Message, $"{title} - Error", OLEMSGICON.OLEMSGICON_INFO, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
+            VsShellUtilities.ShowMessageBox(package, ex.Message, Loc.Instance.Format("L_0_Error_00547b96", title), OLEMSGICON.OLEMSGICON_INFO, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
         }
     }
 

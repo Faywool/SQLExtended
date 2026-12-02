@@ -2,6 +2,7 @@ using EnvDTE;
 using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Threading;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.Collections.Generic;
@@ -88,15 +89,15 @@ public partial class PerfMonitorControl : UserControl
     private static readonly int[] IntervalSeconds = { 2, 5, 10, 30, 60 };
     private static readonly int[] TopCounts = { 25, 50, 100, 250 };
 
-    private static readonly (string Label, PerfQueryMetric Metric)[] Metrics =
+    private static readonly (string Key, PerfQueryMetric Metric)[] Metrics =
     {
-        ("Average CPU", PerfQueryMetric.AvgCpu),
-        ("Total CPU", PerfQueryMetric.TotalCpu),
-        ("Average duration", PerfQueryMetric.AvgDuration),
-        ("Total duration", PerfQueryMetric.TotalDuration),
-        ("Average reads", PerfQueryMetric.AvgLogicalReads),
-        ("Total reads", PerfQueryMetric.TotalLogicalReads),
-        ("Execution count", PerfQueryMetric.ExecutionCount)
+        ("L_Average_CPU_598a6809", PerfQueryMetric.AvgCpu),
+        ("L_Total_CPU_73521940", PerfQueryMetric.TotalCpu),
+        ("L_Average_duration_83512ba6", PerfQueryMetric.AvgDuration),
+        ("L_Total_duration_03d44bde", PerfQueryMetric.TotalDuration),
+        ("L_Average_reads_2121002a", PerfQueryMetric.AvgLogicalReads),
+        ("L_Total_reads_c8dd40c8", PerfQueryMetric.TotalLogicalReads),
+        ("L_Execution_count_35278d5e", PerfQueryMetric.ExecutionCount)
     };
 
     /// <summary>How many rows the Live tab's summary grids show before it stops being a summary.</summary>
@@ -120,10 +121,10 @@ public partial class PerfMonitorControl : UserControl
         foreach (int seconds in IntervalSeconds) IntervalCombo.Items.Add(seconds + "s");
         IntervalCombo.SelectedIndex = 1; // 5s
 
-        foreach (var metric in Metrics) MetricCombo.Items.Add(metric.Label);
+        foreach (var metric in Metrics) MetricCombo.Items.Add(Loc.Instance[metric.Key]);
         MetricCombo.SelectedIndex = 0;
 
-        foreach (int count in TopCounts) TopCountCombo.Items.Add("Top " + count);
+        foreach (int count in TopCounts) TopCountCombo.Items.Add(Loc.Instance.Format("L_Top_0_1f9d02d2", count));
         TopCountCombo.SelectedIndex = 0;
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(IntervalSeconds[IntervalCombo.SelectedIndex]) };
@@ -230,11 +231,11 @@ public partial class PerfMonitorControl : UserControl
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        string display = FirstNonEmpty(_serverName, serverLabel, _pin.Target) ?? "(not connected)";
+        string display = FirstNonEmpty(_serverName, serverLabel, _pin.Target) ?? Loc.Instance["L_not_connected_13a4cc6a"];
         string login = _pin.LoginFor(_loginName);
 
         ServerText.Text = display;
-        LoginText.Text = string.IsNullOrEmpty(login) ? "" : "as " + login;
+        LoginText.Text = string.IsNullOrEmpty(login) ? "" : Loc.Instance.Format("L_as_0_aeb0cd5a", login);
         ServerText.ToolTip = LoginText.ToolTip = _pin.Describe(display, login);
 
         // The login is deliberately not in the caption: with several windows docked the tab strip has room for the
@@ -251,10 +252,10 @@ public partial class PerfMonitorControl : UserControl
         ThreadHelper.ThrowIfNotOnUIThread();
 
         ShowNotice(string.IsNullOrEmpty(requestedServer)
-            ? "No SQL connection to pin this window to. Open or focus a query window on the server you want to watch, then press Refresh."
-            : $"Could not get a connection for {requestedServer}. Open a query window against it, then press Refresh.");
+            ? Loc.Instance["L_No_SQL_connection_to_pin_this_window_to_Op_8626fd4e"]
+            : Loc.Instance.Format("L_Could_not_get_a_connection_for_0_Open_a_qu_469cd3e2", requestedServer));
 
-        StatusText.Text = "Not connected.";
+        StatusText.Text = Loc.Instance["L_Not_connected_882afe6d"];
         CaptionChanged?.Invoke(null);
     }
 
@@ -266,8 +267,7 @@ public partial class PerfMonitorControl : UserControl
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        ShowNotice($"This window was re-pinned to {_pin.Target} — {maxWindows} Performance windows were already open, "
-                 + "which is the maximum. Close one to open a server in its own window.");
+        ShowNotice(Loc.Instance.Format("L_This_window_was_re_pinned_to_0_1_Performan_edfccf0c", _pin.Target, maxWindows));
     }
 
     // -------------------------------------------------------------------------------------------------
@@ -278,12 +278,12 @@ public partial class PerfMonitorControl : UserControl
     {
         if (_polling)
         {
-            if (userInitiated) StatusText.Text = "A refresh is already running.";
+            if (userInitiated) StatusText.Text = Loc.Instance["L_A_refresh_is_already_running_3c7ffc93"];
             return;
         }
 
         var package = _package;
-        if (package == null) { StatusText.Text = "Package not initialised."; return; }
+        if (package == null) { StatusText.Text = Loc.Instance["L_Package_not_initialised_8f1b2a84"]; return; }
 
         _ = package.JoinableTaskFactory.RunAsync(async () => await RefreshAsync(package, userInitiated));
     }
@@ -306,7 +306,7 @@ public partial class PerfMonitorControl : UserControl
                 ? new MonitorStatusReporter(package.JoinableTaskFactory, cts.Token, text => StatusText.Text = text)
                 : null;
 
-            if (userInitiated) StatusText.Text = "Connecting…";
+            if (userInitiated) StatusText.Text = Loc.Instance["L_Connecting_fd3e7969"];
 
             if (!_pin.IsPinned)
             {
@@ -388,13 +388,13 @@ public partial class PerfMonitorControl : UserControl
         catch (Exception ex)
         {
             await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
-            StatusText.Text = "Refresh failed: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Refresh_failed_0_61a4823c", ex.Message);
             ShowNotice(ex.Message);
 
             if (AutoRefreshCheck.IsChecked == true)
             {
                 AutoRefreshCheck.IsChecked = false;
-                StatusText.Text = "Refresh failed, auto-refresh stopped: " + ex.Message;
+                StatusText.Text = Loc.Instance.Format("L_Refresh_failed_auto_refresh_stopped_0_1fe91a29", ex.Message);
             }
 
             ActivityLogHelper.LogError(package, "SQLExtended Performance Monitor", "Refresh failed: " + ex);
@@ -474,15 +474,15 @@ public partial class PerfMonitorControl : UserControl
 
         if (snapshot.IntervalSeconds == null)
         {
-            TopWaitsEmpty.Text = "Rate columns need two samples — they will fill in on the next refresh.";
+            TopWaitsEmpty.Text = Loc.Instance["L_Rate_columns_need_two_samples_they_will_fi_f65e2417"];
             TopFilesEmpty.Text = TopWaitsEmpty.Text;
-            WaitsHint.Text = "Rate columns need two samples — they will fill in on the next refresh.";
+            WaitsHint.Text = Loc.Instance["L_Rate_columns_need_two_samples_they_will_fi_f65e2417"];
         }
         else
         {
-            TopWaitsEmpty.Text = "No waits recorded in the sample window.";
-            TopFilesEmpty.Text = "No file I/O recorded in the sample window.";
-            WaitsHint.Text = $"Deltas over the last {snapshot.IntervalSeconds.Value:N1}s, not totals since the instance started.";
+            TopWaitsEmpty.Text = Loc.Instance["L_No_waits_recorded_in_the_sample_window_6b35c955"];
+            TopFilesEmpty.Text = Loc.Instance["L_No_file_I_O_recorded_in_the_sample_window_a815a353"];
+            WaitsHint.Text = Loc.Instance.Format("L_Deltas_over_the_last_0_N1_s_not_totals_sin_2341df52", snapshot.IntervalSeconds.Value);
         }
 
         StatusText.Text = BuildStatus(snapshot, stillCollecting);
@@ -509,7 +509,7 @@ public partial class PerfMonitorControl : UserControl
         BlockingGrid.Visibility = blocked ? Visibility.Visible : Visibility.Collapsed;
         BlockingEmpty.Visibility = blocked ? Visibility.Collapsed : Visibility.Visible;
 
-        ShowNotice(snapshot.Warnings.Count == 0 ? null : "Some sections could not be collected — " + string.Join("; ", snapshot.Warnings));
+        ShowNotice(snapshot.Warnings.Count == 0 ? null : Loc.Instance.Format("L_Some_sections_could_not_be_collected_0_1c595ba6", string.Join("; ", snapshot.Warnings)));
 
         StatusText.Text = BuildStatus(snapshot, stillCollecting: false);
         TimingText.Text = BuildTiming(snapshot);
@@ -524,22 +524,22 @@ public partial class PerfMonitorControl : UserControl
     {
         var parts = new List<string>
         {
-            $"{_vitals.ActiveRequests} active",
-            $"{_vitals.UserSessions} sessions"
+            Loc.Instance.Format("L_0_active_164f734d", _vitals.ActiveRequests),
+            Loc.Instance.Format("L_0_sessions_caa39271", _vitals.UserSessions)
         };
 
-        if (_vitals.BlockedRequests > 0) parts.Add($"{_vitals.BlockedRequests} blocked");
-        if (!stillCollecting && _blocking.Count > 0) parts.Add($"{_blocking.Count(b => b.IsHeadBlocker)} blocking chain(s)");
+        if (_vitals.BlockedRequests > 0) parts.Add(Loc.Instance.Format("L_0_blocked_e16fb189", _vitals.BlockedRequests));
+        if (!stillCollecting && _blocking.Count > 0) parts.Add(Loc.Instance.Format("L_0_blocking_chain_s_bee2b3c7", _blocking.Count(b => b.IsHeadBlocker)));
 
         parts.Add(snapshot.IntervalSeconds == null
-            ? "rates pending a second sample"
-            : $"rates over {snapshot.IntervalSeconds.Value:N1}s");
+            ? Loc.Instance["L_rates_pending_a_second_sample_8f9664a7"]
+            : Loc.Instance.Format("L_rates_over_0_N1_s_7e19f303", snapshot.IntervalSeconds.Value));
 
         string status = string.Join(" · ", parts);
 
         // Said explicitly because the Live tab is complete at this point while Activity, Top queries and Server
         // info are still empty — which without a word about it reads as those tabs having nothing to show.
-        if (stillCollecting) status += "   Still reading the other tabs…";
+        if (stillCollecting) status += Loc.Instance["L_Still_reading_the_other_tabs_7fe4d728"];
 
         return status;
     }
@@ -552,8 +552,8 @@ public partial class PerfMonitorControl : UserControl
     private static string BuildTiming(PerfSnapshot snapshot)
     {
         string sections = snapshot.SectionsFailed > 0
-            ? $"{snapshot.SectionsRead - snapshot.SectionsFailed} of {snapshot.SectionsRead} sections"
-            : $"{snapshot.SectionsRead} sections";
+            ? Loc.Instance.Format("L_0_of_1_sections_439cef4a", snapshot.SectionsRead - snapshot.SectionsFailed, snapshot.SectionsRead)
+            : Loc.Instance.Format("L_0_sections_b48b02c8", snapshot.SectionsRead);
 
         return $"{snapshot.CollectedAtLocal:HH:mm:ss} · {sections} · {snapshot.Duration.TotalMilliseconds:N0} ms";
     }
@@ -613,7 +613,7 @@ public partial class PerfMonitorControl : UserControl
 
         NewerBuildsGrid.Visibility = Visibility.Collapsed;
         NewerBuildsEmpty.Visibility = Visibility.Visible;
-        NewerBuildsEmpty.Text = "Nothing to show until the server information has been collected.";
+        NewerBuildsEmpty.Text = Loc.Instance["L_Nothing_to_show_until_the_server_informati_313b8876"];
     }
 
     /// <summary>
@@ -636,15 +636,15 @@ public partial class PerfMonitorControl : UserControl
         var match = info.Build;
         var release = match?.Release;
 
-        InfoReleaseText.Text = release?.Name ?? info.ProductVersion ?? "(unknown)";
+        InfoReleaseText.Text = release?.Name ?? info.ProductVersion ?? Loc.Instance["L_unknown_d4bdf564"];
         InfoEditionText.Text = info.Edition ?? info.EngineEditionDescription ?? "";
-        InfoVersionText.Text = info.ProductVersion == null ? "" : "build " + info.ProductVersion;
+        InfoVersionText.Text = info.ProductVersion == null ? "" : Loc.Instance.Format("L_build_0_0bc0b5b7", info.ProductVersion);
 
         ApplyPatchTile(info, match, release);
         ApplySupportTile(match, release);
 
         InfoUptimeText.Text = PerfServerInfoQuery.Duration(info.UptimeSeconds) ?? "—";
-        InfoStartedText.Text = info.StartTime == null ? "" : "started " + info.StartTime.Value.ToString("yyyy-MM-dd HH:mm");
+        InfoStartedText.Text = info.StartTime == null ? "" : Loc.Instance.Format("L_started_0_7eb3b592", info.StartTime.Value.ToString("yyyy-MM-dd HH:mm"));
 
         // Replaced rather than merged by key: these are the catalog's own immutable instances, so a merge would
         // copy each row onto itself, and the build list carries the odd repeated build number (two hotfix
@@ -656,12 +656,12 @@ public partial class PerfMonitorControl : UserControl
         NewerBuildsGrid.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
         NewerBuildsEmpty.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
         NewerBuildsEmpty.Text = release == null
-            ? "This release is not in the build list snapshot, so nothing can be listed for it."
+            ? Loc.Instance["L_This_release_is_not_in_the_build_list_snap_56661b5e"]
             : info.IsAzureManaged
-                ? "Azure keeps this service patched; there is no update list to show."
-                : $"No build newer than this one is listed for {release.Name} in the {SqlBuildCatalog.SnapshotDate} snapshot.";
+                ? Loc.Instance["L_Azure_keeps_this_service_patched_there_is_a1368752"]
+                : Loc.Instance.Format("L_No_build_newer_than_this_one_is_listed_for_fbdd9871", release.Name, SqlBuildCatalog.SnapshotDate);
 
-        InfoSourceRun.Text = $"Build list snapshot {SqlBuildCatalog.SnapshotDate}, collected {info.CollectedAtLocal:HH:mm:ss} — source ";
+        InfoSourceRun.Text = Loc.Instance.Format("L_Build_list_snapshot_0_collected_1_HH_mm_ss_bed8a3ef", SqlBuildCatalog.SnapshotDate, info.CollectedAtLocal);
     }
 
     private void ApplyPatchTile(PerfServerInfo info, SqlBuildMatch match, SqlServerRelease release)
@@ -681,7 +681,7 @@ public partial class PerfMonitorControl : UserControl
         {
             InfoPatchText.Foreground = Neutral;
             InfoPatchStatusText.Foreground = Muted;
-            InfoPatchStatusText.Text = "Patched by Azure. The build list covers the box product, so no update comparison applies here.";
+            InfoPatchStatusText.Text = Loc.Instance["L_Patched_by_Azure_The_build_list_covers_the_d290ad3d"];
             return;
         }
 
@@ -689,15 +689,14 @@ public partial class PerfMonitorControl : UserControl
         {
             InfoPatchText.Foreground = Neutral;
             InfoPatchStatusText.Foreground = Warn;
-            InfoPatchStatusText.Text = $"This release is not in the {SqlBuildCatalog.SnapshotDate} build list snapshot — almost certainly newer than it. "
-                                     + "Regenerate the snapshot to compare builds.";
+            InfoPatchStatusText.Text = Loc.Instance.Format("L_This_release_is_not_in_the_0_build_list_sn_f748f0ab", SqlBuildCatalog.SnapshotDate);
             return;
         }
 
         if (release.LatestBuild != null)
         {
-            InfoLatestText.Text = "Newest listed for " + release.Name + ": " + release.LatestBuild.Display
-                                + (release.LatestBuild.Released == null ? "" : ", " + release.LatestBuild.Released.Value.ToString("yyyy-MM-dd"));
+            InfoLatestText.Text = Loc.Instance.Format("L_Newest_listed_for_0_1_aae6b2e6", release.Name, release.LatestBuild.Display)
+                                + (release.LatestBuild.Released == null ? "" : Loc.Instance.Format("L_0_7bdb0ee1", release.LatestBuild.Released.Value.ToString("yyyy-MM-dd")));
         }
 
         // Withdrawn and pre-release come first: both matter more than how far behind the build is.
@@ -705,7 +704,7 @@ public partial class PerfMonitorControl : UserControl
         {
             InfoPatchText.Foreground = Bad;
             InfoPatchStatusText.Foreground = Bad;
-            InfoPatchStatusText.Text = "This build was withdrawn by Microsoft after release. " + (best.Description ?? "");
+            InfoPatchStatusText.Text = Loc.Instance.Format("L_This_build_was_withdrawn_by_Microsoft_afte_a74bfd27", best.Description ?? "");
             return;
         }
 
@@ -713,7 +712,7 @@ public partial class PerfMonitorControl : UserControl
         {
             InfoPatchText.Foreground = Bad;
             InfoPatchStatusText.Foreground = Bad;
-            InfoPatchStatusText.Text = "This is a pre-release build: " + (best.Description ?? best.Build) + ".";
+            InfoPatchStatusText.Text = Loc.Instance.Format("L_This_is_a_pre_release_build_0_5ced6a88", best.Description ?? best.Build);
             return;
         }
 
@@ -723,8 +722,7 @@ public partial class PerfMonitorControl : UserControl
             // the wording has to be the one thing it cannot be mistaken for — "up to date".
             InfoPatchText.Foreground = Neutral;
             InfoPatchStatusText.Foreground = Muted;
-            InfoPatchStatusText.Text = $"Newer than every build listed for {release.Name} in the {SqlBuildCatalog.SnapshotDate} snapshot, "
-                                     + "so the snapshot cannot say whether anything newer exists.";
+            InfoPatchStatusText.Text = Loc.Instance.Format("L_Newer_than_every_build_listed_for_0_in_the_aba2921e", release.Name, SqlBuildCatalog.SnapshotDate);
             return;
         }
 
@@ -732,8 +730,9 @@ public partial class PerfMonitorControl : UserControl
         {
             InfoPatchText.Foreground = Good;
             InfoPatchStatusText.Foreground = Good;
-            InfoPatchStatusText.Text = $"Newest build listed for {release.Name} as at the {SqlBuildCatalog.SnapshotDate} snapshot"
-                                     + (best.Released == null ? "." : $", released {best.Released.Value:yyyy-MM-dd}.");
+            InfoPatchStatusText.Text = best.Released == null
+                ? Loc.Instance.Format("L_Newest_build_listed_for_0_as_at_the_1_snap_20b446c0", release.Name, SqlBuildCatalog.SnapshotDate)
+                : Loc.Instance.Format("L_Newest_build_listed_for_0_as_at_the_1_snap_fa6d1058", release.Name, SqlBuildCatalog.SnapshotDate, best.Released.Value);
             return;
         }
 
@@ -742,13 +741,13 @@ public partial class PerfMonitorControl : UserControl
 
         var parts = new List<string>();
         if (match.Exact == null && best != null)
-            parts.Add($"This exact build is not listed; the closest below it is {best.Display}");
+            parts.Add(Loc.Instance.Format("L_This_exact_build_is_not_listed_the_closest_45e8e8db", best.Display));
 
         parts.Add(match.NewerCumulativeUpdates > 0
-            ? $"{match.NewerBuilds} newer build(s) listed, including {match.NewerCumulativeUpdates} cumulative update(s)"
-            : $"{match.NewerBuilds} newer build(s) listed");
+            ? Loc.Instance.Format("L_0_newer_build_s_listed_including_1_cumulat_66548f0f", match.NewerBuilds, match.NewerCumulativeUpdates)
+            : Loc.Instance.Format("L_0_newer_build_s_listed_9368b8a3", match.NewerBuilds));
 
-        InfoPatchStatusText.Text = string.Join(". ", parts) + ".";
+        InfoPatchStatusText.Text = string.Join(" ", parts);
     }
 
     private void ApplySupportTile(SqlBuildMatch match, SqlServerRelease release)
@@ -757,10 +756,10 @@ public partial class PerfMonitorControl : UserControl
 
         if (release == null || match == null || match.Phase == SqlSupportPhase.Unknown)
         {
-            InfoSupportText.Text = "Unknown";
+            InfoSupportText.Text = Loc.Instance["L_Unknown_bc7819b3"];
             InfoSupportText.Foreground = Neutral;
             InfoSupportSubText.Foreground = Muted;
-            InfoSupportSubText.Text = "No support dates for this release in the build list snapshot.";
+            InfoSupportSubText.Text = Loc.Instance["L_No_support_dates_for_this_release_in_the_b_b9d5ed27"];
             return;
         }
 
@@ -772,31 +771,30 @@ public partial class PerfMonitorControl : UserControl
                 // Amber inside the last year: that is when it stops being a date on a slide and starts being a
                 // project with a lead time.
                 bool soon = days != null && days.Value <= 365;
-                InfoSupportText.Text = "Mainstream";
+                InfoSupportText.Text = Loc.Instance["L_Mainstream_9a23ca18"];
                 InfoSupportText.Foreground = soon ? Warn : Good;
                 InfoSupportSubText.Foreground = soon ? Warn : Muted;
-                InfoSupportSubText.Text = $"Ends {release.MainstreamSupportEnd:yyyy-MM-dd}"
-                                        + (days == null ? "" : $" — {days.Value:N0} days")
-                                        + (release.ExtendedSupportEnd == null ? "" : $". Extended support to {release.ExtendedSupportEnd:yyyy-MM-dd}.");
+                InfoSupportSubText.Text = Loc.Instance.Format("L_Ends_0_yyyy_MM_dd_ab4982d3", release.MainstreamSupportEnd)
+                                        + (days == null ? "" : Loc.Instance.Format("L_0_N0_days_d1b39509", days.Value))
+                                        + (release.ExtendedSupportEnd == null ? "" : Loc.Instance.Format("L_Extended_support_to_0_yyyy_MM_dd_08dd66b4", release.ExtendedSupportEnd));
                 break;
 
             case SqlSupportPhase.Extended:
-                InfoSupportText.Text = "Extended";
+                InfoSupportText.Text = Loc.Instance["L_Extended_e4b32be2"];
                 InfoSupportText.Foreground = Warn;
                 InfoSupportSubText.Foreground = Warn;
-                InfoSupportSubText.Text = $"Mainstream support ended {release.MainstreamSupportEnd:yyyy-MM-dd}. "
-                                        + $"Extended support ends {release.ExtendedSupportEnd:yyyy-MM-dd}"
-                                        + (days == null ? "." : $" — {days.Value:N0} days. ")
-                                        + "Security fixes only.";
+                InfoSupportSubText.Text = (days == null
+                    ? Loc.Instance.Format("L_Mainstream_support_ended_0_yyyy_MM_dd_Exte_e3de6491", release.MainstreamSupportEnd, release.ExtendedSupportEnd)
+                    : Loc.Instance.Format("L_Mainstream_support_ended_0_yyyy_MM_dd_Exte_617bda96", release.MainstreamSupportEnd, release.ExtendedSupportEnd, days.Value));
                 break;
 
             default:
-                InfoSupportText.Text = "Out of support";
+                InfoSupportText.Text = Loc.Instance["L_Out_of_support_dd2abed3"];
                 InfoSupportText.Foreground = Bad;
                 InfoSupportSubText.Foreground = Bad;
                 DateTime? ended = release.ExtendedSupportEnd ?? release.MainstreamSupportEnd;
-                InfoSupportSubText.Text = (ended == null ? "Support has ended." : $"Support ended {ended:yyyy-MM-dd}.")
-                                        + " No further security updates are published for this release.";
+                InfoSupportSubText.Text = (ended == null ? Loc.Instance["L_Support_has_ended_e5a2bc50"] : Loc.Instance.Format("L_Support_ended_0_yyyy_MM_dd_908bdb3e", ended))
+                                        + Loc.Instance["L_No_further_security_updates_are_published_e3fc3605"];
                 break;
         }
     }
@@ -812,7 +810,7 @@ public partial class PerfMonitorControl : UserControl
     private void InfoSource_Navigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
     {
         try { System.Diagnostics.Process.Start(e.Uri.AbsoluteUri); }
-        catch (Exception ex) { StatusText.Text = "Could not open the browser: " + ex.Message; }
+        catch (Exception ex) { StatusText.Text = Loc.Instance.Format("L_Could_not_open_the_browser_0_779d1da9", ex.Message); }
 
         e.Handled = true;
     }
@@ -960,7 +958,7 @@ public partial class PerfMonitorControl : UserControl
     private void CopyTab_Click(object sender, RoutedEventArgs e)
     {
         var grid = ActiveGrid();
-        if (grid == null || grid.Items.Count == 0) { StatusText.Text = "Nothing to copy on this tab."; return; }
+        if (grid == null || grid.Items.Count == 0) { StatusText.Text = Loc.Instance["L_Nothing_to_copy_on_this_tab_ed4c3bac"]; return; }
 
         var text = new StringBuilder();
         var columns = grid.Columns.Where(c => c.Visibility == Visibility.Visible).ToList();
@@ -976,11 +974,11 @@ public partial class PerfMonitorControl : UserControl
         try
         {
             Clipboard.SetText(text.ToString());
-            StatusText.Text = $"Copied {grid.Items.Count} row(s) as tab-separated text.";
+            StatusText.Text = Loc.Instance.Format("L_Copied_0_row_s_as_tab_separated_text_971ded13", grid.Items.Count);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Copy failed: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Copy_failed_0_63340d65", ex.Message);
         }
     }
 
@@ -999,7 +997,7 @@ public partial class PerfMonitorControl : UserControl
 
         if (string.IsNullOrWhiteSpace(sql))
         {
-            StatusText.Text = "Select a row with SQL text first.";
+            StatusText.Text = Loc.Instance["L_Select_a_row_with_SQL_text_first_12e228a6"];
             return;
         }
 
@@ -1025,10 +1023,10 @@ public partial class PerfMonitorControl : UserControl
 
         return row switch
         {
-            PerfRequestRow r => new RowSql($"Session {r.SessionId}{Db(r.DatabaseName)}", r.StatementText, r.BatchText),
-            PerfBlockingRow b => new RowSql(b.IsHeadBlocker ? $"Session {b.SessionId} (head blocker){Db(b.DatabaseName)}"
-                                                            : $"Session {b.SessionId} (blocked, chain head {b.HeadBlockerSessionId}){Db(b.DatabaseName)}", b.StatementText, null),
-            PerfQueryRow q => new RowSql($"Top query{Db(q.DatabaseName)}", q.StatementText, null),
+            PerfRequestRow r => new RowSql(Loc.Instance.Format("L_Session_0_60dceca9", r.SessionId) + Db(r.DatabaseName), r.StatementText, r.BatchText),
+            PerfBlockingRow b => new RowSql(b.IsHeadBlocker ? Loc.Instance.Format("L_Session_0_head_blocker_4172596a", b.SessionId) + Db(b.DatabaseName)
+                                                            : Loc.Instance.Format("L_Session_0_blocked_chain_head_1_d9c9c806", b.SessionId, b.HeadBlockerSessionId) + Db(b.DatabaseName), b.StatementText, null),
+            PerfQueryRow q => new RowSql(Loc.Instance["L_Top_query_6f71eef0"] + Db(q.DatabaseName), q.StatementText, null),
             _ => null,
         };
     }
@@ -1069,9 +1067,13 @@ public partial class PerfMonitorControl : UserControl
         }
     }
 
-    private void CopyStatement_Click(object sender, RoutedEventArgs e) { var sql = SqlOf(_contextRow); CopyText(FirstNonEmpty(sql?.Statement, sql?.Batch), "statement"); }
+    private void CopyStatement_Click(object sender, RoutedEventArgs e)
+    {
+        var sql = SqlOf(_contextRow);
+        CopyText(FirstNonEmpty(sql?.Statement, sql?.Batch), Loc.Instance["L_statement_bbb930cc"]);
+    }
 
-    private void CopyBatch_Click(object sender, RoutedEventArgs e) => CopyText(SqlOf(_contextRow)?.Batch, "batch");
+    private void CopyBatch_Click(object sender, RoutedEventArgs e) => CopyText(SqlOf(_contextRow)?.Batch, Loc.Instance["L_batch_7f01fe78"]);
 
     private void ViewStatement_Click(object sender, RoutedEventArgs e) => ShowStatement(_contextRow);
 
@@ -1089,11 +1091,11 @@ public partial class PerfMonitorControl : UserControl
         try
         {
             Clipboard.SetText(text);
-            StatusText.Text = $"Copied the {what} to the clipboard.";
+            StatusText.Text = Loc.Instance.Format("L_Copied_the_0_to_the_clipboard_5a38646a", what);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Copy failed: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Copy_failed_0_63340d65", ex.Message);
         }
     }
 
@@ -1103,7 +1105,7 @@ public partial class PerfMonitorControl : UserControl
         if (SqlOf(row) is not RowSql sql) return;
 
         string text = FirstNonEmpty(sql.Batch, sql.Statement);
-        if (text == null) { StatusText.Text = "This row has no SQL text."; return; }
+        if (text == null) { StatusText.Text = Loc.Instance["L_This_row_has_no_SQL_text_f1108b87"]; return; }
 
         new SqlTextDialog(sql.Title, text, text == sql.Batch ? sql.Statement : null).Show();
     }
@@ -1174,7 +1176,7 @@ public partial class PerfMonitorControl : UserControl
     private void OpenAsQuery_Click(object sender, RoutedEventArgs e)
     {
         string sql = SqlForActiveTab();
-        if (sql == null) { StatusText.Text = "No query backs this tab."; return; }
+        if (sql == null) { StatusText.Text = Loc.Instance["L_No_query_backs_this_tab_16d0882a"]; return; }
 
         OpenTextInNewQueryWindow(sql);
     }
@@ -1211,7 +1213,7 @@ public partial class PerfMonitorControl : UserControl
         ThreadHelper.ThrowIfNotOnUIThread();
 
         var dte = (DTE2)Package.GetGlobalService(typeof(DTE));
-        if (dte == null) { StatusText.Text = "No DTE available."; return; }
+        if (dte == null) { StatusText.Text = Loc.Instance["L_No_DTE_available_611c0905"]; return; }
 
         try
         {
@@ -1221,12 +1223,12 @@ public partial class PerfMonitorControl : UserControl
             System.IO.File.WriteAllText(path, text, new UTF8Encoding(false));
 
             dte.ItemOperations.OpenFile(path, Constants.vsViewKindTextView);
-            StatusText.Text = "Opened in a new query window.";
+            StatusText.Text = Loc.Instance["L_Opened_in_a_new_query_window_7f28ecd8"];
         }
         catch (Exception ex)
         {
             try { Clipboard.SetText(text); } catch { }
-            StatusText.Text = $"Could not open a query window ({ex.Message}). Copied the SQL to the clipboard instead.";
+            StatusText.Text = Loc.Instance.Format("L_Could_not_open_a_query_window_0_Copied_the_4b3c1c77", ex.Message);
         }
     }
 }

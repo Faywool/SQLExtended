@@ -1,6 +1,7 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 using System;
 using System.ComponentModel.Design;
 using Task = System.Threading.Tasks.Task;
@@ -20,7 +21,7 @@ namespace SQLExtended.ObjectExplorer;
 internal sealed class LocateInObjectExplorerCommand
 {
     public const int CommandId = 0x0120;
-    private const string Title = "Locate in Object Explorer";
+    private static readonly string Title = Loc.Instance["Menu_LocateInObjectExplorer"];
 
     private readonly AsyncPackage _package;
 
@@ -45,14 +46,14 @@ internal sealed class LocateInObjectExplorerCommand
             string objectName = EditorHelper.GetObjectNameAtCursor(_package);
             if (string.IsNullOrWhiteSpace(objectName))
             {
-                ShowMessage("Place your cursor on a table, view, procedure, function or trigger name, or select the name.");
+                ShowMessage(Loc.Instance["L_Place_your_cursor_on_a_table_view_procedur_e7164837"]);
                 return;
             }
 
             string connectionString = ConnectionHelper.GetActiveConnectionString();
             if (string.IsNullOrWhiteSpace(connectionString))
             {
-                ShowMessage("No active database connection found. Open a connected query window first.");
+                ShowMessage(Loc.Instance["L_No_active_database_connection_found_Open_a_44085bea"]);
                 return;
             }
 
@@ -79,35 +80,35 @@ internal sealed class LocateInObjectExplorerCommand
 
                 if (failure != null)
                 {
-                    ShowMessage($"Could not look up '{objectName}': {failure.Message}");
+                    ShowMessage(Loc.Instance.Format("L_Could_not_look_up_0_1_55ab5c50", objectName, failure.Message));
                     return;
                 }
                 if (resolved == null)
                 {
-                    ShowMessage($"'{objectName}' was not found on {server}, or you do not have permission to see it.");
+                    ShowMessage(Loc.Instance.Format("L_0_was_not_found_on_1_or_you_do_not_have_pe_6b4a1dc6", objectName, server));
                     return;
                 }
 
                 string label = resolved.Type == "TR" ? $"trigger {resolved.Name} on {resolved.ParentSchema}.{resolved.ParentName}" : $"{resolved.Schema}.{resolved.Name}";
-                SetStatusBar($"Locating {label} in Object Explorer...");
+            SetStatusBar(Loc.Instance.Format("L_Locating_0_in_Object_Explorer_57bcfd91", label));
 
                 var outcome = await ObjectExplorerHelper.RevealAsync(server, resolved, uiConnectionInfo, strictServer: true, activate: true);
                 switch (outcome)
                 {
                     case ObjectExplorerHelper.RevealOutcome.Found:
-                        SetStatusBar($"Located {label} in Object Explorer.");
+            SetStatusBar(Loc.Instance.Format("L_Located_0_in_Object_Explorer_5c07ecd3", label));
                         break;
                     case ObjectExplorerHelper.RevealOutcome.Partial:
-                        SetStatusBar($"Could not find {label} in Object Explorer; selected the nearest folder. A filter on that folder can hide it.");
+            SetStatusBar(Loc.Instance.Format("L_Could_not_find_0_in_Object_Explorer_select_1d269488", label));
                         break;
                     case ObjectExplorerHelper.RevealOutcome.DatabaseNotFound:
-                        ShowMessage($"Database '{resolved.Database}' was not found under {server} in Object Explorer.");
+                        ShowMessage(Loc.Instance.Format("L_Database_0_was_not_found_under_1_in_Object_ba6b5992", resolved.Database, server));
                         break;
                     case ObjectExplorerHelper.RevealOutcome.ServerNotConnected:
-                        ShowMessage($"{server} is not connected in Object Explorer, and connecting it failed. Connect it and try again.");
+                        ShowMessage(Loc.Instance.Format("L_0_is_not_connected_in_Object_Explorer_and_40d85474", server));
                         break;
                     default:
-                        ShowMessage("Object Explorer is not available.");
+                        ShowMessage(Loc.Instance["L_Object_Explorer_is_not_available_90f6ce73"]);
                         break;
                 }
             });

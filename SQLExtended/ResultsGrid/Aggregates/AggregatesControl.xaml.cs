@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ResultsGrid.Aggregates;
 
@@ -73,7 +74,7 @@ public partial class AggregatesControl : UserControl, GridAggregatesWatcher.IGri
         {
             AggregatesGrid.Items.Refresh();
             HideNotice();
-            SetStatus("Select cells in a results grid.");
+            SetStatus(Loc.Instance["L_Select_cells_in_a_results_grid_9590cb04"]);
             return;
         }
 
@@ -83,10 +84,8 @@ public partial class AggregatesControl : UserControl, GridAggregatesWatcher.IGri
             // Deliberately no partial total: see GridSelectionReader's remarks. A number here would be
             // read as the answer, and there is no way to show "but only for part of it" convincingly
             // enough in a cell.
-            ShowNotice($"Selection is {GridAggregateFormat.Count(read.SelectedCells)} cells; the limit is "
-                       + $"{GridAggregateFormat.Count(maxCells)}. Nothing was totalled — a partial total would look like the real one. "
-                       + "Select less, or raise \"Maximum cells\" under SQLExtended Settings → Grid Aggregates.");
-            SetStatus("Selection too large.");
+            ShowNotice(Loc.Instance.Format("L_Selection_is_0_cells_the_limit_is_1_Nothin_d91fac67", GridAggregateFormat.Count(read.SelectedCells), GridAggregateFormat.Count(maxCells)));
+            SetStatus(Loc.Instance["L_Selection_too_large_3fb7d4df"]);
             return;
         }
 
@@ -103,13 +102,12 @@ public partial class AggregatesControl : UserControl, GridAggregatesWatcher.IGri
             approximate |= column.Approximate;
 
         if (approximate)
-            ShowNotice("Some totals were computed in floating point because a value did not fit an exact decimal "
-                       + "(a float column, or a total beyond decimal's range). Their last digits may be off.");
+            ShowNotice(Loc.Instance["L_Some_totals_were_computed_in_floating_poin_a8e53ae2"]);
         else
             HideNotice();
 
-        string columnWord = result.Columns.Count == 1 ? "column" : "columns";
-        SetStatus($"{GridAggregateFormat.Count(result.TotalCells)} cells selected across {result.Columns.Count} {columnWord}.");
+        string columnWord = result.Columns.Count == 1 ? Loc.Instance["L_column_aa60230a"] : Loc.Instance["L_columns_4f1b1dbe"];
+        SetStatus(Loc.Instance.Format("L_0_cells_selected_across_1_2_b4fb5e81", GridAggregateFormat.Count(result.TotalCells), result.Columns.Count, columnWord));
     }
 
     private static AggregateRow ToRow(GridColumnAggregate column, bool isTotal) => new()
@@ -164,8 +162,8 @@ public partial class AggregatesControl : UserControl, GridAggregatesWatcher.IGri
             text.AppendLine();
         }
 
-        try { Clipboard.SetText(text.ToString()); SetStatus("Copied to the clipboard."); }
-        catch (Exception ex) { SetStatus($"Copy failed: {ex.Message}"); }
+        try { Clipboard.SetText(text.ToString()); SetStatus(Loc.Instance["L_Copied_to_the_clipboard_fee2a7f7"]); }
+        catch (Exception ex) { SetStatus(Loc.Instance.Format("L_Copy_failed_0_63340d65", ex.Message)); }
     }
 
     /// <summary>The columns currently on screen, so Copy produces what is being looked at rather than

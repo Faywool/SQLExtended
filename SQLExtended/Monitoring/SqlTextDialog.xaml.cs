@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Monitoring;
 
@@ -40,7 +41,7 @@ public partial class SqlTextDialog : Window
         SqlEditor.Select(idx, select.Trim().Length);
         var loc = SqlEditor.Document.GetLocation(idx);
         SqlEditor.ScrollTo(loc.Line, loc.Column);
-        StatusText.Text = "The running statement is selected.";
+        StatusText.Text = Loc.Instance["L_The_running_statement_is_selected_6a8e617d"];
     }
 
     /// <summary>
@@ -86,11 +87,11 @@ public partial class SqlTextDialog : Window
         try
         {
             Clipboard.SetText(SqlEditor.Text);
-            StatusText.Text = "Copied to clipboard.";
+            StatusText.Text = Loc.Instance["L_Copied_to_clipboard_46322ff3"];
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Copy failed: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Copy_failed_0_63340d65", ex.Message);
         }
     }
 }

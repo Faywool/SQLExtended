@@ -4,6 +4,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using SQLExtended.Diagnostics;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.Linq;
@@ -98,20 +99,21 @@ internal static class UnsafeDmlGuard
         ThreadHelper.ThrowIfNotOnUIThread();
 
         var text = new StringBuilder();
-        text.Append(result.Findings.Count == 1 ? "This statement has no WHERE clause" : $"These {result.Findings.Count} statements have no WHERE clause")
-            .Append(" and will affect every row of the table")
-            .AppendLine(DescribeConnection() is { } where ? $" on {where}:" : ":")
+        text.Append(result.Findings.Count == 1
+                ? Loc.Instance["L_This_statement_has_no_WHERE_clause_and_wil_49445ccd"]
+                : Loc.Instance.Format("L_These_0_statements_have_no_WHERE_clause_an_40339fbf", result.Findings.Count))
+            .AppendLine(DescribeConnection() is { } where ? Loc.Instance.Format("L_on_0_f670d128", where) : ":")
             .AppendLine();
 
         foreach (var f in result.Findings.Take(MaxListed))
-            text.AppendLine($"  Line {f.Line}: {f.Kind} {f.Target}").AppendLine($"      {f.Snippet}");
+            text.AppendLine(Loc.Instance.Format("L_Line_0_1_2_265c7905", f.Line, f.Kind, f.Target)).AppendLine($"      {f.Snippet}");
         if (result.Findings.Count > MaxListed)
-            text.AppendLine($"  … and {result.Findings.Count - MaxListed} more");
+            text.AppendLine(Loc.Instance.Format("L_and_0_more_ac12b396", result.Findings.Count - MaxListed));
 
-        text.AppendLine().Append("Execute anyway?");
+        text.AppendLine().Append(Loc.Instance["L_Execute_anyway_2d4277ed"]);
 
         // DEFBUTTON_SECOND puts the focus on No: an Enter pressed out of habit must not run it.
-        int answer = VsShellUtilities.ShowMessageBox(_serviceProvider, text.ToString(), "SQLExtended — UPDATE/DELETE without WHERE",
+        int answer = VsShellUtilities.ShowMessageBox(_serviceProvider, text.ToString(), Loc.Instance["L_SQLExtended_UPDATE_DELETE_without_WHERE_039fceb9"],
             OLEMSGICON.OLEMSGICON_WARNING, OLEMSGBUTTON.OLEMSGBUTTON_YESNO, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_SECOND);
 
         bool run = answer == (int)Microsoft.VisualStudio.VSConstants.MessageBoxResult.IDYES;
@@ -127,7 +129,7 @@ internal static class UnsafeDmlGuard
             string connStr = ConnectionHelper.GetActiveConnectionString();
             if (string.IsNullOrEmpty(connStr)) return null;
             var builder = new SqlConnectionStringBuilder(connStr);
-            return string.IsNullOrEmpty(builder.InitialCatalog) ? builder.DataSource : $"[{builder.InitialCatalog}] on {builder.DataSource}";
+            return string.IsNullOrEmpty(builder.InitialCatalog) ? builder.DataSource : Loc.Instance.Format("L_0_on_1_a9659e20", builder.InitialCatalog, builder.DataSource);
         }
         catch
         {

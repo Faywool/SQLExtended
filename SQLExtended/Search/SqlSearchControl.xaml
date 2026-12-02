@@ -209,7 +209,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="{loc:Loc L_Databases_6e2890f8}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11"
                                VerticalAlignment="Center" Margin="0,0,6,2"/>
-                    <Button Grid.Column="1" Content="All" Style="{StaticResource ToolButton}"
+                    <Button Grid.Column="1" Content="{loc:Loc Search_All}" Style="{StaticResource ToolButton}"
                             Click="SelectAllDatabases_Click" FontSize="10" Padding="4,1" Margin="0,0,2,2"/>
                     <Button Grid.Column="2" Content="{loc:Loc L_None_6eef6648}" Style="{StaticResource ToolButton}"
                             Click="SelectNoDatabases_Click" FontSize="10" Padding="4,1" Margin="0,0,0,2"/>
@@ -300,6 +300,7 @@
                         <MenuItem Header="{loc:Loc L_Open_in_Schema_Viewer_6eaf549b}" Click="ViewSchemaDialog_Click"/>
                         <MenuItem Header="{loc:Loc L_Open_Job_Properties_aaab22fa}" Click="OpenJobProperties_Click"/>
                         <MenuItem Header="{loc:Loc L_Copy_Name_ba659e07}" Click="CopyName_Click"/>
+            <MenuItem Header="{loc:Loc Search_LocateInObjectExplorer}" Click="LocateInObjectExplorer_Click"/>
                         <MenuItem Header="{loc:Loc L_Copy_Qualified_Name_b5b86e62}" Click="CopyQualifiedName_Click"/>
                         <MenuItem Header="{loc:Loc L_Copy_Schema_Script_d85acdf9}" Click="CopySchemaScript_Click"/>
                         <Separator/>
@@ -414,7 +415,7 @@
                             Background="{DynamicResource SqlxSurface}"
                             BorderBrush="{DynamicResource SqlxBorderSubtle}"
                             BorderThickness="0,1,0,0">
-                    <TabItem Header="Schema" x:Name="SchemaTab">
+                    <TabItem Header="{loc:Loc Search_SchemaTab}" x:Name="SchemaTab">
                         <avalonedit:TextEditor x:Name="PreviewEditor"
                                  IsReadOnly="True"
                                  ShowLineNumbers="True"

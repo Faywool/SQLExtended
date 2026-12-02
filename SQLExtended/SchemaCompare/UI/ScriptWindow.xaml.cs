@@ -25,6 +25,7 @@ public partial class ScriptWindow : Window
     private readonly CompareSettings _settings;
     private readonly string _leftPath, _rightPath, _scope;
     private readonly bool _ready;
+    private static string Plural(long n) => n == 1 || Loc.Instance.Language == Loc.SimplifiedChinese ? "" : "s";
     private bool _edited, _generating;
     private string _generated = "";
 
@@ -36,8 +37,8 @@ public partial class ScriptWindow : Window
         (_settings.ScriptLeftToRight ? LeftToRight : RightToLeft).IsChecked = true;
         IncludeDrops.IsChecked = _settings.ScriptIncludeDrops;
         UseTransaction.IsChecked = _settings.ScriptUseTransaction;
-        LeftToRight.ToolTip = "Script for the right: " + rightPath;
-        RightToLeft.ToolTip = "Script for the left: " + leftPath;
+        LeftToRight.ToolTip = Loc.Instance.Format("L_Script_for_the_right_0_b926838f", rightPath);
+        RightToLeft.ToolTip = Loc.Instance.Format("L_Script_for_the_left_0_4dda0419", leftPath);
 
         Editor.SetResourceReference(Control.BackgroundProperty, "SqlxSurface");
         Editor.SetResourceReference(Control.ForegroundProperty, "SqlxText");
@@ -83,8 +84,10 @@ public partial class ScriptWindow : Window
             LeftToRight = LeftToRight.IsChecked == true, IncludeDrops = IncludeDrops.IsChecked == true, UseTransaction = UseTransaction.IsChecked == true,
             LeftName = _leftPath, RightName = _rightPath,
         };
-        TargetText.Text = $"Run against the {(options.LeftToRight ? "right" : "left")}: {(options.LeftToRight ? _rightPath : _leftPath)}   ·   {_scope}";
-        StatusText.Text = "Writing the script…";
+        TargetText.Text = Loc.Instance.Format("L_Run_against_the_0_1_2_2b1bd141",
+            options.LeftToRight ? Loc.Instance["L_right_d27a1f11"] : Loc.Instance["L_left_12c0f1fb"],
+            options.LeftToRight ? _rightPath : _leftPath, _scope);
+        StatusText.Text = Loc.Instance["L_Writing_the_script_8b9f4fca"];
         Cursor = System.Windows.Input.Cursors.AppStarting;
 
         try
@@ -97,14 +100,13 @@ public partial class ScriptWindow : Window
             Editor.ScrollToHome();
             _edited = false;
 
-            StatusText.Text = $"{script.Created} to create, {script.Altered} to change, {script.Dropped} to drop"
-                + (script.NotDropped.Count > 0 ? $", {script.NotDropped.Count} only on the target and left alone" : "")
-                + ". Review it before running it.";
-            WarningText.Text = script.Warnings.Count == 0 ? "" : $"⚠ {script.Warnings.Count} warning{(script.Warnings.Count == 1 ? "" : "s")}: see the top of the script";
+            string onlyOnTarget = script.NotDropped.Count > 0 ? Loc.Instance.Format("L_0_only_on_the_target_and_left_alone_e78fbad2", script.NotDropped.Count) : "";
+            StatusText.Text = Loc.Instance.Format("L_0_to_create_1_to_change_2_to_drop_3_Review_d034861f", script.Created, script.Altered, script.Dropped, onlyOnTarget);
+            WarningText.Text = script.Warnings.Count == 0 ? "" : Loc.Instance.Format("L_0_warning_1_see_the_top_of_the_script_b8dd9c63", script.Warnings.Count, Plural(script.Warnings.Count));
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Couldn't write the script: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Couldn_t_write_the_script_0_39d12b5b", ex.Message);
         }
         finally
         {
@@ -116,7 +118,7 @@ public partial class ScriptWindow : Window
     private void OnCopy(object sender, RoutedEventArgs e)
     {
         Clipboard.SetText(Editor.Text);
-        StatusText.Text = "Copied to the clipboard.";
+        StatusText.Text = Loc.Instance["L_Copied_to_the_clipboard_fee2a7f7"];
     }
 
     private void OnSave(object sender, RoutedEventArgs e)
@@ -125,8 +127,8 @@ public partial class ScriptWindow : Window
         string name = Path.GetFileName((target ?? "").TrimEnd('\\', '/'));
         var dialog = new SaveFileDialog
         {
-            Title = "Save the change script",
-            Filter = "SQL scripts (*.sql)|*.sql|All files (*.*)|*.*",
+            Title = Loc.Instance["L_Save_the_change_script_f4de3808"],
+            Filter = Loc.Instance["L_SQL_scripts_sql_sql_All_files_90ca4429"],
             FileName = $"Change script{(string.IsNullOrEmpty(name) ? "" : " for " + name)} {DateTime.Now:yyyy-MM-dd HHmm}.sql",
         };
         if (!string.IsNullOrEmpty(_settings.ScriptFolder) && Directory.Exists(_settings.ScriptFolder)) dialog.InitialDirectory = _settings.ScriptFolder;
@@ -138,11 +140,11 @@ public partial class ScriptWindow : Window
             File.WriteAllText(dialog.FileName, Editor.Text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             _settings.ScriptFolder = Path.GetDirectoryName(dialog.FileName);
             _settings.Save();
-            StatusText.Text = "Saved " + dialog.FileName;
+            StatusText.Text = Loc.Instance.Format("L_Saved_0_6d7ea191", dialog.FileName);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Couldn't save: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Couldn_t_save_0_75186118", ex.Message);
         }
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using SQLExtended.Cache;
 using SQLExtended.Export;
+using SQLExtended.Localization;
 using SQLExtended.Search;
 using SQLExtended.Validation;
 using System;
@@ -133,50 +134,50 @@ internal static class ObjectExplorerMenuService
         switch (ctx.Kind)
         {
             case ObjectExplorerHelper.NodeKind.Server:
-                AddItem(menu, tree, "Validate Schema…", () => OpenValidation(ctx));
-                AddItem(menu, tree, "Search in Database…", () => OpenSearch(ctx));
-                AddItem(menu, tree, "Refresh All Cached Databases", RefreshAll);
+                AddItem(menu, tree, Loc.Instance["L_Validate_Schema_edd9ac46"], () => OpenValidation(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Search_in_Database_0e9ef5fe"], () => OpenSearch(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Refresh_All_Cached_Databases_25fd740c"], RefreshAll);
                 menu.DropDownItems.Add(new ToolStripSeparator { Tag = OurItemTag });
 
                 // All four dashboards from the server node: each is pinned to the connection it is opened with, and
                 // this node is the only place that offers every server connected in Object Explorer without needing
                 // a query window on it first.
-                AddItem(menu, tree, "Performance Monitor…", () => OpenPerfDashboard(ctx));
-                AddItem(menu, tree, "Always On Monitor…", () => OpenAgDashboard(ctx));
-                AddItem(menu, tree, "Replication Monitor…", () => OpenReplDashboard(ctx));
-                AddItem(menu, tree, "Agent Jobs Dashboard…", () => OpenJobsDashboard(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Performance_Monitor_72aeb62e"], () => OpenPerfDashboard(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Always_On_Monitor_84299945"], () => OpenAgDashboard(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Replication_Monitor_99a79a2a"], () => OpenReplDashboard(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Agent_Jobs_Dashboard_bf559c30"], () => OpenJobsDashboard(ctx));
                 break;
 
             case ObjectExplorerHelper.NodeKind.Database:
-                AddItem(menu, tree, "Validate Schema…", () => OpenValidation(ctx));
-                AddItem(menu, tree, "Search in Database…", () => OpenSearch(ctx));
-                AddItem(menu, tree, "Refresh Schema Cache", () => RefreshDatabase(ctx));
-                AddItem(menu, tree, "Export Schema…", () => ExportDatabase(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Validate_Schema_edd9ac46"], () => OpenValidation(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Search_in_Database_0e9ef5fe"], () => OpenSearch(ctx));
+                AddItem(menu, tree, Loc.Instance["Menu_RefreshSchemaCache"], () => RefreshDatabase(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Export_Schema_2deec7e4"], () => ExportDatabase(ctx));
                 break;
 
             case ObjectExplorerHelper.NodeKind.Table:
             case ObjectExplorerHelper.NodeKind.View:
-                AddItem(menu, tree, "View Schema", () => ViewSchema(ctx));
-                AddItem(menu, tree, "Export Object…", () => ExportObject(ctx));
-                AddItem(menu, tree, "Refresh Schema Cache", () => RefreshDatabase(ctx));
+                AddItem(menu, tree, Loc.Instance["Menu_ViewSchema"], () => ViewSchema(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Export_Object_14808032"], () => ExportObject(ctx));
+                AddItem(menu, tree, Loc.Instance["Menu_RefreshSchemaCache"], () => RefreshDatabase(ctx));
                 break;
 
             case ObjectExplorerHelper.NodeKind.JobsFolder:
             case ObjectExplorerHelper.NodeKind.Job:
-                AddItem(menu, tree, "Agent Jobs Dashboard…", () => OpenJobsDashboard(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Agent_Jobs_Dashboard_bf559c30"], () => OpenJobsDashboard(ctx));
                 break;
 
             // Anywhere in the Always On or replication subtrees, offer the dashboard for that subject — and the
             // Performance one too, since "the AG is behind" and "replication is behind" both turn into a question
             // about the server underneath more often than not.
             case ObjectExplorerHelper.NodeKind.AlwaysOn:
-                AddItem(menu, tree, "Always On Monitor…", () => OpenAgDashboard(ctx));
-                AddItem(menu, tree, "Performance Monitor…", () => OpenPerfDashboard(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Always_On_Monitor_84299945"], () => OpenAgDashboard(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Performance_Monitor_72aeb62e"], () => OpenPerfDashboard(ctx));
                 break;
 
             case ObjectExplorerHelper.NodeKind.Replication:
-                AddItem(menu, tree, "Replication Monitor…", () => OpenReplDashboard(ctx));
-                AddItem(menu, tree, "Performance Monitor…", () => OpenPerfDashboard(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Replication_Monitor_99a79a2a"], () => OpenReplDashboard(ctx));
+                AddItem(menu, tree, Loc.Instance["L_Performance_Monitor_72aeb62e"], () => OpenPerfDashboard(ctx));
                 break;
 
             default:
@@ -256,14 +257,14 @@ internal static class ObjectExplorerMenuService
         if (string.IsNullOrEmpty(ctx.ConnectionString) || string.IsNullOrEmpty(ctx.Database))
             return;
 
-        CacheStatusBar.SetText($"Schema: Refreshing {ctx.Database}...");
+        CacheStatusBar.SetText(Loc.Instance.Format("L_Schema_Refreshing_0_f46e7c92", ctx.Database));
         _ = Task.Run(async () =>
             await SchemaCache.Instance.LoadDatabaseAsync(ctx.ConnectionString, ctx.Database, forceFullRefresh: true));
     }
 
     private static void RefreshAll()
     {
-        CacheStatusBar.SetText("Schema: Refreshing all databases...");
+        CacheStatusBar.SetText(Loc.Instance["L_Schema_Refreshing_all_databases_729af9d1"]);
         SchemaCache.Instance.RefreshAllAsync();
     }
 
@@ -282,49 +283,49 @@ internal static class ObjectExplorerMenuService
 
     private static void ExportDatabase(ObjectExplorerHelper.NodeContext ctx)
     {
-        string path = PromptForSqlFile($"{ctx.Database}_schema.sql", "Export Database Schema");
+        string path = PromptForSqlFile($"{ctx.Database}_schema.sql", Loc.Instance["L_Export_Database_Schema_0e1f258f"]);
         if (path == null)
             return;
 
         string connStr = ctx.ConnectionString;
         string db = ctx.Database;
-        CacheStatusBar.SetText($"Schema: Exporting {db}...");
+        CacheStatusBar.SetText(Loc.Instance.Format("L_Schema_Exporting_0_c848f09d", db));
         _ = Task.Run(() =>
         {
             try
             {
                 SchemaExportService.ExportDatabase(connStr, db, path);
-                CacheStatusBar.SetText($"Schema: Exported {db}");
+                CacheStatusBar.SetText(Loc.Instance.Format("L_Schema_Exported_0_502f4faa", db));
             }
             catch (Exception ex)
             {
-                CacheStatusBar.SetText("Schema: Export failed");
-                _ = ShowErrorAsync($"Export failed: {ex.Message}");
+                CacheStatusBar.SetText(Loc.Instance["L_Schema_Export_failed_47d52d88"]);
+                _ = ShowErrorAsync(Loc.Instance.Format("L_Export_failed_0_d5aaea95", ex.Message));
             }
         });
     }
 
     private static void ExportObject(ObjectExplorerHelper.NodeContext ctx)
     {
-        string path = PromptForSqlFile($"{ctx.QualifiedObjectName}.sql", "Export Object Schema");
+        string path = PromptForSqlFile($"{ctx.QualifiedObjectName}.sql", Loc.Instance["L_Export_Object_Schema_5c34e3eb"]);
         if (path == null)
             return;
 
         string connStr = ctx.ConnectionString;
         string schema = ctx.Schema;
         string name = ctx.ObjectName;
-        CacheStatusBar.SetText($"Schema: Exporting {ctx.QualifiedObjectName}...");
+        CacheStatusBar.SetText(Loc.Instance.Format("L_Schema_Exporting_0_c848f09d", ctx.QualifiedObjectName));
         _ = Task.Run(() =>
         {
             try
             {
                 SchemaExportService.ExportObject(connStr, schema, name, path);
-                CacheStatusBar.SetText("Schema: Export complete");
+                CacheStatusBar.SetText(Loc.Instance["L_Schema_Export_complete_0705d7b6"]);
             }
             catch (Exception ex)
             {
-                CacheStatusBar.SetText("Schema: Export failed");
-                _ = ShowErrorAsync($"Export failed: {ex.Message}");
+                CacheStatusBar.SetText(Loc.Instance["L_Schema_Export_failed_47d52d88"]);
+                _ = ShowErrorAsync(Loc.Instance.Format("L_Export_failed_0_d5aaea95", ex.Message));
             }
         });
     }
@@ -355,7 +356,7 @@ internal static class ObjectExplorerMenuService
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Title = title,
-            Filter = "SQL script (*.sql)|*.sql|All files (*.*)|*.*",
+            Filter = Loc.Instance["L_SQL_script_sql_sql_All_files_859f8ee4"],
             DefaultExt = ".sql",
             AddExtension = true,
             FileName = SanitizeFileName(defaultFileName)

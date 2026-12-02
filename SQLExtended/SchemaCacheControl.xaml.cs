@@ -65,6 +65,8 @@ public partial class SchemaCacheControl : UserControl
     private static string SelectionKeyForServer(string connectionKey) => $"s|{connectionKey}";
     private static string SelectionKeyForDatabase(string connectionKey, string database) => $"d|{connectionKey}|{database}";
 
+    private static string Plural(long n) => n == 1 || Loc.Instance.Language == Loc.SimplifiedChinese ? "" : "s";
+
     public SchemaCacheControl()
     {
         InitializeComponent();
@@ -184,7 +186,7 @@ public partial class SchemaCacheControl : UserControl
                     Children = linkedHidden && LinkedServerCache.Instance.GetServersState(g.Key, out _) == LinkedLoadState.NotLoaded
                         ? dbs.Cast<object>().ToList()
                         : dbs.Cast<object>().Append(linked).ToList(),
-                    Summary = $"{dbs.Count} database{(dbs.Count == 1 ? "" : "s")} · {objects:N0} object{(objects == 1 ? "" : "s")}",
+                    Summary = Loc.Instance.Format("L_0_database_1_2_N0_object_3_ae9a36f3", dbs.Count, Plural(dbs.Count), objects, Plural(objects)),
                     IsExpanded = !_collapsedServers.Contains(g.Key),
                     IsSelected = _selectedKey == SelectionKeyForServer(g.Key)
                 };
@@ -219,8 +221,7 @@ public partial class SchemaCacheControl : UserControl
         {
             int dbCount = servers.Sum(s => s.Databases.Count);
             int objCount = snapshot.Sum(e => e.ObjectCount);
-            StatusText.Text = $"{servers.Count} server{(servers.Count == 1 ? "" : "s")} · " +
-                              $"{dbCount} database{(dbCount == 1 ? "" : "s")} · {objCount:N0} objects cached";
+            StatusText.Text = Loc.Instance.Format("L_0_server_1_2_database_3_4_N0_objects_cache_27ce815c", servers.Count, Plural(servers.Count), dbCount, Plural(dbCount), objCount);
         }
     }
 
@@ -269,11 +270,11 @@ public partial class SchemaCacheControl : UserControl
 
         if (targets.Count == 0)
         {
-            StatusText.Text = "No connected server available — open a query window first.";
+            StatusText.Text = Loc.Instance["L_No_connected_server_available_open_a_query_8d615ae6"];
             return;
         }
 
-        StatusText.Text = "Enumerating databases…";
+        StatusText.Text = Loc.Instance["L_Enumerating_databases_e3b0d0ba"];
 
         _ = Task.Run(() =>
         {
@@ -290,8 +291,8 @@ public partial class SchemaCacheControl : UserControl
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 StatusText.Text = dbTotal == 0
-                    ? "No databases found to cache."
-                    : $"Loading {dbTotal} database{(dbTotal == 1 ? "" : "s")} into the cache…";
+                    ? Loc.Instance["L_No_databases_found_to_cache_9821b50a"]
+                    : Loc.Instance.Format("L_Loading_0_database_1_into_the_cache_5ffa0f3f", dbTotal, Plural(dbTotal));
                 Rebuild();
             }));
         });
@@ -331,7 +332,7 @@ public partial class SchemaCacheControl : UserControl
         if ((sender as MenuItem)?.DataContext is DatabaseNode node)
         {
             SchemaCache.Instance.ClearDatabase(node.ConnectionKey, node.Name);
-            StatusText.Text = $"Removed {node.ConnectionKey} / {node.Name} from cache";
+            StatusText.Text = Loc.Instance.Format("L_Removed_0_1_from_cache_460ea167", node.ConnectionKey, node.Name);
             Rebuild();
         }
     }
@@ -353,8 +354,8 @@ public partial class SchemaCacheControl : UserControl
             foreach (var db in node.Databases)
                 if (RefreshDatabase(db, silent: true)) refreshed++;
             StatusText.Text = refreshed > 0
-                ? $"Refreshing {refreshed} database{(refreshed == 1 ? "" : "s")} on {node.Name}…"
-                : $"No connection available to refresh {node.Name} — open a query window on it first.";
+                ? Loc.Instance.Format("L_Refreshing_0_database_1_on_2_3f70eda2", refreshed, Plural(refreshed), node.Name)
+                : Loc.Instance.Format("L_No_connection_available_to_refresh_0_open_68038607", node.Name);
         }
     }
 
@@ -364,7 +365,7 @@ public partial class SchemaCacheControl : UserControl
         {
             foreach (var db in node.Databases.ToList())
                 SchemaCache.Instance.ClearDatabase(node.ConnectionKey, db.Name);
-            StatusText.Text = $"Removed {node.Name} from cache";
+            StatusText.Text = Loc.Instance.Format("L_Removed_0_from_cache_da5f8650", node.Name);
             Rebuild();
         }
     }
@@ -398,17 +399,17 @@ public partial class SchemaCacheControl : UserControl
                 StateBrush = BrushFor(ls.DatabasesState),
                 StateText = ls.DatabasesState switch
                 {
-                    LinkedLoadState.Ready => $"Databases read {(ls.DatabasesLoadedUtc.HasValue ? RelativeTime(ls.DatabasesLoadedUtc.Value) : "")}",
-                    LinkedLoadState.Loading => "Reading databases…",
-                    LinkedLoadState.Failed => "Could not read databases: " + ls.DatabasesError,
-                    _ => "Databases not read — right-click to load"
+                    LinkedLoadState.Ready => Loc.Instance.Format("L_Databases_read_0_11d41aaa", ls.DatabasesLoadedUtc.HasValue ? RelativeTime(ls.DatabasesLoadedUtc.Value) : ""),
+                    LinkedLoadState.Loading => Loc.Instance["L_Reading_databases_93a92886"],
+                    LinkedLoadState.Failed => Loc.Instance.Format("L_Could_not_read_databases_0_234b5110", ls.DatabasesError),
+                    _ => Loc.Instance["L_Databases_not_read_right_click_to_load_e4f44c42"]
                 },
                 Detail = ls.DatabasesState switch
                 {
-                    LinkedLoadState.Ready => $"{ls.Databases.Count:N0} database{(ls.Databases.Count == 1 ? "" : "s")}",
-                    LinkedLoadState.Loading => "loading…",
-                    LinkedLoadState.Failed => "failed",
-                    _ => "name only"
+                    LinkedLoadState.Ready => Loc.Instance.Format("L_0_N0_database_1_5c7da426", ls.Databases.Count, Plural(ls.Databases.Count)),
+                    LinkedLoadState.Loading => Loc.Instance["L_loading_fd3e3d92"],
+                    LinkedLoadState.Failed => Loc.Instance["L_failed_5f5f8758"],
+                    _ => Loc.Instance["L_name_only_95650822"]
                 },
                 Databases = ls.Databases.Select(d => new LinkedDatabaseNode
                 {
@@ -419,16 +420,16 @@ public partial class SchemaCacheControl : UserControl
                     StateBrush = BrushFor(d.ObjectsState),
                     StateText = d.ObjectsState switch
                     {
-                        LinkedLoadState.Ready => "Tables and views read",
-                        LinkedLoadState.Loading => "Reading tables and views…",
-                        LinkedLoadState.Failed => "Could not read tables and views: " + d.ObjectsError,
-                        _ => "Tables not read — right-click to load"
+                        LinkedLoadState.Ready => Loc.Instance["L_Tables_and_views_read_b3cac098"],
+                        LinkedLoadState.Loading => Loc.Instance["L_Reading_tables_and_views_d6ec9bba"],
+                        LinkedLoadState.Failed => Loc.Instance.Format("L_Could_not_read_tables_and_views_0_a05caefc", d.ObjectsError),
+                        _ => Loc.Instance["L_Tables_not_read_right_click_to_load_c34b08e0"]
                     },
                     Detail = d.ObjectsState switch
                     {
                         LinkedLoadState.Ready => LinkedObjectSummary(d),
-                        LinkedLoadState.Loading => "loading…",
-                        LinkedLoadState.Failed => "failed",
+                        LinkedLoadState.Loading => Loc.Instance["L_loading_fd3e3d92"],
+                        LinkedLoadState.Failed => Loc.Instance["L_failed_5f5f8758"],
                         _ => ""
                     }
                 }).ToList()
@@ -439,14 +440,14 @@ public partial class SchemaCacheControl : UserControl
         group.Servers = servers;
         group.Summary = state switch
         {
-            LinkedLoadState.Ready => servers.Count == 0 ? "none" : $"{servers.Count}",
-            LinkedLoadState.Loading => "reading…",
-            LinkedLoadState.Failed => "could not be read",
-            _ => "not read yet"
+            LinkedLoadState.Ready => servers.Count == 0 ? Loc.Instance["L_none_71f8e797"] : $"{servers.Count}",
+            LinkedLoadState.Loading => Loc.Instance["L_reading_a21aea0e"],
+            LinkedLoadState.Failed => Loc.Instance["L_could_not_be_read_455c8aeb"],
+            _ => Loc.Instance["L_not_read_yet_15c59711"]
         };
         group.StateText = state == LinkedLoadState.Failed
-            ? "Could not read sys.servers: " + error
-            : state == LinkedLoadState.NotLoaded ? "Right-click to read this server's linked servers" : null;
+            ? Loc.Instance.Format("L_Could_not_read_sys_servers_0_4b8a2be2", error)
+            : state == LinkedLoadState.NotLoaded ? Loc.Instance["L_Right_click_to_read_this_server_s_linked_s_d8dda743"] : null;
 
         foreach (var node in group.AllNodes())
         {
@@ -459,9 +460,9 @@ public partial class SchemaCacheControl : UserControl
 
     private static string LinkedObjectSummary(LinkedDatabaseSnapshot d)
     {
-        var parts = new List<string> { $"{d.TableCount:N0} table{(d.TableCount == 1 ? "" : "s")}", $"{d.ViewCount:N0} view{(d.ViewCount == 1 ? "" : "s")}" };
-        if (d.OtherCount > 0) parts.Add($"{d.OtherCount:N0} synonym{(d.OtherCount == 1 ? "" : "s")}");
-        if (d.TablesWithColumns > 0) parts.Add($"columns for {d.TablesWithColumns:N0}");
+        var parts = new List<string> { Loc.Instance.Format("L_0_N0_table_1_48e6eecc", d.TableCount, Plural(d.TableCount)), Loc.Instance.Format("L_0_N0_view_1_b1767e6a", d.ViewCount, Plural(d.ViewCount)) };
+        if (d.OtherCount > 0) parts.Add(Loc.Instance.Format("L_0_N0_synonym_1_b86fd7d7", d.OtherCount, Plural(d.OtherCount)));
+        if (d.TablesWithColumns > 0) parts.Add(Loc.Instance.Format("L_columns_for_0_N0_45b49fe5", d.TablesWithColumns));
         return string.Join(" · ", parts);
     }
 
@@ -485,7 +486,7 @@ public partial class SchemaCacheControl : UserControl
                                                              .Select(e => e.ConnectionString).FirstOrDefault(c => !string.IsNullOrEmpty(c))
                     ?? TryActiveConnectionFor(connectionKey);
         if (string.IsNullOrEmpty(cs))
-            SetStatus($"No connection available to {connectionKey} — open a query window on it first.", sticky: true);
+            SetStatus(Loc.Instance.Format("L_No_connection_available_to_0_open_a_query_d9ee2c37", connectionKey), sticky: true);
         return cs;
     }
 
@@ -495,7 +496,7 @@ public partial class SchemaCacheControl : UserControl
         if ((sender as MenuItem)?.DataContext is not LinkedGroupNode node || LinkedConnectionFor(node.ConnectionKey) is not { } cs)
             return;
         LinkedServerCache.Instance.Refresh(node.ConnectionKey, server: null, reloadDatabases: false, connectionString: cs);
-        SetStatus($"Reading the linked servers of {node.ConnectionKey}…");
+        SetStatus(Loc.Instance.Format("L_Reading_the_linked_servers_of_0_1bdfd98f", node.ConnectionKey));
     }
 
     private void RefreshLinkedServer_Click(object sender, RoutedEventArgs e)
@@ -505,7 +506,7 @@ public partial class SchemaCacheControl : UserControl
             return;
         _expandedLinked.Add(node.Key);
         LinkedServerCache.Instance.Refresh(node.ConnectionKey, node.Name, reloadDatabases: true, connectionString: cs);
-        SetStatus($"Reading the databases on linked server {node.Name}…");
+        SetStatus(Loc.Instance.Format("L_Reading_the_databases_on_linked_server_0_bb9fb9ea", node.Name));
     }
 
     private void RefreshLinkedDatabase_Click(object sender, RoutedEventArgs e)
@@ -514,7 +515,7 @@ public partial class SchemaCacheControl : UserControl
         if ((sender as MenuItem)?.DataContext is not LinkedDatabaseNode node || LinkedConnectionFor(node.ConnectionKey) is not { } cs)
             return;
         LinkedServerCache.Instance.RefreshDatabase(node.ConnectionKey, node.ServerName, node.Name, connectionString: cs);
-        SetStatus($"Reading the tables and views in {node.ServerName}.{node.Name}…");
+        SetStatus(Loc.Instance.Format("L_Reading_the_tables_and_views_in_0_1_3f467ef6", node.ServerName, node.Name));
     }
 
     private void CopyLinkedName_Click(object sender, RoutedEventArgs e)
@@ -539,7 +540,7 @@ public partial class SchemaCacheControl : UserControl
         if (_exporting)
         {
             _exportCts?.Cancel();
-            StatusText.Text = "Cancelling export…";
+            StatusText.Text = Loc.Instance["L_Cancelling_export_23533fa5"];
             return;
         }
 
@@ -555,7 +556,7 @@ public partial class SchemaCacheControl : UserControl
                 StartExport(server.ConnectionKey, server.Databases, folderPerDatabase: true);
                 break;
             default:
-                SetStatus("Select a server or a database in the tree first, then click Export.", sticky: true);
+                SetStatus(Loc.Instance["L_Select_a_server_or_a_database_in_the_tree_fa8df588"], sticky: true);
                 break;
         }
     }
@@ -590,7 +591,7 @@ public partial class SchemaCacheControl : UserControl
         // button caption, and both would be writing into the same tree.
         if (_exporting)
         {
-            SetStatus("An export is already running — wait for it to finish, or press Cancel export.", sticky: true);
+            SetStatus(Loc.Instance["L_An_export_is_already_running_wait_for_it_t_a397a433"], sticky: true);
             return;
         }
 
@@ -603,7 +604,7 @@ public partial class SchemaCacheControl : UserControl
 
         if (databases.Count == 0)
         {
-            SetStatus($"Nothing is cached for {connectionKey} to export.", sticky: true);
+            SetStatus(Loc.Instance.Format("L_Nothing_is_cached_for_0_to_export_67acd93e", connectionKey), sticky: true);
             return;
         }
 
@@ -614,7 +615,7 @@ public partial class SchemaCacheControl : UserControl
 
         if (string.IsNullOrEmpty(connStr))
         {
-            SetStatus($"No connection available to export {connectionKey} — open a query window on it first.", sticky: true);
+            SetStatus(Loc.Instance.Format("L_No_connection_available_to_export_0_open_a_4c364afc", connectionKey), sticky: true);
             return;
         }
 
@@ -622,8 +623,8 @@ public partial class SchemaCacheControl : UserControl
 
         string folder = PromptForFolder(
             folderPerDatabase
-                ? $"Export {databases.Count} cached database{(databases.Count == 1 ? "" : "s")} from {connectionKey} — one .sql file per object, in a folder per database."
-                : $"Export {connectionKey} / {databases[0]} — one .sql file per object, in a folder per object type.",
+                ? Loc.Instance.Format("L_Export_0_cached_database_1_from_2_one_sql_cdf883a7", databases.Count, Plural(databases.Count), connectionKey)
+                : Loc.Instance.Format("L_Export_0_1_one_sql_file_per_object_in_a_fo_1a6a57b0", connectionKey, databases[0]),
             settings.LastSchemaExportFolder);
 
         if (string.IsNullOrEmpty(folder)) return;
@@ -638,7 +639,7 @@ public partial class SchemaCacheControl : UserControl
             // Re-exporting over the top would leave the scripts of dropped objects in place, and the next
             // folder compare would report them as present on both servers.
             var answer = MessageBox.Show(
-                Loc.Instance.Format("Msg_SchemaCache_OverwriteConfirm", folder, existing, existing == 1 ? "" : "s"),
+                Loc.Instance.Format("Msg_SchemaCache_OverwriteConfirm", folder, existing, Plural(existing)),
                 Loc.Instance["MsgTitle_SchemaCache_ExportToFolder"], MessageBoxButton.YesNo, MessageBoxImage.Warning);
 
             if (answer != MessageBoxResult.Yes) return;
@@ -653,8 +654,8 @@ public partial class SchemaCacheControl : UserControl
         _exporting = true;
         StatusFooter.SetBusy(StatusText, true);
         _statusSticky = false;
-        ExportButton.Content = "Cancel export";
-        StatusText.Text = $"Exporting to {folder}…";
+        ExportButton.Content = Loc.Instance["L_Cancel_export_aefe7294"];
+        StatusText.Text = Loc.Instance.Format("L_Exporting_to_0_6c2dad9c", folder);
 
         _ = Task.Run(() =>
         {
@@ -685,13 +686,13 @@ public partial class SchemaCacheControl : UserControl
 
         _exporting = false;
         StatusFooter.SetBusy(StatusText, false);
-        ExportButton.Content = "Export…";
+        ExportButton.Content = Loc.Instance["L_Export_0a116345"];
         _exportCts?.Dispose();
         _exportCts = null;
 
         if (failure != null)
         {
-            SetStatus($"Export failed: {failure.Message}", sticky: true);
+            SetStatus(Loc.Instance.Format("L_Export_failed_0_d5aaea95", failure.Message), sticky: true);
             MessageBox.Show(Loc.Instance.Format("Msg_SchemaCache_ExportFailed", failure.Message), Loc.Instance["MsgTitle_SchemaCache_ExportToFolder"],
                 MessageBoxButton.OK, MessageBoxImage.Error);
             return;
@@ -699,24 +700,24 @@ public partial class SchemaCacheControl : UserControl
 
         if (result == null)
         {
-            SetStatus("Export produced no result.", sticky: true);
+            SetStatus(Loc.Instance["L_Export_produced_no_result_3939cf68"], sticky: true);
             return;
         }
 
-        string summary = $"{result.FilesWritten:N0} object script{(result.FilesWritten == 1 ? "" : "s")} written to {folder}";
-        if (result.Failed > 0) summary += $" · {result.Failed:N0} could not be scripted";
-        SetStatus(result.Cancelled ? "Export cancelled — " + summary : summary, sticky: true);
+        string summary = Loc.Instance.Format("L_0_N0_object_script_1_written_to_2_111584ee", result.FilesWritten, Plural(result.FilesWritten), folder);
+        if (result.Failed > 0) summary += Loc.Instance.Format("L_0_N0_could_not_be_scripted_4a114a96", result.Failed);
+        SetStatus(result.Cancelled ? Loc.Instance["L_Export_cancelled_17bdfc18"] + summary : summary, sticky: true);
 
         var message = new StringBuilder();
         message.AppendLine(result.Cancelled ? Loc.Instance["Msg_SchemaCache_ExportCancelledPartWay"] : Loc.Instance["Msg_SchemaCache_ExportComplete"]);
         message.AppendLine();
-        message.AppendLine(Loc.Instance.Format("Msg_SchemaCache_ExportFilesWritten", result.FilesWritten, result.FilesWritten == 1 ? "" : "s"));
+        message.AppendLine(Loc.Instance.Format("Msg_SchemaCache_ExportFilesWritten", result.FilesWritten, Plural(result.FilesWritten)));
         message.AppendLine(folder);
 
         if (result.Warnings.Count > 0)
         {
             message.AppendLine();
-            message.AppendLine(Loc.Instance.Format("Msg_SchemaCache_ExportWarnings", result.Warnings.Count, result.Warnings.Count == 1 ? "" : "s"));
+            message.AppendLine(Loc.Instance.Format("Msg_SchemaCache_ExportWarnings", result.Warnings.Count, Plural(result.Warnings.Count)));
             foreach (string warning in result.Warnings.Take(12))
                 message.AppendLine("  • " + warning);
             if (result.Warnings.Count > 12)
@@ -730,7 +731,7 @@ public partial class SchemaCacheControl : UserControl
         if (MessageBox.Show(message.ToString(), Loc.Instance["MsgTitle_SchemaCache_ExportToFolder"], MessageBoxButton.YesNo, icon) == MessageBoxResult.Yes)
         {
             try { Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true }); }
-            catch (Exception ex) { SetStatus($"Could not open the folder: {ex.Message}", sticky: true); }
+            catch (Exception ex) { SetStatus(Loc.Instance.Format("L_Could_not_open_the_folder_0_f7f871b4", ex.Message), sticky: true); }
         }
     }
 
@@ -770,12 +771,12 @@ public partial class SchemaCacheControl : UserControl
         if (string.IsNullOrEmpty(connStr))
         {
             if (!silent)
-                StatusText.Text = $"No connection available to refresh {node.Name} — open a query window on {node.ConnectionKey} first.";
+                StatusText.Text = Loc.Instance.Format("L_No_connection_available_to_refresh_0_open_7ee120e2", node.Name, node.ConnectionKey);
             return false;
         }
 
         if (!silent)
-            StatusText.Text = $"Refreshing {node.Name}…";
+            StatusText.Text = Loc.Instance.Format("L_Refreshing_0_07e934da", node.Name);
 
         string database = node.Name;
         _ = Task.Run(() => SchemaCache.Instance.LoadDatabaseAsync(connStr, database, forceFullRefresh: true));
@@ -820,10 +821,10 @@ public partial class SchemaCacheControl : UserControl
     {
         var span = DateTime.UtcNow - utc;
         if (span < TimeSpan.Zero) span = TimeSpan.Zero;
-        if (span.TotalSeconds < 45) return "just now";
-        if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes}m ago";
-        if (span.TotalHours < 24) return $"{(int)span.TotalHours}h ago";
-        return $"{(int)span.TotalDays}d ago";
+        if (span.TotalSeconds < 45) return Loc.Instance["L_just_now_a7f8e7cc"];
+        if (span.TotalMinutes < 60) return Loc.Instance.Format("L_0_m_ago_207d06d5", (int)span.TotalMinutes);
+        if (span.TotalHours < 24) return Loc.Instance.Format("L_0_h_ago_f7ce37d5", (int)span.TotalHours);
+        return Loc.Instance.Format("L_0_d_ago_b1f5b994", (int)span.TotalDays);
     }
 
     // --- View-model node types (referenced by the XAML DataTemplates) ---
@@ -866,7 +867,7 @@ public partial class SchemaCacheControl : UserControl
                 StateText = StateTextFor(e),
                 Detail = DetailFor(e),
                 LastRefreshText = e.FromDiskOnly
-                    ? "from disk"
+                    ? Loc.Instance["L_from_disk_23e949cc"]
                     : e.LastRefreshUtc.HasValue ? RelativeTime(e.LastRefreshUtc.Value) : "",
                 TypeCounts = e.ObjectTypeCounts
                     .Select(t => new TypeCountNode { Label = t.Label, Count = t.Count })
@@ -890,19 +891,19 @@ public partial class SchemaCacheControl : UserControl
 
         private static string StateTextFor(CacheSnapshotEntry e) => e.State switch
         {
-            CacheState.Ready => "Ready",
-            CacheState.Stale => e.FromDiskOnly ? "Stale — loaded from disk" : "Stale",
-            CacheState.Loading => "Loading…",
-            CacheState.Error => "Error loading schema",
-            _ => "Not loaded"
+            CacheState.Ready => Loc.Instance["L_Ready_20c7c552"],
+            CacheState.Stale => e.FromDiskOnly ? Loc.Instance["L_Stale_loaded_from_disk_5b9da854"] : Loc.Instance["L_Stale_189cc40c"],
+            CacheState.Loading => Loc.Instance["L_Loading_33ce4174"],
+            CacheState.Error => Loc.Instance["L_Error_loading_schema_3cd722ea"],
+            _ => Loc.Instance["L_Not_loaded_45096619"]
         };
 
         private static string DetailFor(CacheSnapshotEntry e) => e.State switch
         {
-            CacheState.Loading => "loading…",
-            CacheState.Error => "error",
-            CacheState.NotLoaded => "not loaded",
-            _ => $"{e.ObjectCount:N0} object{(e.ObjectCount == 1 ? "" : "s")}"
+            CacheState.Loading => Loc.Instance["L_loading_fd3e3d92"],
+            CacheState.Error => Loc.Instance["L_error_11f9578d"],
+            CacheState.NotLoaded => Loc.Instance["L_not_loaded_1412fc6c"],
+            _ => Loc.Instance.Format("L_0_N0_object_1_61c500da", e.ObjectCount, Plural(e.ObjectCount))
         };
     }
 

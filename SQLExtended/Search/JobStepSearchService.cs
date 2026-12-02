@@ -28,6 +28,20 @@ namespace SQLExtended.Search;
 /// OrdinalIgnoreCase. Which field matched is then worked out client-side, where the text is already in hand
 /// — and where the snippet has to be built anyway.
 /// </summary>
+/// <summary>
+/// Why the job step half of a search may be short or missing. Carried as a value rather than as a finished
+/// sentence because the sentence is interface text: the control renders it in the current language, and a
+/// message composed in here would be the one part of the search that stayed English.
+/// </summary>
+internal enum JobStepWarning
+{
+    None,
+    ReadFailed,
+    NoResponse,
+    AgentNotInstalled,
+    RestrictedLogin
+}
+
 internal static class JobStepSearchService
 {
     internal const int CommandTimeoutSeconds = 20;
@@ -41,7 +55,11 @@ internal static class JobStepSearchService
 
         /// <summary>Set when the answer is incomplete or unavailable — no Agent, a restricted login, or a
         /// failed read. Shown on the status line: none of these throw, and none of them may pass as "no jobs".</summary>
-        public string Warning { get; set; }
+        public JobStepWarning WarningKind { get; set; }
+
+        /// <summary>The detail behind <see cref="WarningKind"/> where there is one — the exception message of
+        /// a failed read. Data rather than a sentence, so the translated message can place it.</summary>
+        public string WarningDetail { get; set; }
 
         /// <summary>
         /// <c>SERVERPROPERTY('ServerName')</c>, which is what SSMS's Job Properties dialog needs in the job's
@@ -87,7 +105,8 @@ internal static class JobStepSearchService
         catch (Exception ex)
         {
             // The rest of the search is still worth showing, so this is reported rather than thrown.
-            result.Warning = "Agent job steps could not be searched: " + ex.Message;
+            result.WarningKind = JobStepWarning.ReadFailed;
+            result.WarningDetail = ex.Message;
         }
 
         return result;
@@ -100,7 +119,7 @@ internal static class JobStepSearchService
         {
             if (!await reader.ReadAsync(ct).ConfigureAwait(false))
             {
-                result.Warning = "Agent job steps could not be searched: the server did not respond to the Agent probe.";
+                result.WarningKind = JobStepWarning.NoResponse;
                 return false;
             }
 
@@ -108,7 +127,7 @@ internal static class JobStepSearchService
 
             if (Convert.ToInt32(reader["has_agent_tables"], CultureInfo.InvariantCulture) == 0)
             {
-                result.Warning = "Agent job steps were not searched: SQL Server Agent is not installed on this instance.";
+                result.WarningKind = JobStepWarning.AgentNotInstalled;
                 return false;
             }
 
@@ -118,8 +137,9 @@ internal static class JobStepSearchService
 
             if (!sysadmin && !agentReader && !agentOperator)
             {
-                result.Warning = "Agent job steps: this login is not sysadmin and not a member of SQLAgentReaderRole or "
-                               + "SQLAgentOperatorRole in msdb, so only jobs it owns were searched.";
+                // The sentence is rendered by the search window, in the interface language: what was cut off,
+                // and why, is the whole value of this warning.
+                result.WarningKind = JobStepWarning.RestrictedLogin;
             }
         }
 

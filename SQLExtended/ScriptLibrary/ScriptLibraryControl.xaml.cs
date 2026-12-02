@@ -80,11 +80,11 @@ public partial class ScriptLibraryControl : UserControl
                 if (match != null) ScriptList.SelectedItem = match;
             }
 
-            StatusText.Text = $"{rows.Count} script(s)";
+            StatusText.Text = Loc.Instance.Format("L_0_script_s_515fec1e", rows.Count);
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Load error: {ex.Message}";
+            StatusText.Text = Loc.Instance.Format("History_LoadError", ex.Message);
         }
     }
 
@@ -96,14 +96,14 @@ public partial class ScriptLibraryControl : UserControl
         if (script == null)
         {
             PreviewEditor.Text = "";
-            PreviewHeader.Text = "Select a script";
+            PreviewHeader.Text = Loc.Instance["L_Select_a_script_26b2798b"];
             PreviewDescription.Text = "";
             UpdateButtonStates(null);
             return;
         }
 
         PreviewEditor.Text = script.Body ?? "";
-        PreviewHeader.Text = script.IsBuiltIn ? $"{script.Name}  (built-in)" : script.Name;
+        PreviewHeader.Text = script.IsBuiltIn ? Loc.Instance.Format("L_0_built_in_3731187f", script.Name) : script.Name;
         PreviewDescription.Text = script.Description ?? "";
         UpdateButtonStates(script);
     }
@@ -147,8 +147,8 @@ public partial class ScriptLibraryControl : UserControl
     {
         var script = SelectedScript;
         if (script == null) return;
-        try { System.Windows.Clipboard.SetText(script.Body ?? ""); StatusText.Text = "Copied to clipboard."; }
-        catch (Exception ex) { StatusText.Text = $"Copy error: {ex.Message}"; }
+        try { System.Windows.Clipboard.SetText(script.Body ?? ""); StatusText.Text = Loc.Instance["History_Copied"]; }
+        catch (Exception ex) { StatusText.Text = Loc.Instance.Format("History_CopyError", ex.Message); }
     }
 
     private void New_Click(object sender, RoutedEventArgs e)
@@ -158,7 +158,7 @@ public partial class ScriptLibraryControl : UserControl
         if (dialog.ShowDialog() == true)
         {
             ScriptLibraryService.Instance.AddOrUpdateUser(dialog.Result);
-            StatusText.Text = $"Saved '{dialog.Result.Name}'.";
+            StatusText.Text = Loc.Instance.Format("L_Saved_0_9f673fd2", dialog.Result.Name);
         }
     }
 
@@ -173,7 +173,7 @@ public partial class ScriptLibraryControl : UserControl
         if (dialog.ShowDialog() == true)
         {
             ScriptLibraryService.Instance.AddOrUpdateUser(dialog.Result);
-            StatusText.Text = $"Saved '{dialog.Result.Name}'.";
+            StatusText.Text = Loc.Instance.Format("L_Saved_0_9f673fd2", dialog.Result.Name);
         }
     }
 
@@ -186,12 +186,12 @@ public partial class ScriptLibraryControl : UserControl
         var copy = Clone(script);
         copy.Id = "";
         copy.IsBuiltIn = false;
-        copy.Name = $"{script.Name} (copy)";
+        copy.Name = Loc.Instance.Format("L_0_copy_b338ef41", script.Name);
         var dialog = new ScriptEditDialog(copy) { Owner = System.Windows.Window.GetWindow(this) };
         if (dialog.ShowDialog() == true)
         {
             ScriptLibraryService.Instance.AddOrUpdateUser(dialog.Result);
-            StatusText.Text = $"Saved '{dialog.Result.Name}'.";
+            StatusText.Text = Loc.Instance.Format("L_Saved_0_9f673fd2", dialog.Result.Name);
         }
     }
 
@@ -205,7 +205,7 @@ public partial class ScriptLibraryControl : UserControl
         if (result != MessageBoxResult.Yes) return;
 
         ScriptLibraryService.Instance.DeleteUser(script.Id);
-        StatusText.Text = $"Deleted '{script.Name}'.";
+        StatusText.Text = Loc.Instance.Format("L_Deleted_0_a17e4e4b", script.Name);
     }
 
     // --- Editor integration ---
@@ -216,7 +216,7 @@ public partial class ScriptLibraryControl : UserControl
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             try { action(); }
-            catch (Exception ex) { StatusText.Text = $"Error: {ex.Message}"; }
+            catch (Exception ex) { StatusText.Text = Loc.Instance.Format("Search_Error", ex.Message); }
         });
     }
 
@@ -230,7 +230,7 @@ public partial class ScriptLibraryControl : UserControl
         ThreadHelper.ThrowIfNotOnUIThread();
 
         var dte = (DTE2)Package.GetGlobalService(typeof(DTE));
-        if (dte == null) { StatusText.Text = "No DTE available."; return; }
+        if (dte == null) { StatusText.Text = Loc.Instance["L_No_DTE_available_611c0905"]; return; }
 
         try
         {
@@ -244,18 +244,18 @@ public partial class ScriptLibraryControl : UserControl
             if (execute)
             {
                 // The freshly opened query window is the active document; F5-equivalent command.
-                try { dte.ExecuteCommand("Query.Execute"); StatusText.Text = "Opened and executed."; }
-                catch { StatusText.Text = "Opened. (Press F5 to run — execute command unavailable.)"; }
+                try { dte.ExecuteCommand("Query.Execute"); StatusText.Text = Loc.Instance["L_Opened_and_executed_bd4a5a29"]; }
+                catch { StatusText.Text = Loc.Instance["L_Opened_Press_F5_to_run_execute_command_una_96173568"]; }
             }
             else
             {
-                StatusText.Text = "Opened in new query window.";
+                StatusText.Text = Loc.Instance["L_Opened_in_new_query_window_24ad7eec"];
             }
         }
         catch (Exception ex)
         {
             try { System.Windows.Clipboard.SetText(text ?? ""); } catch { }
-            StatusText.Text = $"Could not open window ({ex.Message}). Copied to clipboard instead.";
+            StatusText.Text = Loc.Instance.Format("L_Could_not_open_window_0_Copied_to_clipboar_b35b46c3", ex.Message);
         }
     }
 

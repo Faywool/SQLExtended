@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using SQLExtended.Localization;
 using SQLExtended.Statistics.Capture;
 using Microsoft.VisualStudio.Shell;
 using StatisticsParser.Core.Formatting;
@@ -48,8 +49,7 @@ public partial class StatisticsControl : UserControl
 
         if (parsed == null || parsed.Data.Count == 0)
         {
-            StatusText.Text = "Captured the Messages pane but found no STATISTICS output in it. "
-                            + "Run the query with SET STATISTICS IO, TIME ON.";
+            StatusText.Text = Loc.Instance["L_Captured_the_Messages_pane_but_found_no_ST_274cb37d"];
             UpdateButtonState();
             return;
         }
@@ -103,8 +103,8 @@ public partial class StatisticsControl : UserControl
         AddTotalsSection(parsed, lang, nfi);
 
         StatusText.Text = statementNumber == 1
-            ? "1 statement parsed."
-            : statementNumber + " statements parsed.";
+            ? Loc.Instance["L_1_statement_parsed_de0144ac"]
+            : Loc.Instance.Format("L_0_statements_parsed_45f18608", statementNumber);
         UpdateButtonState();
 
         void FlushTime(List<TimeRow> pending, ParserLanguage l)
@@ -121,18 +121,15 @@ public partial class StatisticsControl : UserControl
         StatusText.Text = result.Status switch
         {
             MessagesCaptureStatus.NoActiveWindow =>
-                "No active SQL query window. Open a query window, run a query, then try again.",
+                Loc.Instance["L_No_active_SQL_query_window_Open_a_query_wi_508c0f79"],
             MessagesCaptureStatus.EmptyMessages =>
-                "The Messages pane is empty. Run the query with SET STATISTICS IO, TIME ON.",
+                Loc.Instance["L_The_Messages_pane_is_empty_Run_the_query_w_303bfce4"],
             MessagesCaptureStatus.ContractsAssemblyMissing =>
-                "SSMS's query-editor brokered contracts assembly could not be found, so the Messages pane can't be read. "
-                + "Details are in the SSMS ActivityLog.",
+                Loc.Instance["L_SSMS_s_query_editor_brokered_contracts_ass_9c3ef02d"],
             MessagesCaptureStatus.ProxyUnavailable =>
-                "SSMS did not hand out its query-editor brokered service — this usually means the SSMS version moved the "
-                + "contract. Details are in the SSMS ActivityLog: " + (result.Error?.Message ?? ""),
+                Loc.Instance.Format("L_SSMS_did_not_hand_out_its_query_editor_bro_690a6e52", result.Error?.Message ?? ""),
             _ =>
-                "Reading the Messages pane failed: " + (result.Error?.Message ?? "unknown error")
-                + " Details are in the SSMS ActivityLog."
+                Loc.Instance.Format("L_Reading_the_Messages_pane_failed_0_Details_b07950e5", result.Error?.Message ?? Loc.Instance["L_unknown_error_af6321ca"])
         };
     }
 
@@ -147,7 +144,7 @@ public partial class StatisticsControl : UserControl
 
     private void AddIoGroupBlock(IoGroup group, int statementNumber, ParserLanguage lang, NumberFormatInfo nfi)
     {
-        AddHeading("Statement " + statementNumber);
+        AddHeading(Loc.Instance.Format("L_Statement_0_131bebfd", statementNumber));
 
         var rows = new List<IoDisplayRow>();
         int rowNum = 0;
@@ -161,7 +158,7 @@ public partial class StatisticsControl : UserControl
 
     private void AddTotalsSection(ParseResult parsed, ParserLanguage lang, NumberFormatInfo nfi)
     {
-        AddHeading(string.IsNullOrEmpty(lang.TotalsLabel) ? "Totals" : lang.TotalsLabel);
+        AddHeading(string.IsNullOrEmpty(lang.TotalsLabel) ? Loc.Instance["L_Totals_65222d79"] : lang.TotalsLabel);
 
         var grand = parsed.Total.IoTotal;
         if (grand != null && grand.Data.Count > 0)
@@ -335,7 +332,7 @@ public partial class StatisticsControl : UserControl
     {
         if (_package == null)
         {
-            StatusText.Text = "Re-parse is unavailable until the command has run once.";
+            StatusText.Text = Loc.Instance["L_Re_parse_is_unavailable_until_the_command_8ea60ef9"];
             return;
         }
         StatisticsPresenter.Show(_package, activate: false);
@@ -344,13 +341,13 @@ public partial class StatisticsControl : UserControl
     private void CopyAsText_Click(object sender, RoutedEventArgs e)
     {
         if (_parsed == null) return;
-        SetClipboard(TextReportBuilder.Build(_parsed), "Report copied as tab-separated text.");
+        SetClipboard(TextReportBuilder.Build(_parsed), Loc.Instance["L_Report_copied_as_tab_separated_text_ff45cd55"]);
     }
 
     private void CopyRaw_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrEmpty(_rawText)) return;
-        SetClipboard(_rawText, "Raw Messages text copied.");
+        SetClipboard(_rawText, Loc.Instance["L_Raw_Messages_text_copied_e8d0ce2c"]);
     }
 
     private void SetClipboard(string text, string okMessage)
@@ -363,7 +360,7 @@ public partial class StatisticsControl : UserControl
         catch (Exception ex)
         {
             // The clipboard can be locked by another process; that must not take the tool window down.
-            StatusText.Text = "Could not copy to the clipboard: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Could_not_copy_to_the_clipboard_0_b110d6e0", ex.Message);
         }
     }
 

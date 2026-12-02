@@ -2,6 +2,7 @@
 using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Threading;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.Collections.Generic;
@@ -142,7 +143,7 @@ public partial class AgMonitorControl : UserControl
         IntervalCombo.SelectedIndex = 1; // 5s — fast enough to watch a queue move, slow enough to be polite
 
         foreach (int count in EventCounts)
-            EventCountCombo.Items.Add("Top " + count);
+            EventCountCombo.Items.Add(Loc.Instance.Format("L_Top_0_1f9d02d2", count));
         EventCountCombo.SelectedIndex = 1;
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(IntervalSeconds[IntervalCombo.SelectedIndex]) };
@@ -266,11 +267,11 @@ public partial class AgMonitorControl : UserControl
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        string display = FirstNonEmpty(_serverName, serverLabel, _pin.Target) ?? "(not connected)";
+        string display = FirstNonEmpty(_serverName, serverLabel, _pin.Target) ?? Loc.Instance["L_not_connected_13a4cc6a"];
         string login = _pin.LoginFor(_loginName);
 
         ServerText.Text = display;
-        LoginText.Text = string.IsNullOrEmpty(login) ? "" : "as " + login;
+        LoginText.Text = string.IsNullOrEmpty(login) ? "" : Loc.Instance.Format("L_as_0_aeb0cd5a", login);
         ServerText.ToolTip = LoginText.ToolTip = _pin.Describe(display, login);
 
         // The login is deliberately not in the caption: with several windows docked the tab strip has room for the
@@ -287,10 +288,10 @@ public partial class AgMonitorControl : UserControl
         ThreadHelper.ThrowIfNotOnUIThread();
 
         ShowNotice(string.IsNullOrEmpty(requestedServer)
-            ? "No SQL connection to pin this window to. Open or focus a query window connected to an availability-group replica, then press Refresh."
-            : $"Could not get a connection for {requestedServer}. Open a query window against it, then press Refresh.");
+            ? Loc.Instance["L_No_SQL_connection_to_pin_this_window_to_Op_ec61b1de"]
+            : Loc.Instance.Format("L_Could_not_get_a_connection_for_0_Open_a_qu_469cd3e2", requestedServer));
 
-        StatusText.Text = "Not connected.";
+        StatusText.Text = Loc.Instance["L_Not_connected_882afe6d"];
         CaptionChanged?.Invoke(null);
     }
 
@@ -302,8 +303,7 @@ public partial class AgMonitorControl : UserControl
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        ShowNotice($"This window was re-pinned to {_pin.Target} — {maxWindows} Always On windows were already open, "
-                 + "which is the maximum. Close one to open a server in its own window.");
+        ShowNotice(Loc.Instance.Format("L_This_window_was_re_pinned_to_0_1_Always_On_ec5096f2", _pin.Target, maxWindows));
     }
 
     private static string FirstNonEmpty(params string[] values)
@@ -322,12 +322,12 @@ public partial class AgMonitorControl : UserControl
     {
         if (_polling)
         {
-            if (userInitiated) StatusText.Text = "A refresh is already running.";
+            if (userInitiated) StatusText.Text = Loc.Instance["L_A_refresh_is_already_running_3c7ffc93"];
             return;
         }
 
         var package = _package;
-        if (package == null) { StatusText.Text = "Package not initialised."; return; }
+        if (package == null) { StatusText.Text = Loc.Instance["L_Package_not_initialised_8f1b2a84"]; return; }
 
         _ = package.JoinableTaskFactory.RunAsync(async () => await RefreshAsync(package, userInitiated));
     }
@@ -350,7 +350,7 @@ public partial class AgMonitorControl : UserControl
                 ? new MonitorStatusReporter(package.JoinableTaskFactory, cts.Token, text => StatusText.Text = text)
                 : null;
 
-            if (userInitiated) StatusText.Text = "Connecting…";
+            if (userInitiated) StatusText.Text = Loc.Instance["L_Connecting_fd3e7969"];
 
             if (!_pin.IsPinned)
             {
@@ -428,14 +428,14 @@ public partial class AgMonitorControl : UserControl
         catch (Exception ex)
         {
             await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
-            StatusText.Text = "Refresh failed: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Refresh_failed_0_61a4823c", ex.Message);
             ShowNotice(ex.Message);
 
             // A failing server on a timer would otherwise log and retry forever.
             if (AutoRefreshCheck.IsChecked == true)
             {
                 AutoRefreshCheck.IsChecked = false;
-                StatusText.Text = "Refresh failed, auto-refresh stopped: " + ex.Message;
+                StatusText.Text = Loc.Instance.Format("L_Refresh_failed_auto_refresh_stopped_0_1fe91a29", ex.Message);
             }
 
             ActivityLogHelper.LogError(package, "SQLExtended AG Monitor", "Refresh failed: " + ex);
@@ -504,12 +504,12 @@ public partial class AgMonitorControl : UserControl
             _issues.Clear(); _clusterMembers.Clear(); _clusterNetworks.Clear(); _clusterNodes.Clear();
             _listeners.Clear(); _routing.Clear(); _throughput.Clear(); _transport.Clear();
             ApplyClusterSummary(null);
-            SetVerdict("Nothing to monitor", snapshot.UnavailableReason, AgIssueSeverity.Information);
+            SetVerdict(Loc.Instance["L_Nothing_to_monitor_25a9934f"], snapshot.UnavailableReason, AgIssueSeverity.Information);
             AttentionGrid.Visibility = Visibility.Collapsed;
             AttentionEmpty.Visibility = Visibility.Visible;
             AttentionEmpty.Text = snapshot.UnavailableReason;
             ShowNotice(snapshot.UnavailableReason);
-            StatusText.Text = "Nothing to monitor.";
+            StatusText.Text = Loc.Instance["L_Nothing_to_monitor_fd0cb6f7"];
             TimingText.Text = "";
 
             if (AutoRefreshCheck.IsChecked == true)
@@ -529,8 +529,8 @@ public partial class AgMonitorControl : UserControl
         AttentionGrid.Visibility = attention.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         AttentionEmpty.Visibility = attention.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
         AttentionEmpty.Text = _databases.Count == 0
-            ? "No availability databases reported on this replica."
-            : "All " + _databases.Count + " availability database replicas are healthy.";
+            ? Loc.Instance["L_No_availability_databases_reported_on_this_b35b2ce1"]
+            : Loc.Instance.Format("L_All_0_availability_database_replicas_are_h_00242e29", _databases.Count);
 
         StatusText.Text = BuildStatus(stillCollecting);
     }
@@ -565,7 +565,7 @@ public partial class AgMonitorControl : UserControl
 
         SeedingEmpty.Visibility = _seeding.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
         if (_caps != null && !_caps.HasPhysicalSeedingStats)
-            SeedingEmpty.Text = "This SQL Server version does not expose sys.dm_hadr_physical_seeding_stats (automatic seeding requires SQL Server 2016 or later).";
+            SeedingEmpty.Text = Loc.Instance["L_This_SQL_Server_version_does_not_expose_sy_19f41f46"];
 
         ShowNotice(BuildWarningText(snapshot));
 
@@ -584,13 +584,13 @@ public partial class AgMonitorControl : UserControl
 
         int bad = _databases.Count(d => d.IsUnhealthy) + _replicas.Count(r => r.IsUnhealthy);
         int degraded = _databases.Count(d => d.IsWarning) + _replicas.Count(r => r.IsWarning);
-        string inventory = $"{_groups.Count} group(s), {_replicas.Count} replica(s), {_databases.Count} database replica(s)";
+        string inventory = Loc.Instance.Format("L_0_group_s_1_replica_s_2_database_replica_s_345674c3", _groups.Count, _replicas.Count, _databases.Count);
 
         string status;
-        if (bad == 0 && degraded == 0) status = inventory + " — all healthy.";
-        else if (bad == 0) status = $"{inventory} — {degraded} degraded.";
-        else if (degraded == 0) status = $"{inventory} — {bad} unhealthy.";
-        else status = $"{inventory} — {bad} unhealthy, {degraded} degraded.";
+        if (bad == 0 && degraded == 0) status = Loc.Instance.Format("L_0_all_healthy_8530abc6", inventory);
+        else if (bad == 0) status = Loc.Instance.Format("L_0_1_degraded_3f8944e9", inventory, degraded);
+        else if (degraded == 0) status = Loc.Instance.Format("L_0_1_unhealthy_4975d7af", inventory, bad);
+        else status = Loc.Instance.Format("L_0_1_unhealthy_2_degraded_12de2a87", inventory, bad, degraded);
 
         // Worth saying out loud: a secondary only reports its own database rows, and sees NULL for the other
         // replicas' operational and connected state. Without this note the sparse grids look like a bug.
@@ -599,13 +599,13 @@ public partial class AgMonitorControl : UserControl
         {
             string primary = _groups.Select(g => g.PrimaryReplica).FirstOrDefault(p => !string.IsNullOrEmpty(p));
             status += primary != null
-                ? $"  Connected to a secondary — connect to {primary} for full cross-replica detail."
-                : "  Connected to a secondary — cross-replica detail is limited.";
+                ? Loc.Instance.Format("L_Connected_to_a_secondary_connect_to_0_for_89633bce", primary)
+                : Loc.Instance["L_Connected_to_a_secondary_cross_replica_det_eebd6f20"];
         }
 
         // Said explicitly because the Overview is complete at this point while every other tab is still empty —
         // which without a word about it reads as those tabs having nothing to show.
-        if (stillCollecting) status += "   Still reading the other tabs…";
+        if (stillCollecting) status += Loc.Instance["L_Still_reading_the_other_tabs_7fe4d728"];
 
         return status;
     }
@@ -618,8 +618,8 @@ public partial class AgMonitorControl : UserControl
     private static string BuildTiming(AgSnapshot snapshot)
     {
         string sections = snapshot.SectionsFailed > 0
-            ? $"{snapshot.SectionsRead - snapshot.SectionsFailed} of {snapshot.SectionsRead} sections"
-            : $"{snapshot.SectionsRead} sections";
+            ? Loc.Instance.Format("L_0_of_1_sections_439cef4a", snapshot.SectionsRead - snapshot.SectionsFailed, snapshot.SectionsRead)
+            : Loc.Instance.Format("L_0_sections_b48b02c8", snapshot.SectionsRead);
 
         return $"{snapshot.CollectedAtLocal:HH:mm:ss} · {sections} · {snapshot.Duration.TotalMilliseconds:N0} ms";
     }
@@ -642,17 +642,17 @@ public partial class AgMonitorControl : UserControl
         if (critical == 0 && warning == 0)
         {
             IssuesHint.Text = IssuesOnlyCheck?.IsChecked == true
-                ? "No warnings or critical findings — the grid is empty because \"Problems only\" is hiding the informational rows."
-                : $"No problems found. {info} informational note(s) below say what was checked.";
+                ? Loc.Instance["L_No_warnings_or_critical_findings_the_grid_14cd23b7"]
+                : Loc.Instance.Format("L_No_problems_found_0_informational_note_s_b_5f3786eb", info);
             return;
         }
 
         var parts = new List<string>();
-        if (critical > 0) parts.Add($"{critical} critical");
-        if (warning > 0) parts.Add($"{warning} warning");
-        if (info > 0 && IssuesOnlyCheck?.IsChecked != true) parts.Add($"{info} informational");
+        if (critical > 0) parts.Add(Loc.Instance.Format("L_0_critical_4c639e30", critical));
+        if (warning > 0) parts.Add(Loc.Instance.Format("L_0_warning_f0adb3a7", warning));
+        if (info > 0 && IssuesOnlyCheck?.IsChecked != true) parts.Add(Loc.Instance.Format("L_0_informational_580938b5", info));
 
-        IssuesHint.Text = string.Join(", ", parts) + ". Hover the last column for the full explanation.";
+        IssuesHint.Text = Loc.Instance.Format("L_0_Hover_the_last_column_for_the_full_expla_9fcad25b", string.Join(", ", parts));
     }
 
     /// <summary>
@@ -669,19 +669,19 @@ public partial class AgMonitorControl : UserControl
         if (critical > 0)
         {
             var worst = snapshot.Issues.First(i => i.Severity == AgIssueSeverity.Critical);
-            SetVerdict(critical == 1 ? "1 critical finding" : $"{critical} critical findings",
+            SetVerdict(critical == 1 ? Loc.Instance["L_1_critical_finding_ecd3a7ba"] : Loc.Instance.Format("L_0_critical_findings_990bf26f", critical),
                        $"{worst.Subject} — {worst.Detail}", AgIssueSeverity.Critical);
         }
         else if (warning > 0)
         {
             var worst = snapshot.Issues.First(i => i.Severity == AgIssueSeverity.Warning);
-            SetVerdict(warning == 1 ? "1 warning" : $"{warning} warnings",
+            SetVerdict(warning == 1 ? Loc.Instance["L_1_warning_2815df57"] : Loc.Instance.Format("L_0_warnings_b7c493ae", warning),
                        $"{worst.Subject} — {worst.Detail}", AgIssueSeverity.Warning);
         }
         else
         {
-            SetVerdict("Healthy",
-                       $"{snapshot.Groups.Count} group(s), {snapshot.Replicas.Count} replica(s) and {snapshot.Databases.Count} database replica(s) checked with no problems found.",
+            SetVerdict(Loc.Instance["L_Healthy_80ea156e"],
+                       Loc.Instance.Format("L_0_group_s_1_replica_s_and_2_database_repli_ca35cb97", snapshot.Groups.Count, snapshot.Replicas.Count, snapshot.Databases.Count),
                        AgIssueSeverity.Information);
         }
     }
@@ -715,7 +715,7 @@ public partial class AgMonitorControl : UserControl
             // No cluster row is the expected shape for a read-scale group, so this is stated rather than blank.
             ClusterSummaryText.Text = snapshot == null
                 ? ""
-                : "No Windows failover cluster reported — normal for a CLUSTER_TYPE = NONE read-scale availability group.";
+                : Loc.Instance["L_No_Windows_failover_cluster_reported_norma_4d25dd44"];
             return;
         }
 
@@ -729,9 +729,9 @@ public partial class AgMonitorControl : UserControl
         int down = snapshot.ClusterMembers.Count(m => m.IsUnhealthy);
         string edition = _caps == null ? null : _caps.Edition;
 
-        ClusterSummaryText.Text = $"Cluster {cluster.ClusterName} · quorum {cluster.QuorumState} ({cluster.QuorumType})"
-            + $" · {snapshot.ClusterMembers.Count} member(s), {votes} vote(s)"
-            + (down > 0 ? $", {down} down" : "")
+        ClusterSummaryText.Text = Loc.Instance.Format("L_Cluster_0_quorum_1_2_d16a1c7d", cluster.ClusterName, cluster.QuorumState, cluster.QuorumType)
+            + Loc.Instance.Format("L_0_member_s_1_vote_s_d5b766c3", snapshot.ClusterMembers.Count, votes)
+            + (down > 0 ? Loc.Instance.Format("L_0_down_74f43426", down) : "")
             + (string.IsNullOrEmpty(edition) ? "" : $" · {edition}");
     }
 
@@ -740,18 +740,18 @@ public partial class AgMonitorControl : UserControl
         ThreadHelper.ThrowIfNotOnUIThread();
         if (ThroughputHint == null) return;
 
-        string scope = "The Database Replica counter object only reports databases on this instance, so this describes the replica you are connected to.";
+        string scope = Loc.Instance["L_The_Database_Replica_counter_object_only_r_09b2fbb8"];
 
         // Without an interval the rate columns are all dashes, and saying why beats leaving the user to guess.
         ThroughputHint.Text = snapshot.CounterIntervalSeconds == null
-            ? scope + "  Rate columns need two readings — they fill in on the next refresh."
-            : scope + $"  Rates are over the last {snapshot.CounterIntervalSeconds.Value:N1}s, measured by the server's own clock.";
+            ? scope + Loc.Instance["L_Rate_columns_need_two_readings_they_fill_i_7a6c5ef7"]
+            : scope + Loc.Instance.Format("L_Rates_are_over_the_last_0_N1_s_measured_by_cb49986e", snapshot.CounterIntervalSeconds.Value);
     }
 
     private string BuildWarningText(AgSnapshot snapshot)
     {
         if (snapshot.Warnings.Count == 0) return null;
-        return "Some sections could not be collected — " + string.Join("; ", snapshot.Warnings);
+        return Loc.Instance.Format("L_Some_sections_could_not_be_collected_0_1c595ba6", string.Join("; ", snapshot.Warnings));
     }
 
     private void ShowNotice(string text)
@@ -940,7 +940,7 @@ public partial class AgMonitorControl : UserControl
         string connection = _monitorConnection;
         if (string.IsNullOrEmpty(connection))
         {
-            EventsHint.Text = "Refresh first so the monitor knows which server to read.";
+            EventsHint.Text = Loc.Instance["L_Refresh_first_so_the_monitor_knows_which_s_befc84ad"];
             return;
         }
 
@@ -950,7 +950,7 @@ public partial class AgMonitorControl : UserControl
         {
             await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
             LoadEventsButton.IsEnabled = false;
-            EventsHint.Text = "Reading the AlwaysOn_health event file…";
+            EventsHint.Text = Loc.Instance["L_Reading_the_AlwaysOn_health_event_file_98a42fba"];
 
             try
             {
@@ -961,8 +961,8 @@ public partial class AgMonitorControl : UserControl
                 _allEvents = events;
                 ApplyEventFilter();
                 EventsHint.Text = events.Count == 0
-                    ? "The session is running but its current file holds no events yet."
-                    : $"{events.Count} event(s) from the session's current rollover file.";
+                    ? Loc.Instance["L_The_session_is_running_but_its_current_fil_372ae60f"]
+                    : Loc.Instance.Format("L_0_event_s_from_the_session_s_current_rollo_7740c57f", events.Count);
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
@@ -998,7 +998,7 @@ public partial class AgMonitorControl : UserControl
     private void CopyTab_Click(object sender, RoutedEventArgs e)
     {
         var grid = ActiveGrid();
-        if (grid == null || grid.Items.Count == 0) { StatusText.Text = "Nothing to copy on this tab."; return; }
+        if (grid == null || grid.Items.Count == 0) { StatusText.Text = Loc.Instance["L_Nothing_to_copy_on_this_tab_ed4c3bac"]; return; }
 
         var text = new StringBuilder();
         var columns = grid.Columns.Where(c => c.Visibility == Visibility.Visible).ToList();
@@ -1014,11 +1014,11 @@ public partial class AgMonitorControl : UserControl
         try
         {
             Clipboard.SetText(text.ToString());
-            StatusText.Text = $"Copied {grid.Items.Count} row(s) as tab-separated text.";
+            StatusText.Text = Loc.Instance.Format("L_Copied_0_row_s_as_tab_separated_text_971ded13", grid.Items.Count);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Copy failed: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Copy_failed_0_63340d65", ex.Message);
         }
     }
 
@@ -1066,12 +1066,12 @@ public partial class AgMonitorControl : UserControl
     private void OpenAsQuery_Click(object sender, RoutedEventArgs e)
     {
         var caps = _caps;
-        if (caps == null) { StatusText.Text = "Refresh first so the monitor knows what this server supports."; return; }
+        if (caps == null) { StatusText.Text = Loc.Instance["L_Refresh_first_so_the_monitor_knows_what_th_3c08483d"]; return; }
 
         // Standalone prefixes the #ag_* copy statements when the tab's batch reads them, so what lands in the
         // query window runs on the first F5 rather than failing on an object nothing created.
         string sql = AgCatalog.Standalone(SqlForActiveTab(caps), caps);
-        if (sql == null) { StatusText.Text = "No query backs this tab."; return; }
+        if (sql == null) { StatusText.Text = Loc.Instance["L_No_query_backs_this_tab_16d0882a"]; return; }
 
         OpenTextInNewQueryWindow(sql);
     }
@@ -1120,7 +1120,7 @@ public partial class AgMonitorControl : UserControl
         ThreadHelper.ThrowIfNotOnUIThread();
 
         var dte = (DTE2)Package.GetGlobalService(typeof(DTE));
-        if (dte == null) { StatusText.Text = "No DTE available."; return; }
+        if (dte == null) { StatusText.Text = Loc.Instance["L_No_DTE_available_611c0905"]; return; }
 
         try
         {
@@ -1130,12 +1130,12 @@ public partial class AgMonitorControl : UserControl
             System.IO.File.WriteAllText(path, text, new UTF8Encoding(false));
 
             dte.ItemOperations.OpenFile(path, Constants.vsViewKindTextView);
-            StatusText.Text = "Opened the tab's query in a new window.";
+            StatusText.Text = Loc.Instance["L_Opened_the_tab_s_query_in_a_new_window_41028797"];
         }
         catch (Exception ex)
         {
             try { Clipboard.SetText(text); } catch { }
-            StatusText.Text = $"Could not open a query window ({ex.Message}). Copied the SQL to the clipboard instead.";
+            StatusText.Text = Loc.Instance.Format("L_Could_not_open_a_query_window_0_Copied_the_4b3c1c77", ex.Message);
         }
     }
 }

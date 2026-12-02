@@ -119,7 +119,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
                 server = new TargetServer(info.ServerName, info.ConnectionString);
                 AddServer(server);
                 if (server.IsConnected) LoadDatabases(server);
-                else server.Error = "Object Explorer gave no connection details for this server.";
+                else server.Error = Loc.Instance["L_Object_Explorer_gave_no_connection_details_f940880e"];
             }
             else if (!server.IsConnected && info.ConnectionString != null)
             {
@@ -286,8 +286,8 @@ public partial class ScriptCastControl : UserControl, IDisposable
         var targets = CheckedTargets();
         int servers = targets.Select(t => t.Server).Distinct().Count();
         StatusText.Text = targets.Count == 0
-            ? "Tick databases, then Cast to run the query window's script on each of them."
-            : $"{targets.Count} database{Plural(targets.Count)} on {servers} server{Plural(servers)} ticked.";
+            ? Loc.Instance["L_Tick_databases_then_Cast_to_run_the_query_df9a4912"]
+            : Loc.Instance.Format("L_0_database_1_on_2_server_3_ticked_a18d1884", targets.Count, Plural(targets.Count), servers, Plural(servers));
     }
 
     private void OnFilterChanged(object sender, RoutedEventArgs e) { if (IsLoaded) ApplyFilter(); }
@@ -325,12 +325,12 @@ public partial class ScriptCastControl : UserControl, IDisposable
             // SSMS's own connect dialog. It can't be pre-filled from here; the server is picked up by the poll once
             // Object Explorer has it, whatever name it was typed under, as long as it normalises to the same one.
             (Package.GetGlobalService(typeof(EnvDTE.DTE)) as DTE2)?.ExecuteCommand("File.ConnectObjectExplorer");
-            StatusText.Text = $"Connect to {server.Name} in the dialog. It is picked up here once Object Explorer has it.";
+            StatusText.Text = Loc.Instance.Format("L_Connect_to_0_in_the_dialog_It_is_picked_up_90deda8a", server.Name);
         }
         catch (Exception ex)
         {
             Diagnostics.SQLExtendedLog.Warning("ScriptCast", "File.ConnectObjectExplorer failed", ex);
-            StatusText.Text = $"Could not open the connect dialog. Connect to {server.Name} in Object Explorer; it is picked up here once connected.";
+            StatusText.Text = Loc.Instance.Format("L_Could_not_open_the_connect_dialog_Connect_2a68293b", server.Name);
         }
     }
 
@@ -355,8 +355,8 @@ public partial class ScriptCastControl : UserControl, IDisposable
         ThreadHelper.ThrowIfNotOnUIThread();
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Load Cast List",
-            Filter = "Cast List (*.json)|*.json|All files (*.*)|*.*",
+            Title = Loc.Instance["L_Load_Cast_List_50377ed2"],
+            Filter = Loc.Instance["L_Cast_List_json_json_All_files_ee678194"],
             InitialDirectory = _listPath != null ? Path.GetDirectoryName(_listPath) : FolderForDialog(),
         };
         if (dialog.ShowDialog() != true) return;
@@ -376,7 +376,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
             if (fromWatcher)
             {
                 // Mid-edit saves are normal; keep what is on screen and say why it didn't change.
-                ShowIssues(new[] { $"{Path.GetFileName(path)} was changed but couldn't be read, so the list here is unchanged: {ex.Message}" });
+                ShowIssues(new[] { Loc.Instance.Format("L_0_was_changed_but_couldn_t_be_read_so_the_36205ce2", Path.GetFileName(path), ex.Message) });
                 return;
             }
             MessageBox.Show(Loc.Instance.Format("Msg_ScriptCast_LoadFailed", path, ex.Message), Loc.Instance["MsgTitle_ScriptCast"],
@@ -404,8 +404,9 @@ public partial class ScriptCastControl : UserControl, IDisposable
         else IssueBanner.Visibility = Visibility.Collapsed;
 
         int unavailable = list.Servers.Count(s => Find(s.Server) is not { IsConnected: true });
-        StatusText.Text = $"{(fromWatcher ? "Reloaded" : "Loaded")} {ListName.Text}: {list.DatabaseCount} database{Plural(list.DatabaseCount)} on {list.Servers.Count} server{Plural(list.Servers.Count)}"
-                          + (unavailable > 0 ? $", {unavailable} not connected." : ".");
+        string state = fromWatcher ? Loc.Instance["L_Reloaded_ecf091f7"] : Loc.Instance["L_Loaded_6db90a0a"];
+        string unavailableText = unavailable > 0 ? Loc.Instance.Format("L_0_not_connected_0fc44bcf", unavailable) : "";
+        StatusText.Text = Loc.Instance.Format("L_0_1_2_database_3_on_4_server_5_6_e4d27341", state, ListName.Text, list.DatabaseCount, Plural(list.DatabaseCount), list.Servers.Count, Plural(list.Servers.Count), unavailableText);
     }
 
     /// <summary>Reads a file another program (the SSMS editor, mid-save) may still have open.</summary>
@@ -464,14 +465,14 @@ public partial class ScriptCastControl : UserControl, IDisposable
         var targets = CheckedTargets();
         if (targets.Count == 0)
         {
-            StatusText.Text = "Tick the databases to save first.";
+            StatusText.Text = Loc.Instance["L_Tick_the_databases_to_save_first_1bb24e8d"];
             return;
         }
 
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Save Cast List",
-            Filter = "Cast List (*.json)|*.json",
+            Title = Loc.Instance["L_Save_Cast_List_2c2969c6"],
+            Filter = Loc.Instance["L_Cast_List_json_json_5ed0925b"],
             DefaultExt = ".json",
             InitialDirectory = _listPath != null ? Path.GetDirectoryName(_listPath) : FolderForDialog(),
             FileName = _listPath != null ? Path.GetFileName(_listPath) : "Cast List.json",
@@ -500,7 +501,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
 
         // The saved file becomes the loaded list (the watcher's echo of our own write reloads the same ticks).
         LoadList(dialog.FileName, fromWatcher: false);
-        StatusText.Text = $"Saved {list.DatabaseCount} database{Plural(list.DatabaseCount)} to {dialog.FileName}.";
+        StatusText.Text = Loc.Instance.Format("L_Saved_0_database_1_to_2_f5e8bafb", list.DatabaseCount, Plural(list.DatabaseCount), dialog.FileName);
     }
 
     private void OnOpenJson(object sender, RoutedEventArgs e)
@@ -514,15 +515,15 @@ public partial class ScriptCastControl : UserControl, IDisposable
         catch (Exception ex)
         {
             Diagnostics.SQLExtendedLog.Warning("ScriptCast", $"Opening {_listPath} in an editor tab failed", ex);
-            StatusText.Text = $"Could not open {_listPath}: {ex.Message}";
+            StatusText.Text = Loc.Instance.Format("L_Could_not_open_0_1_1510d307", _listPath, ex.Message);
         }
     }
 
     private void ShowIssues(IEnumerable<string> issues)
     {
         var lines = issues.ToList();
-        IssueText.Text = (lines.Count == 1 ? "" : $"{lines.Count} problems in the Cast List; the rest of it loaded:\n") + string.Join("\n", lines.Take(12))
-                         + (lines.Count > 12 ? $"\n… and {lines.Count - 12} more." : "");
+        IssueText.Text = (lines.Count == 1 ? "" : Loc.Instance.Format("L_0_problems_in_the_Cast_List_the_rest_of_it_d6d55407", lines.Count)) + string.Join("\n", lines.Take(12))
+                         + (lines.Count > 12 ? Loc.Instance.Format("L_and_0_more_b7cee665", lines.Count - 12) : "");
         IssueBanner.Visibility = Visibility.Visible;
     }
 
@@ -534,7 +535,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         string label = _source.Label;
-        SourceText.Text = label == null ? "No query window yet: click into one, then Cast." : $"Script: {label}";
+        SourceText.Text = label == null ? Loc.Instance["L_No_query_window_yet_click_into_one_then_Ca_baf4d385"] : Loc.Instance.Format("L_Script_0_b88f7993", label);
     }
 
     private void OnCast(object sender, RoutedEventArgs e)
@@ -543,7 +544,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
         if (_cts != null || _txBusy) return;
         if (HeldRuns().Count > 0)
         {
-            StatusText.Text = "Transactions from the last cast are still open: Commit All or Rollback All first.";
+            StatusText.Text = Loc.Instance["L_Transactions_from_the_last_cast_are_still_110a80a4"];
             return;
         }
 
@@ -552,15 +553,15 @@ public partial class ScriptCastControl : UserControl, IDisposable
         if (string.IsNullOrWhiteSpace(script))
         {
             StatusText.Text = _source.Label == null
-                ? "No query window to cast from. Click into the query window with the script, then Cast."
-                : $"{_source.Label} is empty.";
+                ? Loc.Instance["L_No_query_window_to_cast_from_Click_into_th_f4ba07b3"]
+                : Loc.Instance.Format("L_0_is_empty_4ba895da", _source.Label);
             return;
         }
 
         var targets = CheckedTargets();
         if (targets.Count == 0)
         {
-            StatusText.Text = "No databases ticked.";
+            StatusText.Text = Loc.Instance["L_No_databases_ticked_aa39e6ec"];
             return;
         }
 
@@ -569,7 +570,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
         {
             if (!int.TryParse(TxTimeoutBox.Text?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int seconds) || seconds < 10 || seconds > 86_400)
             {
-                StatusText.Text = "Roll back after: give a number of seconds from 10 to 86,400.";
+                StatusText.Text = Loc.Instance["L_Roll_back_after_give_a_number_of_seconds_f_30dc0b7f"];
                 TxTimeoutBox.Focus();
                 return;
             }
@@ -590,7 +591,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
         var batches = BatchSplitter.Split(script);
         if (batches.Count == 0)
         {
-            StatusText.Text = "The script has nothing to run but GO.";
+            StatusText.Text = Loc.Instance["L_The_script_has_nothing_to_run_but_GO_296a5b1c"];
             return;
         }
 
@@ -612,7 +613,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
         _cts = new CancellationTokenSource();
         _castStarted = DateTime.Now;
         _castInTx = inTx;
-        TxText.Text = inTx ? "Transactions open while casting" + (options.AutoRollback ? " · auto rollback on" : "") : "";
+        TxText.Text = inTx ? Loc.Instance.Format("L_Transactions_open_while_casting_0_35892cd8", options.AutoRollback ? Loc.Instance["L_auto_rollback_on_d171bb9b"] : "") : "";
         CancelButton.IsEnabled = true;
         UpdateTxButtons();
         _progress.Start();
@@ -652,7 +653,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
             var unsafeDml = Safety.UnsafeDmlAnalyzer.Analyze(script).Findings;
             if (unsafeDml.Count > 0)
             {
-                string list = string.Join("\n", unsafeDml.Take(5).Select(f => $"  • {f.Kind} {f.Target} (line {f.Line})"));
+                string list = string.Join("\n", unsafeDml.Take(5).Select(f => Loc.Instance.Format("L_0_1_line_2_75557994", f.Kind, f.Target, f.Line)));
                 if (MessageBox.Show(Loc.Instance.Format("Msg_ScriptCast_UnsafeDmlConfirm", unsafeDml.Count, list, where),
                         Loc.Instance["MsgTitle_ScriptCast"], MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                     return false;
@@ -683,7 +684,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
     {
         _cts?.Cancel();
         CancelButton.IsEnabled = false;
-        StatusText.Text = _castInTx ? "Cancelling, and rolling back every database…" : "Cancelling…";
+        StatusText.Text = _castInTx ? Loc.Instance["L_Cancelling_and_rolling_back_every_database_a60c4549"] : Loc.Instance["L_Cancelling_cee18487"];
         UpdateTxButtons();
     }
 
@@ -693,8 +694,10 @@ public partial class ScriptCastControl : UserControl, IDisposable
         int done = _runs.Count(r => r.Status is CastStatus.Succeeded or CastStatus.Failed or CastStatus.Cancelled);
         int failed = _runs.Count(r => r.Status == CastStatus.Failed);
         int running = _runs.Count(r => r.Status is CastStatus.Connecting or CastStatus.Running);
-        StatusText.Text = $"{(_cts.IsCancellationRequested ? "Cancelling" : "Casting")} · {done} of {_runs.Count} done, {running} running"
-                          + (failed > 0 ? $", {failed} failed" : "") + $" · {(DateTime.Now - _castStarted).TotalSeconds:0.0} s";
+        StatusText.Text = Loc.Instance.Format("L_0_1_of_2_done_3_running_4_5_0_0_s_8afb475c",
+            _cts.IsCancellationRequested ? Loc.Instance["L_Cancelling_f683091b"] : Loc.Instance["L_Casting_e0f540f9"],
+            done, _runs.Count, running, failed > 0 ? Loc.Instance.Format("L_0_failed_f41037c2", failed) : "",
+            (DateTime.Now - _castStarted).TotalSeconds);
     }
 
     private void FinishCast(List<DatabaseRun> runs)
@@ -735,11 +738,13 @@ public partial class ScriptCastControl : UserControl, IDisposable
         long rows = runs.Sum(r => r.RowsReturned), affected = runs.Sum(r => r.RowsAffected);
         int mismatched = merged.Count(m => m.Mismatched);
 
-        StatusText.Text = $"{(cancelled ? "Cancelled" : "Done")} · {runs.Count} database{Plural(runs.Count)}: {succeeded} succeeded"
-                          + (failed > 0 ? $", {failed} failed" : "") + (cancelledCount > 0 ? $", {cancelledCount} cancelled" : "")
-                          + $" · {rows:N0} row{Plural(rows)} returned" + (affected > 0 ? $", {affected:N0} affected" : "")
-                          + (mismatched > 0 ? $" · {mismatched} result set{Plural(mismatched)} with different columns" : "")
-                          + $" · {(DateTime.Now - _castStarted).TotalSeconds:0.0} s";
+        StatusText.Text = Loc.Instance.Format("L_0_1_database_2_3_succeeded_4_5_6_N0_row_7_14b2b1df",
+            cancelled ? Loc.Instance["L_Cancelled_a1bf92ef"] : Loc.Instance["L_Done_e9b450d1"],
+            runs.Count, Plural(runs.Count), succeeded, failed > 0 ? Loc.Instance.Format("L_0_failed_f41037c2", failed) : "",
+            cancelledCount > 0 ? Loc.Instance.Format("L_0_cancelled_82c606f3", cancelledCount) : "", rows, Plural(rows),
+            affected > 0 ? Loc.Instance.Format("L_0_N0_affected_9abe2b6f", affected) : "",
+            mismatched > 0 ? Loc.Instance.Format("L_0_result_set_1_with_different_columns_c33c513b", mismatched, Plural(mismatched)) : "",
+            (DateTime.Now - _castStarted).TotalSeconds);
 
         // Results first when there are any and nothing failed; otherwise the Summary says what went wrong.
         if (failed == 0 && _resultTabs.Count > 0) ResultTabs.SelectedItem = _resultTabs[0];
@@ -761,7 +766,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
             }
             else
             {
-                TxText.Text = cancelled || failed > 0 ? "Rolled back on every database." : "";
+                TxText.Text = cancelled || failed > 0 ? Loc.Instance["L_Rolled_back_on_every_database_f5bc68a6"] : "";
             }
             TxTick();
         }
@@ -814,13 +819,13 @@ public partial class ScriptCastControl : UserControl, IDisposable
         var left = _txDeadline.Value - DateTime.Now;
         if (left <= TimeSpan.Zero)
         {
-            if (!_txBusy) RollbackHeld($"The {TxTimeoutBox.Text.Trim()} s transaction timeout ran out");
+            if (!_txBusy) RollbackHeld(Loc.Instance.Format("L_The_0_s_transaction_timeout_ran_out_42457964", TxTimeoutBox.Text.Trim()));
             return;
         }
 
         int failed = _runs.Count(r => r.IsFailed);
-        TxText.Text = $"{held.Count} transaction{Plural(held.Count)} open · rolls back in {(int)left.TotalMinutes}:{left.Seconds:00}"
-                      + (failed > 0 ? $" · {failed} database{Plural(failed)} failed: Commit All is off, review the errors then Rollback All" : "");
+        TxText.Text = Loc.Instance.Format("L_0_transaction_1_open_rolls_back_in_2_3_00_f1d63d7b", held.Count, Plural(held.Count), (int)left.TotalMinutes, left.Seconds)
+                      + (failed > 0 ? Loc.Instance.Format("L_0_database_1_failed_Commit_All_is_off_revi_683d46d0", failed, Plural(failed)) : "");
     }
 
     private void OnCommitAll(object sender, RoutedEventArgs e)
@@ -838,14 +843,14 @@ public partial class ScriptCastControl : UserControl, IDisposable
         // The countdown kept running behind the dialog; it may have rolled everything back while it was open.
         if (!CanCommit())
         {
-            StatusText.Text = "Nothing committed: the transactions were rolled back while the dialog was open.";
+            StatusText.Text = Loc.Instance["L_Nothing_committed_the_transactions_were_ro_d1044673"];
             return;
         }
 
         _txBusy = true;
         _txTimer.Stop();
         UpdateTxButtons();
-        TxText.Text = "Checking every transaction is still open…";
+        TxText.Text = Loc.Instance["L_Checking_every_transaction_is_still_open_3b909a02"];
 
         _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
         {
@@ -856,7 +861,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
                 if (allOpen)
                 {
                     await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-                    TxText.Text = "Committing…";
+                    TxText.Text = Loc.Instance["L_Committing_a4a6f1ad"];
                     await Task.Run(() => { foreach (var run in held) CastRunner.Commit(run, OnMessage); });
                 }
             }
@@ -871,7 +876,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
             if (!allOpen)
             {
                 int lost = held.Count(r => r.Transaction == TxOutcome.Lost);
-                StatusText.Text = $"Nothing committed: {lost} transaction{Plural(lost)} had already ended (see Messages). Roll back the rest.";
+                StatusText.Text = Loc.Instance.Format("L_Nothing_committed_0_transaction_1_had_alre_f2445000", lost, Plural(lost));
                 TxTick();
                 if (HeldRuns().Count > 0) _txTimer.Start();
                 UpdateTxButtons();
@@ -882,10 +887,10 @@ public partial class ScriptCastControl : UserControl, IDisposable
             int committed = held.Count(r => r.Transaction == TxOutcome.Committed);
             int commitFailed = held.Count(r => r.Transaction == TxOutcome.CommitFailed);
             int unknown = held.Count(r => r.Transaction == TxOutcome.CommitUnknown);
-            TxText.Text = committed == held.Count ? "" : "Not every database committed: see the Transaction column.";
-            StatusText.Text = $"Committed {committed} of {held.Count} database{Plural(held.Count)}"
-                              + (commitFailed > 0 ? $", {commitFailed} failed and rolled back" : "")
-                              + (unknown > 0 ? $", {unknown} unknown (connection lost during COMMIT: check by hand)" : "") + ".";
+            TxText.Text = committed == held.Count ? "" : Loc.Instance["L_Not_every_database_committed_see_the_Trans_1bdf83d7"];
+            StatusText.Text = Loc.Instance.Format("L_Committed_0_of_1_database_2_3_4_f373f28c", committed, held.Count, Plural(held.Count),
+                commitFailed > 0 ? Loc.Instance.Format("L_0_failed_and_rolled_back_f3784c2c", commitFailed) : "",
+                unknown > 0 ? Loc.Instance.Format("L_0_unknown_connection_lost_during_COMMIT_ch_2ad6eac9", unknown) : "");
             if (committed != held.Count) ResultTabs.SelectedItem = SummaryTab;
             Diagnostics.SQLExtendedLog.Info("ScriptCast", $"Commit All: {committed} committed, {commitFailed} failed, {unknown} unknown");
             UpdateTxButtons();
@@ -900,7 +905,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
             OnCancel(sender, e);   // still casting: the runner rolls back everything once the databases have stopped
             return;
         }
-        RollbackHeld("Rollback All");
+        RollbackHeld(Loc.Instance["L_Rollback_All_f57f5faa"]);
     }
 
     private void RollbackHeld(string why)
@@ -912,7 +917,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
         _txBusy = true;
         _txTimer.Stop();
         UpdateTxButtons();
-        TxText.Text = "Rolling back…";
+        TxText.Text = Loc.Instance["L_Rolling_back_1c772961"];
 
         _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
         {
@@ -928,8 +933,8 @@ public partial class ScriptCastControl : UserControl, IDisposable
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             _txBusy = false;
             _txDeadline = null;
-            TxText.Text = "Rolled back on every database.";
-            StatusText.Text = $"{why}: rolled back {held.Count} database{Plural(held.Count)}.";
+            TxText.Text = Loc.Instance["L_Rolled_back_on_every_database_f5bc68a6"];
+            StatusText.Text = Loc.Instance.Format("L_0_rolled_back_1_database_2_cc5867b9", why, held.Count, Plural(held.Count));
             Diagnostics.SQLExtendedLog.Info("ScriptCast", $"{why}: rolled back {held.Count} database(s)");
             UpdateTxButtons();
         });
@@ -959,7 +964,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
             mark.SetResourceReference(TextBlock.ForegroundProperty, "SqlxWarn");
             header.Children.Add(mark);
         }
-        header.Children.Add(new TextBlock { Text = $"Result {number}" + (set.Mismatched ? " (different columns)" : "") });
+        header.Children.Add(new TextBlock { Text = Loc.Instance.Format("L_Result_0_ef9b9f96", number) + (set.Mismatched ? Loc.Instance["L_different_columns_01ab2c77"] : "") });
         var count = new TextBlock { Text = $"  {set.Rows.Count:N0}", FontWeight = FontWeights.Normal };
         count.SetResourceReference(TextBlock.ForegroundProperty, "SqlxTextMuted");
         header.Children.Add(count);
@@ -968,7 +973,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
         {
             Header = header,
             Style = (Style)FindResource("TabHeader"),
-            ToolTip = $"{set.Sources.Count} database{Plural(set.Sources.Count)}:\n" + string.Join("\n", set.Sources.Take(20)) + (set.Sources.Count > 20 ? "\n…" : ""),
+            ToolTip = Loc.Instance.Format("L_0_database_1_630c6012", set.Sources.Count, Plural(set.Sources.Count)) + string.Join("\n", set.Sources.Take(20)) + (set.Sources.Count > 20 ? "\n…" : ""),
         };
 
         var grid = BuildGrid(set);
@@ -981,8 +986,8 @@ public partial class ScriptCastControl : UserControl, IDisposable
             var text = new TextBlock
             {
                 TextWrapping = TextWrapping.Wrap,
-                Text = $"Result set {number} has different columns on {set.Sources.Count} database{Plural(set.Sources.Count)} than on the rest, so they are kept apart: "
-                       + string.Join(", ", set.Sources.Take(8)) + (set.Sources.Count > 8 ? ", …" : "") + ".",
+                Text = Loc.Instance.Format("L_Result_set_0_has_different_columns_on_1_da_99ac290c", number, set.Sources.Count, Plural(set.Sources.Count),
+                       string.Join(", ", set.Sources.Take(8)) + (set.Sources.Count > 8 ? ", …" : "")),
             };
             text.SetResourceReference(TextBlock.ForegroundProperty, "SqlxText");
             banner.Child = text;
@@ -1037,8 +1042,8 @@ public partial class ScriptCastControl : UserControl, IDisposable
             EnableColumnVirtualization = true,
             FrozenColumnCount = 2,
         };
-        grid.Columns.Add(TextColumn("ServerName", "ServerName"));
-        grid.Columns.Add(TextColumn("DatabaseName", "DatabaseName"));
+        grid.Columns.Add(TextColumn(Loc.Instance["L_ServerName_2688f751"], "ServerName"));
+        grid.Columns.Add(TextColumn(Loc.Instance["L_DatabaseName_36b17f18"], "DatabaseName"));
         for (int i = 0; i < set.Columns.Count; i++) grid.Columns.Add(TextColumn(set.Columns[i].Name, "c" + i));
         grid.ItemsSource = table.DefaultView;
         return grid;
@@ -1078,7 +1083,7 @@ public partial class ScriptCastControl : UserControl, IDisposable
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
     }
 
-    private static string Plural(long n) => n == 1 ? "" : "s";
+    private static string Plural(long n) => n == 1 || Loc.Instance.Language == Loc.SimplifiedChinese ? "" : "s";
 
     public void Dispose()
     {

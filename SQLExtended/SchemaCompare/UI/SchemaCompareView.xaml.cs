@@ -10,6 +10,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using SQLExtended.SchemaCompare.Engine;
 using SQLExtended.Theme;
+using SQLExtended.Localization;
 
 namespace SQLExtended.SchemaCompare.UI;
 
@@ -79,7 +80,7 @@ public partial class SchemaCompareView : UserControl
         };
 
         Diff.HunkChanged += (_, _) => UpdateHunkText();
-        SetStatus("Choose two sources and press Compare. Each can be an export folder, a database project (.sqlproj or its folder), any folder of .sql files, or a SQL Server database.");
+        SetStatus(Loc.Instance["L_Choose_two_sources_and_press_Compare_Each_4c9275ca"]);
     }
 
     public void SetLeft(string path) => LeftPath.Text = path;
@@ -112,7 +113,7 @@ public partial class SchemaCompareView : UserControl
         string leftPath = LeftPath.Text?.Trim().Trim('"'), rightPath = RightPath.Text?.Trim().Trim('"');
         if (string.IsNullOrEmpty(leftPath) || string.IsNullOrEmpty(rightPath))
         {
-            SetStatus("Choose a left and a right source first.");
+            SetStatus(Loc.Instance["L_Choose_a_left_and_a_right_source_first_13984454"]);
             return;
         }
 
@@ -144,11 +145,11 @@ public partial class SchemaCompareView : UserControl
             RightInfo.ToolTip = Warnings(_right);
 
             await RecompareAsync(fromCompare: true);
-            SetStatus($"Compared in {started.Elapsed.TotalSeconds:0.0} s. {Summary()}{WarningSummary()}");
+            SetStatus(Loc.Instance.Format("L_Compared_in_0_0_0_s_1_2_412e7965", started.Elapsed.TotalSeconds, Summary(), WarningSummary()));
         }
         catch (Exception ex)
         {
-            SetStatus("Couldn't compare: " + ex.Message);
+            SetStatus(Loc.Instance.Format("L_Couldn_t_compare_0_4c0c7956", ex.Message));
         }
         finally
         {
@@ -173,13 +174,13 @@ public partial class SchemaCompareView : UserControl
         if (!DatabaseSide.IsDatabase(path)) return true;
         if (!DatabaseSide.TryParse(path, out string server, out string database))
         {
-            SetStatus($"'{path}' isn't a database: use {DatabaseSide.Prefix}server/database.");
+            SetStatus(Loc.Instance.Format("L_0_isn_t_a_database_use_1_server_database_3d587220", path, DatabaseSide.Prefix));
             return false;
         }
 
         if (!_host.PrepareDatabase(OwnerWindow, path, server, out string message))
         {
-            SetStatus(message ?? "Compare cancelled.");
+            SetStatus(message ?? Loc.Instance["L_Compare_cancelled_58680ac7"]);
             return false;
         }
 
@@ -197,7 +198,7 @@ public partial class SchemaCompareView : UserControl
         var right = _right;
         string selectedKey = (ObjectList.SelectedItem as ItemView)?.Item.Left?.Key ?? (ObjectList.SelectedItem as ItemView)?.Item.Right?.Key;
 
-        if (!fromCompare) SetStatus("Applying options…");
+        if (!fromCompare) SetStatus(Loc.Instance["L_Applying_options_686f1143"]);
         _items = await Task.Run(() => SchemaComparer.Compare(left, right, options));
         ScriptButton.IsEnabled = true;
         RefreshList(selectedKey);
@@ -208,28 +209,28 @@ public partial class SchemaCompareView : UserControl
     {
         string kind = set.Kind switch
         {
-            SourceKind.Export => "Export",
-            SourceKind.DatabaseProject => "Database project",
-            SourceKind.Database => "Database (scripted just now)",
-            _ => "Folder",
+            SourceKind.Export => Loc.Instance["L_Export_f3e4fadb"],
+            SourceKind.DatabaseProject => Loc.Instance["L_Database_project_7fbf4ee0"],
+            SourceKind.Database => Loc.Instance["L_Database_scripted_just_now_b59c2af3"],
+            _ => Loc.Instance["L_Folder_30baa249"],
         };
-        string text = $"{kind} · {set.FileCount} files · {set.Objects.Count} objects";
-        if (set.Warnings.Count > 0) text += $" · ⚠ {set.Warnings.Count} warning{(set.Warnings.Count == 1 ? "" : "s")} (hover)";
+        string text = Loc.Instance.Format("L_0_1_files_2_objects_cab8fc74", kind, set.FileCount, set.Objects.Count);
+        if (set.Warnings.Count > 0) text += Loc.Instance.Format("L_0_1_hover_e82239d9", set.Warnings.Count, set.Warnings.Count == 1 ? Loc.Instance["L_warning_383fd7bf"] : Loc.Instance["L_warnings_bd207fab"]);
         return text;
     }
 
-    private static string Warnings(SchemaSet set) => set.Warnings.Count == 0 ? null : string.Join(Environment.NewLine, set.Warnings.Take(40)) + (set.Warnings.Count > 40 ? $"{Environment.NewLine}… and {set.Warnings.Count - 40} more" : "");
+    private static string Warnings(SchemaSet set) => set.Warnings.Count == 0 ? null : string.Join(Environment.NewLine, set.Warnings.Take(40)) + (set.Warnings.Count > 40 ? Environment.NewLine + Loc.Instance.Format("L_and_0_more_8d6629e7", set.Warnings.Count - 40) : "");
 
     private string Summary()
     {
         int Count(CompareStatus s) => _items.Count(i => i.Status == s);
-        return $"{Count(CompareStatus.Different)} different, {Count(CompareStatus.LeftOnly)} only on the left, {Count(CompareStatus.RightOnly)} only on the right, {Count(CompareStatus.Identical)} identical.";
+        return Loc.Instance.Format("L_0_different_1_only_on_the_left_2_only_on_t_5e13735f", Count(CompareStatus.Different), Count(CompareStatus.LeftOnly), Count(CompareStatus.RightOnly), Count(CompareStatus.Identical));
     }
 
     private string WarningSummary()
     {
         int warnings = (_left?.Warnings.Count ?? 0) + (_right?.Warnings.Count ?? 0);
-        return warnings == 0 ? "" : $" {warnings} warning{(warnings == 1 ? "" : "s")}: hover the source line under each path.";
+        return warnings == 0 ? "" : Loc.Instance.Format("L_0_1_hover_the_source_line_under_each_path_7e3df9b5", warnings, warnings == 1 ? Loc.Instance["L_warning_383fd7bf"] : Loc.Instance["L_warnings_bd207fab"]);
     }
 
     private void SetBusy(bool busy)
@@ -335,7 +336,7 @@ public partial class SchemaCompareView : UserControl
     private void UpdateHunkText()
     {
         int count = Diff.HunkCount;
-        HunkText.Text = Diff.Diff == null ? "" : count == 0 ? "No differences shown" : $"Difference {Math.Max(Diff.CurrentHunk + 1, 1)} of {count}";
+        HunkText.Text = Diff.Diff == null ? "" : count == 0 ? Loc.Instance["{L_No_differences_shown_9b08376b}"] : Loc.Instance.Format("L_Difference_0_of_1_a8b2520e", Math.Max(Diff.CurrentHunk + 1, 1), count);
     }
 
     private void OnNextDifference(object sender, RoutedEventArgs e)
@@ -456,7 +457,7 @@ public partial class SchemaCompareView : UserControl
         }
         catch (Exception ex)
         {
-            SetStatus($"Couldn't open {file}: {ex.Message}");
+            SetStatus(Loc.Instance.Format("L_Couldn_t_open_0_1_070e099b", file, ex.Message));
         }
     }
 
@@ -469,7 +470,7 @@ public partial class SchemaCompareView : UserControl
         int all = _items.Count(i => i.Status != CompareStatus.Identical);
         if (shown.Count == 0)
         {
-            SetStatus("No differences in the list to script.");
+            SetStatus(Loc.Instance["L_No_differences_in_the_list_to_script_7a7f4eb6"]);
             return;
         }
 
@@ -482,7 +483,7 @@ public partial class SchemaCompareView : UserControl
         if (ObjectList.SelectedItem is not ItemView view) return;
         if (view.Item.Status == CompareStatus.Identical)
         {
-            SetStatus($"{view.Item.DisplayName} is identical: nothing to script.");
+            SetStatus(Loc.Instance.Format("L_0_is_identical_nothing_to_script_f568b9fb", view.Item.DisplayName));
             return;
         }
 

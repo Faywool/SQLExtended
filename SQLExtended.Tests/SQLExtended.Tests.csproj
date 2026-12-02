@@ -157,6 +157,16 @@
   </ItemGroup>
 
   <!--
+    The ranker that turns raw hits into one row per object. Free of WPF like the two files above, and the only
+    part of the result list that is worth pinning: what it decides — which object comes first, and which four
+    column hits become one row — is invisible in the code that renders it.
+  -->
+  <ItemGroup>
+    <Compile Include="..\SQLExtended\Search\SearchResultRanking.cs" Link="Search\SearchResultRanking.cs" />
+    <Compile Include="..\SQLExtended\Cache\Models\SearchResult.cs" Link="Cache\Models\SearchResult.cs" />
+  </ItemGroup>
+
+  <!--
     The dashboards' shared section plan, which every query service below is built on. MonitorStatusReporter is
     the half of that file's subject that needs the Visual Studio threading assembly, and is deliberately in a
     separate file so this one stays linkable.

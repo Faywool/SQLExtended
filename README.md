@@ -24,7 +24,7 @@ Every multi-tool suite for SSMS is commercial. This is the open-source one.
 | Area | |
 |---|---|
 | **Schema** | View Schema (`Ctrl+Shift+D`) — CREATE script, indexes, foreign keys for the object under the cursor; hover an object name for its type and row count. Open Definition (`F12`) — the same script straight into a new query window on the same server and database, as `CREATE OR ALTER` for modules (configurable); the View Schema preview has an Open in Script Window button too. Locate in Object Explorer (`Ctrl+F12`) — expands Object Explorer to the object under the cursor and selects it, connecting the server if needed. Persistent schema cache with background refresh: Schema Cache window (`Ctrl+Alt+C`), Refresh Schema Cache (`Ctrl+Shift+R`), Refresh All Databases, Clear Schema Cache. Encrypted modules can be decrypted through the DAC (off by default). |
-| **Search** | SQL Search (`Ctrl+Alt+F`) — object names, columns, and module definitions via a SQLite full-text index; optionally SQL Agent job step commands, which live outside the cache. |
+| **Search** | SQL Search (`Ctrl+Alt+F`) — object names, columns, and module definitions via a SQLite full-text index; optionally SQL Agent job step commands, which live outside the cache. Results are one row per object, ranked by how well the name matched (exact, prefix, substring) with the matched columns collapsed into a hit count, and the row menu offers Locate in Object Explorer. A database that is still being indexed is waited for rather than searched, and the status line says so when a search could not include it. |
 | **Formatting** | Format SQL (`Ctrl+K, Ctrl+Y`) — ScriptDom-based T-SQL formatter with a large option set: casing, comma position, list reflow, CASE/CTE/derived-table layout, alias style. Format Selection (`Ctrl+K, Ctrl+Shift+F`) formats only the statements the selection touches (or the one under the caret), widened to whole statements and kept at their indent, leaving the rest of the script untouched. Uppercase Keywords (`Ctrl+B, Ctrl+U`), Remove Brackets (`Ctrl+B, Ctrl+B`) and Insert Semicolons (`Ctrl+B, Ctrl+C`) apply one rule each, without touching the layout. Format With... applies only the rules you tick (keyword and function case, unneeded brackets, `LEFT OUTER JOIN` → `LEFT JOIN`, semicolons, tabs/spaces, trailing whitespace, or the full format), and saves them as presets; Format Preset 1–5 apply a preset from a shortcut you assign in Tools > Options > Keyboard. |
 | **Qualify Columns** | Qualify Columns (`Ctrl+B, Ctrl+Q`) — aliases every table in a SELECT and prefixes each column with its table's alias, using the schema cache to know which table owns it. Columns it cannot pin to exactly one table are left as written. **Tab after `SELECT *`** (or `alias.*`) expands the star to the column list the same way, aliasing the table if it has none. |
 | **Align On** | Align On (`Ctrl+=`) — lines up `AS`, `ON`, `=`, `--`, `,`, `THEN` or any token you type across the selected lines (or the block around the caret). Skips strings, comments and anything inside a `CAST(...)`-style bracket; Shift+Enter aligns every occurrence, not just the first. Uses the editor's tabs/spaces setting. |
@@ -47,6 +47,12 @@ the grid ones. Shortcuts can be changed under **Tools → Options → Keyboard**
 Settings live under **SQLExtended Settings…**, where most features can be switched off, plus a
 Diagnostics tab with an in-session log, since almost every failure in an SSMS extension has to be
 swallowed rather than thrown.
+
+The interface is available in English and Simplified Chinese. It follows the language SSMS is running in;
+set `SQLEXTENDED_LANG=zh-CN` (or `en`) to choose the window text independently of a shell that has no
+Chinese version — the menu bar itself is chosen by SSMS and stays in the shell's own language. See
+[`SoluitionDocs/Localization.md`](SoluitionDocs/Localization.md) for what is translated, what is
+deliberately left alone, and how to add a language.
 
 ## Install
 

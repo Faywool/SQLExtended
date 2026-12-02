@@ -3,6 +3,7 @@ using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using SQLExtended.IntelliSense;
+using SQLExtended.Localization;
 using System;
 using System.ComponentModel.Design;
 using Task = System.Threading.Tasks.Task;
@@ -17,7 +18,7 @@ internal sealed class QualifyColumnsCommand
 {
     public const int QualifyColumnsCommandId = 0x0230;
 
-    private const string Title = "Qualify Columns";
+    private static readonly string Title = Loc.Instance["Menu_QualifyColumns"];
 
     private readonly AsyncPackage _package;
 
@@ -43,14 +44,14 @@ internal sealed class QualifyColumnsCommand
             var dte = (DTE2)Package.GetGlobalService(typeof(DTE));
             if (dte?.ActiveDocument?.Object("TextDocument") is not TextDocument textDocument)
             {
-                SetStatusBarText($"{Title}: no active query window.");
+                SetStatusBarText(Loc.Instance.Format("L_0_no_active_query_window_65283b08", Title));
                 return;
             }
 
             var context = ColumnLookupContext.TryCreate(out string notReady);
             if (context == null)
             {
-                SetStatusBarText($"{Title}: {notReady}");
+                SetStatusBarText(Loc.Instance.Format("L_0_1_4d3c418a", Title, notReady));
                 return;
             }
 
@@ -66,7 +67,7 @@ internal sealed class QualifyColumnsCommand
             var result = ColumnQualifier.Qualify(sql, t => context.Lookup(t, localTables));
             if (!result.Success)
             {
-                SetStatusBarText($"{Title}: {result.ErrorMessage}.");
+                SetStatusBarText(Loc.Instance.Format("L_0_1_7aaeb811", Title, result.ErrorMessage));
                 return;
             }
 
@@ -98,7 +99,7 @@ internal sealed class QualifyColumnsCommand
         catch (Exception ex)
         {
             Diagnostics.SQLExtendedLog.Error("QualifyColumns", "Qualify Columns failed", ex);
-            VsShellUtilities.ShowMessageBox(_package, ex.Message, $"{Title} - Error", OLEMSGICON.OLEMSGICON_INFO, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
+            VsShellUtilities.ShowMessageBox(_package, ex.Message, Loc.Instance.Format("L_0_Error_00547b96", Title), OLEMSGICON.OLEMSGICON_INFO, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
         }
     }
 
@@ -106,14 +107,12 @@ internal sealed class QualifyColumnsCommand
     {
         if (result.TablesAliased == 0 && result.ColumnsQualified == 0)
             return result.ColumnsLeft == 0
-                ? $"{Title}: nothing to change."
-                : $"{Title}: nothing changed — {Plural(result.ColumnsLeft, "column")} could not be matched to exactly one table.";
+                ? Loc.Instance.Format("L_0_nothing_to_change_c96ff6b7", Title)
+                : Loc.Instance.Format("L_0_nothing_changed_1_column_s_could_not_be_a10171b7", Title, result.ColumnsLeft);
 
-        string done = $"{Title}: aliased {Plural(result.TablesAliased, "table")}, qualified {Plural(result.ColumnsQualified, "column")}.";
-        return result.ColumnsLeft == 0 ? done : $"{done} {Plural(result.ColumnsLeft, "column")} left as written (not found, ambiguous, or from a source with unknown columns).";
+        string done = Loc.Instance.Format("L_0_aliased_1_table_s_qualified_2_column_s_e60acadf", Title, result.TablesAliased, result.ColumnsQualified);
+        return result.ColumnsLeft == 0 ? done : $"{done} {Loc.Instance.Format("L_0_column_s_left_as_written_not_found_ambig_38b1eca5", result.ColumnsLeft)}";
     }
-
-    private static string Plural(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
 
     internal static void SetStatusBarText(string text)
     {

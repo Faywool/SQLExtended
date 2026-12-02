@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel.Design;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
@@ -38,7 +39,7 @@ internal sealed class EnvTabsCommand
         catch (Exception ex)
         {
             VsShellUtilities.ShowMessageBox(
-                _package, ex.Message, "Environment Tabs - Error",
+                _package, ex.Message, Loc.Instance["L_Environment_Tabs_Error_8d876a14"],
                 OLEMSGICON.OLEMSGICON_CRITICAL,
                 OLEMSGBUTTON.OLEMSGBUTTON_OK,
                 OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);

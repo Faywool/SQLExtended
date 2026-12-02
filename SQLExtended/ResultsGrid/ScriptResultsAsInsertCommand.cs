@@ -2,6 +2,7 @@ using EnvDTE;
 using Microsoft.SqlServer.Management.UI.Grid;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Design;
@@ -55,7 +56,7 @@ internal sealed class ScriptResultsAsInsertCommand
 
             if (grids.Count == 0)
             {
-                ShowMessage("No results grid found. Execute a query with results to grid, then try again.", OLEMSGICON.OLEMSGICON_INFO);
+                ShowMessage(Loc.Instance["L_No_results_grid_found_Execute_a_query_with_2856af17"], OLEMSGICON.OLEMSGICON_INFO);
                 return;
             }
 
@@ -75,7 +76,7 @@ internal sealed class ScriptResultsAsInsertCommand
         }
         catch (Exception ex)
         {
-            ShowMessage($"Script Results as INSERT failed: {ex.Message}", OLEMSGICON.OLEMSGICON_WARNING);
+            ShowMessage(Loc.Instance.Format("L_Script_Results_as_INSERT_failed_0_95e73a60", ex.Message), OLEMSGICON.OLEMSGICON_WARNING);
         }
     }
 

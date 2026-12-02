@@ -166,3 +166,9 @@ what an installer does — so `CopyToSsms` touches it; without that, even a bump
 The `.vsct` and the three `*.vsixmanifest` files at the project root — which is committed, which is
 generated, and which one `StampVsixVersion` actually edits — are documented in
 `SQLExtended/MANIFESTS.md`. Read it before touching any of them.
+
+## Roadmap
+
+`SoluitionDocs/Roadmap.md` lists the pending work and the scope decisions already taken — SSMS 22 only, no
+AI features, no team collaboration, local-first configuration. Read it before proposing a feature; those four
+are settled, and the list says what each one costs.

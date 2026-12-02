@@ -4,6 +4,7 @@ using SQLExtended.Cache.Models;
 using SQLExtended.Settings;
 using System;
 using System.Threading;
+using SQLExtended.Localization;
 
 namespace SQLExtended;
 
@@ -75,12 +76,12 @@ internal sealed class DatabaseChangeMonitor : IDisposable
                 {
                     if (autoLoad)
                     {
-                        CacheStatusBar.SetText($"Schema: Loading {database}...");
+                        CacheStatusBar.SetText(Loc.Instance.Format("L_Schema_Loading_0_c7a4ac4a", database));
                         _ = cache.LoadDatabaseAsync(connStr, database);
                     }
                     else
                     {
-                        CacheStatusBar.SetText($"Schema: {database} not cached (auto-load off)");
+                        CacheStatusBar.SetText(Loc.Instance.Format("L_Schema_0_not_cached_auto_load_off_41b8893d", database));
                     }
                 }
             }

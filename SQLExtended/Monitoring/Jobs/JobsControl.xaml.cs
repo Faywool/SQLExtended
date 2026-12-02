@@ -3,6 +3,7 @@ using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using Microsoft.VisualStudio.Threading;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.Collections.Generic;
@@ -169,11 +170,11 @@ public partial class JobsControl : UserControl
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        string display = FirstNonEmpty(_serverName, serverLabel, _pin.Target) ?? "(not connected)";
+        string display = FirstNonEmpty(_serverName, serverLabel, _pin.Target) ?? Loc.Instance["L_not_connected_13a4cc6a"];
         string login = _pin.LoginFor(_loginName);
 
         ServerText.Text = display;
-        LoginText.Text = string.IsNullOrEmpty(login) ? "" : "as " + login;
+        LoginText.Text = string.IsNullOrEmpty(login) ? "" : Loc.Instance.Format("L_as_0_aeb0cd5a", login);
         ServerText.ToolTip = LoginText.ToolTip = _pin.Describe(display, login);
 
         // The login is deliberately not in the caption: with several windows docked the tab strip has room for the
@@ -190,10 +191,10 @@ public partial class JobsControl : UserControl
         ThreadHelper.ThrowIfNotOnUIThread();
 
         ShowNotice(string.IsNullOrEmpty(requestedServer)
-            ? "No SQL connection to pin this window to. Open or focus a query window connected to the server whose Agent jobs you want, then press Refresh."
-            : $"Could not get a connection for {requestedServer}. Open a query window against it, then press Refresh.", sticky: true);
+            ? Loc.Instance["L_No_SQL_connection_to_pin_this_window_to_Op_04938242"]
+            : Loc.Instance.Format("L_Could_not_get_a_connection_for_0_Open_a_qu_469cd3e2", requestedServer), sticky: true);
 
-        StatusText.Text = "Not connected.";
+        StatusText.Text = Loc.Instance["L_Not_connected_882afe6d"];
         CaptionChanged?.Invoke(null);
     }
 
@@ -206,8 +207,7 @@ public partial class JobsControl : UserControl
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        ShowNotice($"This window was re-pinned to {_pin.Target} — {maxWindows} Agent Jobs windows were already open, "
-                 + "which is the maximum. Close one to open a server in its own window.", sticky: true);
+        ShowNotice(Loc.Instance.Format("L_This_window_was_re_pinned_to_0_1_Agent_Job_ef4d284f", _pin.Target, maxWindows), sticky: true);
     }
 
     private static string FirstNonEmpty(params string[] values)
@@ -302,12 +302,12 @@ public partial class JobsControl : UserControl
     {
         if (_polling)
         {
-            if (userInitiated) StatusText.Text = "A refresh is already running.";
+            if (userInitiated) StatusText.Text = Loc.Instance["L_A_refresh_is_already_running_3c7ffc93"];
             return;
         }
 
         var package = _package;
-        if (package == null) { StatusText.Text = "Package not initialised."; return; }
+        if (package == null) { StatusText.Text = Loc.Instance["L_Package_not_initialised_8f1b2a84"]; return; }
 
         _ = package.JoinableTaskFactory.RunAsync(async () => await RefreshAsync(package, userInitiated));
     }
@@ -330,7 +330,7 @@ public partial class JobsControl : UserControl
                 ? new MonitorStatusReporter(package.JoinableTaskFactory, cts.Token, text => StatusText.Text = text)
                 : null;
 
-            if (userInitiated) StatusText.Text = "Connecting to msdb…";
+            if (userInitiated) StatusText.Text = Loc.Instance["L_Connecting_to_msdb_f74251e6"];
 
             if (!_pin.IsPinned)
             {
@@ -401,14 +401,14 @@ public partial class JobsControl : UserControl
         catch (Exception ex)
         {
             await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
-            StatusText.Text = "Refresh failed: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Refresh_failed_0_61a4823c", ex.Message);
             ShowNotice(ex.Message, tooltip: ex.ToString(), sticky: true);
 
             // A failing server on a timer would otherwise log and retry forever.
             if (AutoRefreshCheck.IsChecked == true)
             {
                 AutoRefreshCheck.IsChecked = false;
-                StatusText.Text = "Refresh failed, auto-refresh stopped: " + ex.Message;
+                StatusText.Text = Loc.Instance.Format("L_Refresh_failed_auto_refresh_stopped_0_1fe91a29", ex.Message);
             }
 
             ActivityLogHelper.LogError(package, "SQLExtended Agent Jobs", "Refresh failed: " + ex);
@@ -448,7 +448,7 @@ public partial class JobsControl : UserControl
         ApplyJobs(snapshot, stillCollecting: false);
         if (!snapshot.IsAvailable) return;
 
-        ShowNotice(snapshot.Warnings.Count == 0 ? null : "Note — " + string.Join("; ", snapshot.Warnings) + ".");
+        ShowNotice(snapshot.Warnings.Count == 0 ? null : Loc.Instance.Format("L_Note_0_6d700f05", string.Join("; ", snapshot.Warnings)));
         TimingText.Text = BuildTiming(snapshot);
     }
 
@@ -478,7 +478,7 @@ public partial class JobsControl : UserControl
             // Sticky: "Agent is not installed here" is a standing condition, not a transient warning, and it must
             // not be displaced by the next poll finding nothing to report.
             ShowNotice(snapshot.UnavailableReason, sticky: true);
-            StatusText.Text = "Nothing to monitor.";
+            StatusText.Text = Loc.Instance["L_Nothing_to_monitor_fd0cb6f7"];
             TimingText.Text = "";
 
             if (AutoRefreshCheck.IsChecked == true)
@@ -500,8 +500,8 @@ public partial class JobsControl : UserControl
     private static string BuildTiming(JobsSnapshot snapshot)
     {
         string sections = snapshot.SectionsFailed > 0
-            ? $"{snapshot.SectionsRead - snapshot.SectionsFailed} of {snapshot.SectionsRead} sections"
-            : $"{snapshot.SectionsRead} sections";
+            ? Loc.Instance.Format("L_0_of_1_sections_439cef4a", snapshot.SectionsRead - snapshot.SectionsFailed, snapshot.SectionsRead)
+            : Loc.Instance.Format("L_0_sections_b48b02c8", snapshot.SectionsRead);
 
         return $"{snapshot.CollectedAtLocal:HH:mm:ss} · {sections} · {snapshot.Duration.TotalMilliseconds:N0} ms";
     }
@@ -520,18 +520,18 @@ public partial class JobsControl : UserControl
         int failed = _jobs.Count(j => j.IsFailed);
         int disabled = _jobs.Count(j => !j.IsEnabled);
 
-        var parts = new List<string> { $"{shown} of {_jobs.Count} job(s)" };
-        if (running > 0) parts.Add($"{running} running");
-        if (failed > 0) parts.Add($"{failed} last failed");
-        if (disabled > 0) parts.Add($"{disabled} disabled");
+        var parts = new List<string> { Loc.Instance.Format("L_0_of_1_job_s_28e7c4db", shown, _jobs.Count) };
+        if (running > 0) parts.Add(Loc.Instance.Format("L_0_running_f7755e15", running));
+        if (failed > 0) parts.Add(Loc.Instance.Format("L_0_last_failed_b337f4e4", failed));
+        if (disabled > 0) parts.Add(Loc.Instance.Format("L_0_disabled_14f4d219", disabled));
 
         string status = string.Join(" · ", parts);
 
         int hiddenCount = _jobs.Count(j => j.IsHiddenCategory);
         if (hiddenCount > 0 && ShowHiddenCheck.IsChecked != true)
-            status += $"  ({hiddenCount} hidden by category — tick \"Show hidden categories\" to include them.)";
+            status += Loc.Instance.Format("L_0_hidden_by_category_tick_Show_hidden_cate_b7dbdeac", hiddenCount);
 
-        if (stillCollecting) status += "   Still reading the run history…";
+        if (stillCollecting) status += Loc.Instance["L_Still_reading_the_run_history_9196a2c6"];
 
         StatusText.Text = status;
     }
@@ -581,16 +581,16 @@ public partial class JobsControl : UserControl
     private string BuildNoticeClipboardText(string text, string detail)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("SQLExtended Agent Jobs");
-        builder.AppendLine("Server: " + (string.IsNullOrEmpty(_serverName) ? "(unknown)" : _serverName));
-        builder.AppendLine("When:   " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        builder.AppendLine(Loc.Instance["L_SQLExtended_Agent_Jobs_5c6ad3a6"]);
+        builder.AppendLine(Loc.Instance.Format("L_Server_0_8757a797", string.IsNullOrEmpty(_serverName) ? Loc.Instance["L_unknown_d4bdf564"] : _serverName));
+        builder.AppendLine(Loc.Instance.Format("L_When_0_yyyy_MM_dd_HH_mm_ss_3258a413", DateTime.Now));
         builder.AppendLine();
         builder.AppendLine(text);
 
         if (!string.IsNullOrWhiteSpace(detail))
         {
             builder.AppendLine();
-            builder.AppendLine("--- detail ---");
+            builder.AppendLine(Loc.Instance["L_detail_0fb20099"]);
             builder.AppendLine(detail);
         }
 
@@ -605,11 +605,11 @@ public partial class JobsControl : UserControl
         try
         {
             Clipboard.SetText(payload);
-            StatusText.Text = "Copied the message and its detail to the clipboard.";
+            StatusText.Text = Loc.Instance["L_Copied_the_message_and_its_detail_to_the_c_1638c680"];
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Copy failed: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Copy_failed_0_63340d65", ex.Message);
         }
     }
 
@@ -692,7 +692,7 @@ public partial class JobsControl : UserControl
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        if (!(JobGrid.SelectedItem is JobRow job)) { StatusText.Text = "Select a job first."; return; }
+        if (!(JobGrid.SelectedItem is JobRow job)) { StatusText.Text = Loc.Instance["L_Select_a_job_first_6e0aa02d"]; return; }
 
         var package = _package;
         if (package == null) return;
@@ -700,7 +700,7 @@ public partial class JobsControl : UserControl
         string connection = _monitorConnection;
         if (string.IsNullOrEmpty(connection))
         {
-            StatusText.Text = "Refresh first so the dashboard knows which server to act on.";
+            StatusText.Text = Loc.Instance["L_Refresh_first_so_the_dashboard_knows_which_ce8269fa"];
             return;
         }
 
@@ -712,9 +712,9 @@ public partial class JobsControl : UserControl
 
         var jobId = job.JobId;
         string jobName = job.Name;
-        string verb = JobActionService.Describe(action);
+        string verb = DescribeAction(action);
 
-        StatusText.Text = $"{verb}: {jobName}…";
+        StatusText.Text = Loc.Instance.Format("L_0_1_70e6cb95", verb, jobName);
 
         _ = package.JoinableTaskFactory.RunAsync(async () =>
         {
@@ -738,8 +738,8 @@ public partial class JobsControl : UserControl
 
                 await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
                 StatusText.Text = action == JobAction.Start
-                    ? $"Started {jobName}. Agent runs it in the background — watch the Status column."
-                    : $"{verb} succeeded: {jobName}.";
+                    ? Loc.Instance.Format("L_Started_0_Agent_runs_it_in_the_background_95ac59a2", jobName)
+                    : Loc.Instance.Format("L_0_succeeded_1_20c6533a", verb, jobName);
 
                 BeginRefresh(userInitiated: false);
             }
@@ -750,8 +750,8 @@ public partial class JobsControl : UserControl
 
                 // Typically "job is already running", "job is not running", or a permissions refusal — the
                 // server's own wording is more accurate than anything this code could pre-check for.
-                StatusText.Text = $"{verb} failed: {ex.Message}";
-                ShowNotice($"{verb} failed on {jobName} — {ex.Message}", tooltip: ex.ToString(), sticky: true);
+                StatusText.Text = Loc.Instance.Format("L_0_failed_1_1249fa26", verb, ex.Message);
+                ShowNotice(Loc.Instance.Format("L_0_failed_on_1_2_35a9d344", verb, jobName, ex.Message), tooltip: ex.ToString(), sticky: true);
                 ActivityLogHelper.LogError(package, "SQLExtended Agent Jobs", $"{verb} failed on {jobName}: {ex}");
             }
         });
@@ -761,31 +761,45 @@ public partial class JobsControl : UserControl
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        string server = string.IsNullOrEmpty(_serverName) ? "the current server" : _serverName;
+        string server = string.IsNullOrEmpty(_serverName) ? Loc.Instance["L_the_current_server_c838eb4c"] : _serverName;
         string question;
 
         switch (action)
         {
             case JobAction.Start:
-                question = $"Run the job \"{job.Name}\" now on {server}?";
+                question = Loc.Instance.Format("L_Run_the_job_0_now_on_1_66c3a978", job.Name, server);
                 break;
             case JobAction.Stop:
-                question = $"Stop the running job \"{job.Name}\" on {server}?\r\n\r\n"
-                         + "The current step is interrupted; steps already completed are not rolled back.";
+                question = Loc.Instance.Format("L_Stop_the_running_job_0_on_1_The_current_st_349dfc17", job.Name, server);
                 break;
             case JobAction.Enable:
-                question = $"Enable the job \"{job.Name}\" on {server}?\r\n\r\nIt will run on its schedule again.";
+                question = Loc.Instance.Format("L_Enable_the_job_0_on_1_It_will_run_on_its_s_00918728", job.Name, server);
                 break;
             default:
-                question = $"Disable the job \"{job.Name}\" on {server}?\r\n\r\nIt will stop running on its schedule.";
+                question = Loc.Instance.Format("L_Disable_the_job_0_on_1_It_will_stop_runnin_aab6cf6f", job.Name, server);
                 break;
         }
 
         // DEFBUTTON_SECOND puts the focus on No: for Stop and Disable, Enter should not be the destructive answer.
-        int result = VsShellUtilities.ShowMessageBox(_package, question, "SQLExtended — Agent Jobs",
+        int result = VsShellUtilities.ShowMessageBox(_package, question, Loc.Instance["L_SQLExtended_Agent_Jobs_181653f8"],
             OLEMSGICON.OLEMSGICON_QUERY, OLEMSGBUTTON.OLEMSGBUTTON_YESNO, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_SECOND);
 
         return result == (int)Microsoft.VisualStudio.VSConstants.MessageBoxResult.IDYES;
+    }
+
+    /// <summary>
+    /// The action's label for the status line. <see cref="JobActionService.Describe"/> returns the English word the
+    /// activity log also writes, so the visible text gets its own translation rather than leaking that one.
+    /// </summary>
+    private static string DescribeAction(JobAction action)
+    {
+        switch (action)
+        {
+            case JobAction.Start: return Loc.Instance["L_Run_now_2af00e23"];
+            case JobAction.Stop: return Loc.Instance["L_Stop_9e253470"];
+            case JobAction.Enable: return Loc.Instance["L_Enable_20063ad9"];
+            default: return Loc.Instance["L_Disable_9a7d4e06"];
+        }
     }
 
     // -------------------------------------------------------------------------------------------------
@@ -834,14 +848,14 @@ public partial class JobsControl : UserControl
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        if (!(JobGrid.SelectedItem is JobRow job)) { StatusText.Text = "Select a job first."; return; }
+        if (!(JobGrid.SelectedItem is JobRow job)) { StatusText.Text = Loc.Instance["L_Select_a_job_first_6e0aa02d"]; return; }
 
         var package = _package;
         if (package == null) return;
 
         if (string.IsNullOrEmpty(_monitorConnection) || string.IsNullOrEmpty(_serverName))
         {
-            StatusText.Text = "Refresh first so the dashboard knows which server the job is on.";
+            StatusText.Text = Loc.Instance["L_Refresh_first_so_the_dashboard_knows_which_3604184e"];
             return;
         }
 
@@ -857,19 +871,19 @@ public partial class JobsControl : UserControl
             uiShell?.GetDialogOwnerHwnd(out owner);
             uiShell?.EnableModeless(0);
 
-            StatusText.Text = $"Opening Job Properties for {job.Name}…";
+            StatusText.Text = Loc.Instance.Format("L_Opening_Job_Properties_for_0_d0e3bdec", job.Name);
             JobDialogLauncher.ShowJobProperties(package, _serverName, job.JobId, job.Name, _monitorConnection, owner);
-            StatusText.Text = $"Closed Job Properties for {job.Name}.";
+            StatusText.Text = Loc.Instance.Format("L_Closed_Job_Properties_for_0_327768e9", job.Name);
             opened = true;
         }
         catch (Exception ex)
         {
             // Undocumented internals: a servicing update that moves one of the types costs this menu item and
             // nothing else. Object Explorer is always still there as the way in.
-            StatusText.Text = "Could not open the Job Properties dialog: " + JobDialogLauncher.Innermost(ex).Message;
-            ShowNotice($"Could not open SSMS's Job Properties dialog for {job.Name}. "
+            StatusText.Text = Loc.Instance.Format("L_Could_not_open_the_Job_Properties_dialog_0_32ade88f", JobDialogLauncher.Innermost(ex).Message);
+            ShowNotice(Loc.Instance.Format("L_Could_not_open_SSMS_s_Job_Properties_dialo_c066d807", job.Name)
                      + JobDialogLauncher.DescribeChain(ex)
-                     + "  Right-click the job in Object Explorer instead. Hover this message for the full stack trace.",
+                     + Loc.Instance["L_Right_click_the_job_in_Object_Explorer_ins_2074cea1"],
                        tooltip: ex.ToString(), sticky: true);
             ActivityLogHelper.LogError(package, "SQLExtended Agent Jobs", "Job Properties launch failed: " + ex);
         }
@@ -922,8 +936,8 @@ public partial class JobsControl : UserControl
         var job = JobGrid?.SelectedItem as JobRow;
         if (job == null)
         {
-            StepsHint.Text = "Select a job on the Jobs tab.";
-            HistoryHint.Text = "Select a job on the Jobs tab.";
+            StepsHint.Text = Loc.Instance["L_Select_a_job_on_the_Jobs_tab_1ad75cb5"];
+            HistoryHint.Text = Loc.Instance["L_Select_a_job_on_the_Jobs_tab_1ad75cb5"];
             return;
         }
 
@@ -935,16 +949,16 @@ public partial class JobsControl : UserControl
         string connection = _monitorConnection;
         if (string.IsNullOrEmpty(connection))
         {
-            StepsHint.Text = "Refresh first so the dashboard knows which server to read.";
-            HistoryHint.Text = "Refresh first so the dashboard knows which server to read.";
+            StepsHint.Text = Loc.Instance["L_Refresh_first_so_the_dashboard_knows_which_80b15747"];
+            HistoryHint.Text = Loc.Instance["L_Refresh_first_so_the_dashboard_knows_which_80b15747"];
             return;
         }
 
         _detailJobId = job.JobId;
         int historyDays = SQLExtendedSettings.Current.JobsHistoryDays;
 
-        StepsHint.Text = $"Loading steps for {job.Name}…";
-        HistoryHint.Text = $"Loading history for {job.Name}…";
+        StepsHint.Text = Loc.Instance.Format("L_Loading_steps_for_0_95b3a2e8", job.Name);
+        HistoryHint.Text = Loc.Instance.Format("L_Loading_history_for_0_84773026", job.Name);
 
         _ = package.JoinableTaskFactory.RunAsync(async () =>
         {
@@ -960,14 +974,15 @@ public partial class JobsControl : UserControl
                 if (_detailJobId != job.JobId) return;
 
                 StepGrid.ItemsSource = steps;
-                StepsHint.Text = $"{steps.Count} step(s) in {job.Name}.";
+                StepsHint.Text = Loc.Instance.Format("L_0_step_s_in_1_70c108fb", steps.Count, job.Name);
 
                 _allHistory = history;
                 ApplyHistoryFilter();
                 HistoryHint.Text = history.Count == 0
-                    ? $"No history for {job.Name} in the last {historyDays} day(s) — Agent's history limits may have purged it."
-                    : $"{history.Count} history row(s) for {job.Name} over the last {historyDays} day(s)"
-                      + (history.Count >= HistoryMaxRows ? $", capped at {HistoryMaxRows}." : ".");
+                    ? Loc.Instance.Format("L_No_history_for_0_in_the_last_1_day_s_Agent_9a30a47f", job.Name, historyDays)
+                    : (history.Count >= HistoryMaxRows
+                        ? Loc.Instance.Format("L_0_history_row_s_for_1_over_the_last_2_day_a7738d07", history.Count, job.Name, historyDays, HistoryMaxRows)
+                        : Loc.Instance.Format("L_0_history_row_s_for_1_over_the_last_2_day_e6dd617f", history.Count, job.Name, historyDays));
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
@@ -996,7 +1011,7 @@ public partial class JobsControl : UserControl
     private void CopyTab_Click(object sender, RoutedEventArgs e)
     {
         var grid = ActiveGrid();
-        if (grid == null || grid.Items.Count == 0) { StatusText.Text = "Nothing to copy on this tab."; return; }
+        if (grid == null || grid.Items.Count == 0) { StatusText.Text = Loc.Instance["L_Nothing_to_copy_on_this_tab_ed4c3bac"]; return; }
 
         var text = new StringBuilder();
         var columns = grid.Columns.Where(c => c.Visibility == Visibility.Visible).ToList();
@@ -1012,11 +1027,11 @@ public partial class JobsControl : UserControl
         try
         {
             Clipboard.SetText(text.ToString());
-            StatusText.Text = $"Copied {grid.Items.Count} row(s) as tab-separated text.";
+            StatusText.Text = Loc.Instance.Format("L_Copied_0_row_s_as_tab_separated_text_971ded13", grid.Items.Count);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Copy failed: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Copy_failed_0_63340d65", ex.Message);
         }
     }
 
@@ -1062,15 +1077,15 @@ public partial class JobsControl : UserControl
                 sql = JobQueryService.CollectSqlForDisplay(settings.JobsAverageSampleRuns);
                 break;
             case 1:
-                if (_detailJobId == Guid.Empty) { StatusText.Text = "Select a job first."; return; }
+                if (_detailJobId == Guid.Empty) { StatusText.Text = Loc.Instance["L_Select_a_job_first_6e0aa02d"]; return; }
                 sql = JobQueryService.StepsSqlForDisplay(_detailJobId);
                 break;
             case 2:
-                if (_detailJobId == Guid.Empty) { StatusText.Text = "Select a job first."; return; }
+                if (_detailJobId == Guid.Empty) { StatusText.Text = Loc.Instance["L_Select_a_job_first_6e0aa02d"]; return; }
                 sql = JobQueryService.HistorySqlForDisplay(_detailJobId, settings.JobsHistoryDays, HistoryMaxRows);
                 break;
             default:
-                StatusText.Text = "No query backs this tab.";
+                StatusText.Text = Loc.Instance["L_No_query_backs_this_tab_16d0882a"];
                 return;
         }
 
@@ -1086,7 +1101,7 @@ public partial class JobsControl : UserControl
         ThreadHelper.ThrowIfNotOnUIThread();
 
         var dte = (DTE2)Package.GetGlobalService(typeof(DTE));
-        if (dte == null) { StatusText.Text = "No DTE available."; return; }
+        if (dte == null) { StatusText.Text = Loc.Instance["L_No_DTE_available_611c0905"]; return; }
 
         try
         {
@@ -1096,12 +1111,12 @@ public partial class JobsControl : UserControl
             System.IO.File.WriteAllText(path, text, new UTF8Encoding(false));
 
             dte.ItemOperations.OpenFile(path, EnvDTE.Constants.vsViewKindTextView);
-            StatusText.Text = "Opened the tab's query in a new window.";
+            StatusText.Text = Loc.Instance["L_Opened_the_tab_s_query_in_a_new_window_41028797"];
         }
         catch (Exception ex)
         {
             try { Clipboard.SetText(text); } catch { }
-            StatusText.Text = $"Could not open a query window ({ex.Message}). Copied the SQL to the clipboard instead.";
+            StatusText.Text = Loc.Instance.Format("L_Could_not_open_a_query_window_0_Copied_the_4b3c1c77", ex.Message);
         }
     }
 }

@@ -9,6 +9,7 @@ using System.ComponentModel.Design;
 using System.Linq;
 using System.Reflection;
 using Task = System.Threading.Tasks.Task;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ResultsGrid;
 
@@ -124,24 +125,24 @@ internal sealed class CopyAsInFilterCommand
             }
             if (grid == null)
             {
-                SetStatusBar("Copy as IN Filter: click into the results grid and select cells in one column first.");
+                SetStatusBar(Loc.Instance["L_Copy_as_IN_Filter_click_into_the_results_g_7dd05fd8"]);
                 return;
             }
 
             switch (ReadSelection(grid, collectRows: true, out int storageColumn, out List<long> rows))
             {
                 case SelectionShape.Empty:
-                    SetStatusBar("Copy as IN Filter: select one or more cells in a data column first.");
+                    SetStatusBar(Loc.Instance["L_Copy_as_IN_Filter_select_one_or_more_cells_d4b8e257"]);
                     return;
                 case SelectionShape.ManyColumns:
-                    SetStatusBar("Copy as IN Filter: the selection spans more than one column. Select cells in a single column.");
+                    SetStatusBar(Loc.Instance["L_Copy_as_IN_Filter_the_selection_spans_more_e18b547f"]);
                     return;
             }
 
             // Refused rather than truncated: a filter missing values matches fewer rows and nothing says so.
             if (rows == null)
             {
-                SetStatusBar($"Copy as IN Filter: more than {ResultsGridReader.MaxRows:N0} rows are selected. Nothing was copied.");
+                SetStatusBar(Loc.Instance.Format("L_Copy_as_IN_Filter_more_than_0_N0_rows_are_473e9687", ResultsGridReader.MaxRows));
                 return;
             }
 
@@ -151,19 +152,21 @@ internal sealed class CopyAsInFilterCommand
             string text = InFilterBuilder.Build(values, sqlType);
             if (text == null)
             {
-                SetStatusBar("Copy as IN Filter: every selected cell is NULL. Nothing was copied.");
+                SetStatusBar(Loc.Instance["L_Copy_as_IN_Filter_every_selected_cell_is_N_ec80e5df"]);
                 return;
             }
 
             System.Windows.Clipboard.SetText(text);
             int copied = values.Count(v => v != null);
             int nulls = values.Count - copied;
-            SetStatusBar($"Copied an IN filter of {copied:N0} value{(copied == 1 ? "" : "s")}" + (nulls > 0 ? $" ({nulls:N0} NULL{(nulls == 1 ? "" : "s")} left out)." : "."));
+            string valuePattern = copied == 1 ? Loc.Instance["L_Copied_an_IN_filter_of_0_N0_value_708634cc"] : Loc.Instance["L_Copied_an_IN_filter_of_0_N0_values_69f99281"];
+            string nullsText = nulls > 0 ? Loc.Instance.Format(nulls == 1 ? "L_0_N0_NULL_left_out_f329236f" : "L_0_N0_NULLs_left_out_a29c1594", nulls) : ".";
+            SetStatusBar(Loc.Instance.Format(valuePattern, copied) + nullsText);
         }
         catch (Exception ex)
         {
             Diagnostics.SQLExtendedLog.Warning("CopyAsInFilter", "Copy as IN Filter failed", ex);
-            SetStatusBar($"Copy as IN Filter failed: {ex.Message}");
+            SetStatusBar(Loc.Instance.Format("L_Copy_as_IN_Filter_failed_0_5ad16fad", ex.Message));
         }
     }
 

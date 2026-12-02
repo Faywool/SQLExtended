@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Monitoring.Replication;
 
@@ -372,11 +373,11 @@ public partial class ReplMonitorControl
         try
         {
             Clipboard.SetText(builder.ToString());
-            StatusText.Text = "Copied the detail pane to the clipboard.";
+            StatusText.Text = Loc.Instance["L_Copied_the_detail_pane_to_the_clipboard_155657e8"];
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Could not copy: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Could_not_copy_0_922754a5", ex.Message);
         }
     }
 
@@ -386,7 +387,7 @@ public partial class ReplMonitorControl
 
         var caps = _caps;
         var detail = _detail;
-        if (caps == null || detail == null) { StatusText.Text = "Nothing loaded in the detail pane yet."; return; }
+        if (caps == null || detail == null) { StatusText.Text = Loc.Instance["L_Nothing_loaded_in_the_detail_pane_yet_722700aa"]; return; }
 
         var sql = new StringBuilder();
         if (!string.IsNullOrEmpty(caps.DistributionDatabase)) sql.AppendLine($"USE [{caps.DistributionDatabase.Replace("]", "]]")}];").AppendLine();

@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel.Design;
 using SQLExtended.Cache;
+using SQLExtended.Localization;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using Task = System.Threading.Tasks.Task;
@@ -48,19 +49,19 @@ internal sealed class RefreshCacheCommand
         string connectionString = ConnectionHelper.GetActiveConnectionString();
         if (string.IsNullOrEmpty(connectionString))
         {
-            ShowMessage("Refresh Cache", "No active database connection found.");
+            ShowMessage(Loc.Instance["MsgTitle_Settings_RefreshCache"], Loc.Instance["L_No_active_database_connection_found_165e938a"]);
             return;
         }
 
         string database = ConnectionHelper.GetCurrentDatabaseName();
         if (string.IsNullOrEmpty(database))
         {
-            ShowMessage("Refresh Cache", "Could not determine the current database.");
+            ShowMessage(Loc.Instance["MsgTitle_Settings_RefreshCache"], Loc.Instance["L_Could_not_determine_the_current_database_65f0dc4a"]);
             return;
         }
 
         var cache = SchemaCache.Instance;
-        CacheStatusBar.SetText($"Schema: Refreshing {database}...");
+        CacheStatusBar.SetText(Loc.Instance.Format("L_Schema_Refreshing_0_f46e7c92", database));
         _ = Task.Run(async () =>
         {
             await cache.LoadDatabaseAsync(connectionString, database, forceFullRefresh: true);
@@ -72,7 +73,7 @@ internal sealed class RefreshCacheCommand
         ThreadHelper.ThrowIfNotOnUIThread();
 
         var cache = SchemaCache.Instance;
-        CacheStatusBar.SetText("Schema: Refreshing all databases...");
+        CacheStatusBar.SetText(Loc.Instance["L_Schema_Refreshing_all_databases_729af9d1"]);
         cache.RefreshAllAsync();
     }
 
@@ -82,7 +83,7 @@ internal sealed class RefreshCacheCommand
 
         SchemaCache.Instance.ClearAll();
         SchemaQueryService.ClearCache();
-        CacheStatusBar.SetText("Schema: Cache cleared");
+        CacheStatusBar.SetText(Loc.Instance["L_Schema_Cache_cleared_ea81ed79"]);
     }
 
     private void ShowMessage(string title, string message)

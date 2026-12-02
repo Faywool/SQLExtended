@@ -3,6 +3,7 @@ using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using Microsoft.VisualStudio.Threading;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.Collections.Generic;
@@ -152,7 +153,7 @@ public partial class ReplMonitorControl : UserControl
         IntervalCombo.SelectedIndex = NearestIntervalIndex(SQLExtendedSettings.Current.ReplRefreshSeconds);
 
         foreach (int count in ErrorCounts)
-            ErrorCountCombo.Items.Add("Top " + count);
+            ErrorCountCombo.Items.Add(Loc.Instance.Format("L_Top_0_1f9d02d2", count));
         ErrorCountCombo.SelectedIndex = NearestErrorCountIndex(SQLExtendedSettings.Current.ReplErrorRows);
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(IntervalSeconds[IntervalCombo.SelectedIndex]) };
@@ -354,11 +355,11 @@ public partial class ReplMonitorControl : UserControl
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        string display = FirstNonEmpty(_serverName, serverLabel, _pin.Target) ?? "(not connected)";
+        string display = FirstNonEmpty(_serverName, serverLabel, _pin.Target) ?? Loc.Instance["L_not_connected_13a4cc6a"];
         string login = _pin.LoginFor(_loginName);
 
         ServerText.Text = display;
-        LoginText.Text = string.IsNullOrEmpty(login) ? "" : "as " + login;
+        LoginText.Text = string.IsNullOrEmpty(login) ? "" : Loc.Instance.Format("L_as_0_aeb0cd5a", login);
         ServerText.ToolTip = LoginText.ToolTip = _pin.Describe(display, login);
 
         // The login is deliberately not in the caption: with several windows docked the tab strip has room for the
@@ -375,10 +376,10 @@ public partial class ReplMonitorControl : UserControl
         ThreadHelper.ThrowIfNotOnUIThread();
 
         ShowNotice(string.IsNullOrEmpty(requestedServer)
-            ? "No SQL connection to pin this window to. Open or focus a query window connected to the distributor (or a publisher), then press Refresh."
-            : $"Could not get a connection for {requestedServer}. Open a query window against it, then press Refresh.", sticky: true);
+            ? Loc.Instance["L_No_SQL_connection_to_pin_this_window_to_Op_d3257b6b"]
+            : Loc.Instance.Format("L_Could_not_get_a_connection_for_0_Open_a_qu_469cd3e2", requestedServer), sticky: true);
 
-        StatusText.Text = "Not connected.";
+        StatusText.Text = Loc.Instance["L_Not_connected_882afe6d"];
         CaptionChanged?.Invoke(null);
     }
 
@@ -390,8 +391,7 @@ public partial class ReplMonitorControl : UserControl
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        ShowNotice($"This window was re-pinned to {_pin.Target} — {maxWindows} Replication windows were already open, "
-                 + "which is the maximum. Close one to open a server in its own window.", sticky: true);
+        ShowNotice(Loc.Instance.Format("L_This_window_was_re_pinned_to_0_1_Replicati_354732db", _pin.Target, maxWindows), sticky: true);
     }
 
     private static string FirstNonEmpty(params string[] values)
@@ -410,12 +410,12 @@ public partial class ReplMonitorControl : UserControl
     {
         if (_polling)
         {
-            if (userInitiated) StatusText.Text = "A refresh is already running.";
+            if (userInitiated) StatusText.Text = Loc.Instance["L_A_refresh_is_already_running_3c7ffc93"];
             return;
         }
 
         var package = _package;
-        if (package == null) { StatusText.Text = "Package not initialised."; return; }
+        if (package == null) { StatusText.Text = Loc.Instance["L_Package_not_initialised_8f1b2a84"]; return; }
 
         _ = package.JoinableTaskFactory.RunAsync(async () => await RefreshAsync(package, userInitiated));
     }
@@ -438,7 +438,7 @@ public partial class ReplMonitorControl : UserControl
                 ? new MonitorStatusReporter(package.JoinableTaskFactory, cts.Token, text => StatusText.Text = text)
                 : null;
 
-            if (userInitiated) StatusText.Text = "Connecting…";
+            if (userInitiated) StatusText.Text = Loc.Instance["L_Connecting_fd3e7969"];
 
             if (!_pin.IsPinned)
             {
@@ -523,14 +523,14 @@ public partial class ReplMonitorControl : UserControl
         catch (Exception ex)
         {
             await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
-            StatusText.Text = "Refresh failed: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Refresh_failed_0_61a4823c", ex.Message);
             ShowNotice(ex.Message, tooltip: ex.ToString(), sticky: true);
 
             // A failing server on a timer would otherwise log and retry forever.
             if (AutoRefreshCheck.IsChecked == true)
             {
                 AutoRefreshCheck.IsChecked = false;
-                StatusText.Text = "Refresh failed, auto-refresh stopped: " + ex.Message;
+                StatusText.Text = Loc.Instance.Format("L_Refresh_failed_auto_refresh_stopped_0_1fe91a29", ex.Message);
             }
 
             ActivityLogHelper.LogError(package, "SQLExtended Replication Monitor", "Refresh failed: " + ex);
@@ -599,12 +599,12 @@ public partial class ReplMonitorControl : UserControl
             CloseDetail();
 
             ApplyRoleCards(snapshot);
-            SetVerdict("Nothing to monitor", snapshot.UnavailableReason, ReplIssueSeverity.Information);
+            SetVerdict(Loc.Instance["L_Nothing_to_monitor_25a9934f"], snapshot.UnavailableReason, ReplIssueSeverity.Information);
 
             // Sticky: "replication is not configured here" is a standing condition, not a transient warning, and
             // it must not be displaced by the next poll finding nothing to report.
             ShowNotice(snapshot.UnavailableReason, sticky: true);
-            StatusText.Text = "Nothing to monitor.";
+            StatusText.Text = Loc.Instance["L_Nothing_to_monitor_fd0cb6f7"];
             TimingText.Text = "";
             AttentionGrid.Visibility = Visibility.Collapsed;
             AttentionEmpty.Visibility = Visibility.Visible;
@@ -633,8 +633,8 @@ public partial class ReplMonitorControl : UserControl
         AttentionGrid.Visibility = attention.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         AttentionEmpty.Visibility = attention.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
         AttentionEmpty.Text = _subscriptions.Count == 0
-            ? (snapshot.Role.IsDistributor ? "No subscriptions on this distributor." : "Subscriptions are only visible from the distributor.")
-            : $"All {_subscriptions.Count} subscription(s) are healthy.";
+            ? (snapshot.Role.IsDistributor ? Loc.Instance["L_No_subscriptions_on_this_distributor_73f8cadf"] : Loc.Instance["L_Subscriptions_are_only_visible_from_the_di_c838f2c5"])
+            : Loc.Instance.Format("L_All_0_subscription_s_are_healthy_cf5bf6b5", _subscriptions.Count);
 
         ApplyRoleCards(snapshot);
         UpdateTracerPublications();
@@ -660,7 +660,7 @@ public partial class ReplMonitorControl : UserControl
         ApplyVerdict(snapshot);
         UpdateIssuesHint();
 
-        ShowNotice(snapshot.Warnings.Count == 0 ? null : "Some sections could not be collected — " + string.Join("; ", snapshot.Warnings) + ".");
+        ShowNotice(snapshot.Warnings.Count == 0 ? null : Loc.Instance.Format("L_Some_sections_could_not_be_collected_0_42e6e524", string.Join("; ", snapshot.Warnings)));
         UpdateStatus(snapshot);
 
         TimingText.Text = BuildTiming(snapshot);
@@ -674,8 +674,8 @@ public partial class ReplMonitorControl : UserControl
     private static string BuildTiming(ReplSnapshot snapshot)
     {
         string sections = snapshot.SectionsFailed > 0
-            ? $"{snapshot.SectionsRead - snapshot.SectionsFailed} of {snapshot.SectionsRead} sections"
-            : $"{snapshot.SectionsRead} sections";
+            ? Loc.Instance.Format("L_0_of_1_sections_439cef4a", snapshot.SectionsRead - snapshot.SectionsFailed, snapshot.SectionsRead)
+            : Loc.Instance.Format("L_0_sections_b48b02c8", snapshot.SectionsRead);
 
         return $"{snapshot.CollectedAtLocal:HH:mm:ss} · {sections} · {snapshot.Duration.TotalMilliseconds:N0} ms";
     }
@@ -693,29 +693,29 @@ public partial class ReplMonitorControl : UserControl
         var role = snapshot.Role;
 
         DistributorText.Text = role.IsDistributor
-            ? "This instance"
-            : string.IsNullOrWhiteSpace(role.DistributorName) ? "Not a distributor" : role.DistributorName;
+            ? Loc.Instance["L_This_instance_c6e3eb22"]
+            : string.IsNullOrWhiteSpace(role.DistributorName) ? Loc.Instance["L_Not_a_distributor_29dd0b62"] : role.DistributorName;
 
         DistributionDbText.Text = string.IsNullOrWhiteSpace(role.DistributionDatabase) ? "" : role.DistributionDatabase;
 
         RetentionText.Text = role.MaxDistributionRetentionHours == null
             ? ""
-            : $"retention {Hours(role.MinDistributionRetentionHours)}–{Hours(role.MaxDistributionRetentionHours)}, history {Hours(role.HistoryRetentionHours)}";
+            : Loc.Instance.Format("L_retention_0_1_history_2_170f0d7c", Hours(role.MinDistributionRetentionHours), Hours(role.MaxDistributionRetentionHours), Hours(role.HistoryRetentionHours));
 
         PublicationCountText.Text = role.IsDistributor ? snapshot.Publications.Count.ToString("N0") : "—";
         int transactional = snapshot.Publications.Count(p => string.Equals(p.PublicationType, "Transactional", StringComparison.OrdinalIgnoreCase));
         int merge = snapshot.Publications.Count(p => string.Equals(p.PublicationType, "Merge", StringComparison.OrdinalIgnoreCase));
         int snapshotType = snapshot.Publications.Count - transactional - merge;
         PublicationDetailText.Text = role.IsDistributor
-            ? $"{transactional} transactional, {snapshotType} snapshot, {merge} merge"
-            : "visible only from the distributor";
+            ? Loc.Instance.Format("L_0_transactional_1_snapshot_2_merge_87dc84d8", transactional, snapshotType, merge)
+            : Loc.Instance["L_visible_only_from_the_distributor_0ee8fcca"];
 
         SubscriptionCountText.Text = role.IsDistributor ? snapshot.Subscriptions.Count.ToString("N0") : "—";
         int failed = snapshot.Subscriptions.Count(s => s.IsUnhealthy);
         int degraded = snapshot.Subscriptions.Count(s => s.IsWarning);
         SubscriptionDetailText.Text = role.IsDistributor
-            ? (failed == 0 && degraded == 0 ? "all healthy" : $"{failed} failing, {degraded} degraded")
-            : "visible only from the distributor";
+            ? (failed == 0 && degraded == 0 ? Loc.Instance["L_all_healthy_b1b507fc"] : Loc.Instance.Format("L_0_failing_1_degraded_f6dc5d60", failed, degraded))
+            : Loc.Instance["L_visible_only_from_the_distributor_0ee8fcca"];
 
         // Worst latency answers the "is it keeping up" question without reading the grid.
         var worst = snapshot.Subscriptions
@@ -726,7 +726,7 @@ public partial class ReplMonitorControl : UserControl
         if (worst == null)
         {
             WorstLatencyText.Text = "—";
-            WorstLatencyDetailText.Text = role.IsDistributor ? "no latency reported yet" : "visible only from the distributor";
+            WorstLatencyDetailText.Text = role.IsDistributor ? Loc.Instance["L_no_latency_reported_yet_ad561c62"] : Loc.Instance["L_visible_only_from_the_distributor_0ee8fcca"];
         }
         else
         {
@@ -736,9 +736,9 @@ public partial class ReplMonitorControl : UserControl
 
         RoleSummaryText.Text = _caps == null
             ? ""
-            : $"This instance is {_caps.DescribeRoles()}"
+            : Loc.Instance.Format("L_This_instance_is_0_943c20ef", DescribeRoles(_caps))
               + (string.IsNullOrEmpty(_caps.Edition) ? "" : $" · {_caps.Edition}")
-              + (_pendingCommandsAt == null ? "" : $" · pending commands as at {_pendingCommandsAt:HH:mm:ss}");
+              + (_pendingCommandsAt == null ? "" : Loc.Instance.Format("L_pending_commands_as_at_0_HH_mm_ss_9804c191", _pendingCommandsAt));
     }
 
     /// <summary>The Overview's one-line answer. Worst finding wins.</summary>
@@ -752,19 +752,19 @@ public partial class ReplMonitorControl : UserControl
         if (critical > 0)
         {
             var worst = snapshot.Issues.First(i => i.Severity == ReplIssueSeverity.Critical);
-            SetVerdict(critical == 1 ? "1 critical finding" : $"{critical} critical findings",
+            SetVerdict(critical == 1 ? Loc.Instance["L_1_critical_finding_ecd3a7ba"] : Loc.Instance.Format("L_0_critical_findings_990bf26f", critical),
                        $"{worst.Subject} — {worst.Detail}", ReplIssueSeverity.Critical);
         }
         else if (warning > 0)
         {
             var worst = snapshot.Issues.First(i => i.Severity == ReplIssueSeverity.Warning);
-            SetVerdict(warning == 1 ? "1 warning" : $"{warning} warnings",
+            SetVerdict(warning == 1 ? Loc.Instance["L_1_warning_2815df57"] : Loc.Instance.Format("L_0_warnings_b7c493ae", warning),
                        $"{worst.Subject} — {worst.Detail}", ReplIssueSeverity.Warning);
         }
         else
         {
-            SetVerdict("Healthy",
-                       $"{snapshot.Publications.Count} publication(s), {snapshot.Subscriptions.Count} subscription(s) and {snapshot.Agents.Count} agent(s) checked with no problems found.",
+            SetVerdict(Loc.Instance["L_Healthy_80ea156e"],
+                       Loc.Instance.Format("L_0_publication_s_1_subscription_s_and_2_age_a362e27a", snapshot.Publications.Count, snapshot.Subscriptions.Count, snapshot.Agents.Count),
                        ReplIssueSeverity.Information);
         }
     }
@@ -792,17 +792,17 @@ public partial class ReplMonitorControl : UserControl
         if (critical == 0 && warning == 0)
         {
             IssuesHint.Text = IssuesOnlyCheck?.IsChecked == true
-                ? "No warnings or critical findings — the grid is empty because \"Problems only\" is hiding the informational rows."
-                : $"No problems found. {info} informational note(s) below say what was checked and what this connection could not see.";
+                ? Loc.Instance["L_No_warnings_or_critical_findings_the_grid_14cd23b7"]
+                : Loc.Instance.Format("L_No_problems_found_0_informational_note_s_b_3eb7a5ac", info);
             return;
         }
 
         var parts = new List<string>();
-        if (critical > 0) parts.Add($"{critical} critical");
-        if (warning > 0) parts.Add($"{warning} warning");
-        if (info > 0 && IssuesOnlyCheck?.IsChecked != true) parts.Add($"{info} informational");
+        if (critical > 0) parts.Add(Loc.Instance.Format("L_0_critical_4c639e30", critical));
+        if (warning > 0) parts.Add(Loc.Instance.Format("L_0_warning_f0adb3a7", warning));
+        if (info > 0 && IssuesOnlyCheck?.IsChecked != true) parts.Add(Loc.Instance.Format("L_0_informational_580938b5", info));
 
-        IssuesHint.Text = string.Join(", ", parts) + ". Hover the last column for the full explanation.";
+        IssuesHint.Text = Loc.Instance.Format("L_0_Hover_the_last_column_for_the_full_expla_9fcad25b", string.Join(", ", parts));
     }
 
     /// <param name="stillCollecting">
@@ -820,23 +820,23 @@ public partial class ReplMonitorControl : UserControl
 
         var parts = new List<string>
         {
-            $"{_publications.Count} publication(s)",
-            shown == _subscriptions.Count ? $"{_subscriptions.Count} subscription(s)" : $"{shown} of {_subscriptions.Count} subscription(s)",
-            $"{_agents.Count} agent(s)"
+            Loc.Instance.Format("L_0_publication_s_03fd7129", _publications.Count),
+            shown == _subscriptions.Count ? Loc.Instance.Format("L_0_subscription_s_7473dc77", _subscriptions.Count) : Loc.Instance.Format("L_0_of_1_subscription_s_4b75f713", shown, _subscriptions.Count),
+            Loc.Instance.Format("L_0_agent_s_9d49a642", _agents.Count)
         };
 
-        if (failing > 0) parts.Add($"{failing} failing");
-        if (degraded > 0) parts.Add($"{degraded} degraded");
-        if (failing == 0 && degraded == 0 && _subscriptions.Count > 0) parts.Add("all healthy");
+        if (failing > 0) parts.Add(Loc.Instance.Format("L_0_failing_e4722534", failing));
+        if (degraded > 0) parts.Add(Loc.Instance.Format("L_0_degraded_41e0cab7", degraded));
+        if (failing == 0 && degraded == 0 && _subscriptions.Count > 0) parts.Add(Loc.Instance["L_all_healthy_b1b507fc"]);
 
         string status = string.Join(" · ", parts);
 
         // Worth saying out loud: a publisher cannot read the distribution database, so the empty grids are the
         // expected result rather than a fault.
         if (_caps != null && !_caps.IsDistributor)
-            status += "  Not the distributor — publications, subscriptions and agents are only visible there.";
+            status += Loc.Instance["L_Not_the_distributor_publications_subscript_68eeaa23"];
 
-        if (stillCollecting) status += "   Still reading the publisher and subscriber databases…";
+        if (stillCollecting) status += Loc.Instance["L_Still_reading_the_publisher_and_subscriber_41526048"];
 
         StatusText.Text = status;
     }
@@ -856,6 +856,21 @@ public partial class ReplMonitorControl : UserControl
         if (seconds < 3600) return TimeSpan.FromSeconds(seconds.Value).ToString(@"m\m\ ss\s");
         if (seconds < 86400) return TimeSpan.FromSeconds(seconds.Value).ToString(@"h\h\ mm\m");
         return TimeSpan.FromSeconds(seconds.Value).ToString(@"d\d\ h\h");
+    }
+
+    /// <summary>
+    /// The roles this instance plays. Composed here rather than taken from ReplCapabilities.DescribeRoles because
+    /// that one is English and also feeds the diagnostics text, which this window does not own.
+    /// </summary>
+    private static string DescribeRoles(ReplCapabilities caps)
+    {
+        if (caps == null || !caps.HasAnyRole) return Loc.Instance["L_No_replication_role_8f42b08d"];
+
+        var parts = new List<string>();
+        if (caps.IsDistributor) parts.Add(Loc.Instance.Format("L_Distributor_0_3c02e08c", caps.DistributionDatabase));
+        if (caps.IsPublisher) parts.Add(Loc.Instance.Format("L_Publisher_0_database_s_61b49e66", caps.PublishedDatabaseCount + caps.MergePublishedDatabaseCount));
+        if (caps.IsSubscriber) parts.Add(Loc.Instance.Format("L_Subscriber_0_database_s_098c26f3", caps.SubscribedDatabaseCount));
+        return string.Join(", ", parts);
     }
 
     // -------------------------------------------------------------------------------------------------
@@ -898,16 +913,16 @@ public partial class ReplMonitorControl : UserControl
     private string BuildNoticeClipboardText(string text, string detail)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("SQLExtended Replication Monitor");
-        builder.AppendLine("Server: " + (string.IsNullOrEmpty(_serverName) ? "(unknown)" : _serverName));
-        builder.AppendLine("When:   " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        builder.AppendLine(Loc.Instance["L_SQLExtended_Replication_Monitor_d7a13ed9"]);
+        builder.AppendLine(Loc.Instance.Format("L_Server_0_8757a797", string.IsNullOrEmpty(_serverName) ? Loc.Instance["L_unknown_d4bdf564"] : _serverName));
+        builder.AppendLine(Loc.Instance.Format("L_When_0_yyyy_MM_dd_HH_mm_ss_3258a413", DateTime.Now));
         builder.AppendLine();
         builder.AppendLine(text);
 
         if (!string.IsNullOrWhiteSpace(detail))
         {
             builder.AppendLine();
-            builder.AppendLine("--- detail ---");
+            builder.AppendLine(Loc.Instance["L_detail_0fb20099"]);
             builder.AppendLine(detail);
         }
 
@@ -922,11 +937,11 @@ public partial class ReplMonitorControl : UserControl
         try
         {
             Clipboard.SetText(payload);
-            StatusText.Text = "Copied the message and its detail to the clipboard.";
+            StatusText.Text = Loc.Instance["L_Copied_the_message_and_its_detail_to_the_c_1638c680"];
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Copy failed: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Copy_failed_0_63340d65", ex.Message);
         }
     }
 
@@ -1055,14 +1070,14 @@ public partial class ReplMonitorControl : UserControl
         if (string.IsNullOrEmpty(connection))
         {
             PendingHint.Text = _caps != null && !_caps.IsDistributor
-                ? "Undelivered commands live in the distribution database — connect to the distributor to count them."
-                : "Refresh first so the monitor knows which distribution database to read.";
+                ? Loc.Instance["L_Undelivered_commands_live_in_the_distribut_07fb8aa8"]
+                : Loc.Instance["L_Refresh_first_so_the_monitor_knows_which_d_d5f71906"];
             return;
         }
 
         if (_caps != null && !_caps.HasDistributionStatusView)
         {
-            PendingHint.Text = "This distribution database does not expose MSdistribution_status, so undelivered commands cannot be counted.";
+            PendingHint.Text = Loc.Instance["L_This_distribution_database_does_not_expose_41227095"];
             return;
         }
 
@@ -1070,7 +1085,7 @@ public partial class ReplMonitorControl : UserControl
         {
             await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
             PendingButton.IsEnabled = false;
-            PendingHint.Text = "Counting undelivered commands… this scans the command table and can take a while on a backlogged distributor.";
+            PendingHint.Text = Loc.Instance["L_Counting_undelivered_commands_this_scans_t_ac03f62b"];
 
             try
             {
@@ -1084,8 +1099,7 @@ public partial class ReplMonitorControl : UserControl
                 _subscriptionsView.Refresh();
 
                 long total = pending.Values.Sum(v => v.Undelivered);
-                PendingHint.Text = $"{total:N0} undelivered command(s) across {pending.Count} agent(s), as at {_pendingCommandsAt:HH:mm:ss}. "
-                                 + "Load again in a minute — falling means it is draining, level or rising means the agent cannot keep up.";
+                PendingHint.Text = Loc.Instance.Format("L_0_N0_undelivered_command_s_across_1_agent_442f37ac", total, pending.Count, _pendingCommandsAt);
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
@@ -1169,8 +1183,8 @@ public partial class ReplMonitorControl : UserControl
         {
             // Merge publications are excluded deliberately: tracer tokens are a transactional-replication feature.
             TracerHint.Text = _publications.Count == 0
-                ? "No publications visible from here. Tracer tokens are posted in the publication database on the publisher."
-                : "None of these publications is published by this instance, so a token cannot be posted from here. Connect to the publisher. (Merge publications do not support tracer tokens at all.)";
+                ? Loc.Instance["L_No_publications_visible_from_here_Tracer_t_85ce7f37"]
+                : Loc.Instance["L_None_of_these_publications_is_published_by_752237f4"];
         }
     }
 
@@ -1182,13 +1196,13 @@ public partial class ReplMonitorControl : UserControl
         string connection = _distributionConnection;
         if (string.IsNullOrEmpty(connection))
         {
-            TracerHint.Text = "Tracer token history lives in the distribution database — connect to the distributor to read it.";
+            TracerHint.Text = Loc.Instance["L_Tracer_token_history_lives_in_the_distribu_97d103b6"];
             return;
         }
 
         if (_caps != null && !_caps.HasTracerTokens)
         {
-            TracerHint.Text = "This distribution database has no tracer token tables.";
+            TracerHint.Text = Loc.Instance["L_This_distribution_database_has_no_tracer_t_d0a87107"];
             return;
         }
 
@@ -1196,7 +1210,7 @@ public partial class ReplMonitorControl : UserControl
         {
             await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
             LoadTracerButton.IsEnabled = false;
-            TracerHint.Text = "Reading tracer tokens…";
+            TracerHint.Text = Loc.Instance["L_Reading_tracer_tokens_193cee2f"];
 
             try
             {
@@ -1208,9 +1222,9 @@ public partial class ReplMonitorControl : UserControl
 
                 int pending = tokens.Count(t => t.IsWarning);
                 TracerHint.Text = tokens.Count == 0
-                    ? "No tracer tokens recorded. Post one to measure end-to-end latency for real rather than by estimate."
-                    : $"{tokens.Count} token record(s)"
-                      + (pending > 0 ? $", {pending} of which never reached a subscriber." : ", all delivered.");
+                    ? Loc.Instance["L_No_tracer_tokens_recorded_Post_one_to_meas_bce553d6"]
+                    : Loc.Instance.Format("L_0_token_record_s_314f5b4a", tokens.Count)
+                      + (pending > 0 ? Loc.Instance.Format("L_0_of_which_never_reached_a_subscriber_643a6a91", pending) : Loc.Instance["L_all_delivered_5b733c02"]);
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
@@ -1246,25 +1260,23 @@ public partial class ReplMonitorControl : UserControl
         if (package == null) return;
 
         string selected = TracerPublicationCombo.SelectedItem as string;
-        if (string.IsNullOrEmpty(selected)) { TracerHint.Text = "Select a publication first."; return; }
+        if (string.IsNullOrEmpty(selected)) { TracerHint.Text = Loc.Instance["L_Select_a_publication_first_ae88e6a2"]; return; }
 
         // The combo shows "database · publication"; both halves are needed and the separator cannot appear in
         // either (SQL Server does not allow it in a publication name).
         int separator = selected.IndexOf(" · ", StringComparison.Ordinal);
-        if (separator < 0) { TracerHint.Text = "Could not parse the selected publication."; return; }
+        if (separator < 0) { TracerHint.Text = Loc.Instance["L_Could_not_parse_the_selected_publication_f0573282"]; return; }
 
         string publisherDb = selected.Substring(0, separator);
         string publication = selected.Substring(separator + 3);
 
         string baseConnection = _masterConnection;
-        if (string.IsNullOrEmpty(baseConnection)) { TracerHint.Text = "Refresh first so the monitor knows which server to post to."; return; }
+        if (string.IsNullOrEmpty(baseConnection)) { TracerHint.Text = Loc.Instance["L_Refresh_first_so_the_monitor_knows_which_s_b31ac8a1"]; return; }
 
-        string server = string.IsNullOrEmpty(_serverName) ? "the current server" : _serverName;
+        string server = string.IsNullOrEmpty(_serverName) ? Loc.Instance["L_the_current_server_c838eb4c"] : _serverName;
         int answer = VsShellUtilities.ShowMessageBox(package,
-            $"Post a tracer token into the publication \"{publication}\" in {publisherDb} on {server}?\r\n\r\n"
-            + "This writes one tracer command into the replication stream so its end-to-end latency can be measured. "
-            + "Subscribers apply it as a no-op — no user data changes.",
-            "SQLExtended — Replication Monitor",
+            Loc.Instance.Format("L_Post_a_tracer_token_into_the_publication_0_9c3f64ab", publication, publisherDb, server),
+            Loc.Instance["L_SQLExtended_Replication_Monitor_2adb1c34"],
             OLEMSGICON.OLEMSGICON_QUERY, OLEMSGBUTTON.OLEMSGBUTTON_YESNO, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_SECOND);
 
         if (answer != (int)Microsoft.VisualStudio.VSConstants.MessageBoxResult.IDYES) return;
@@ -1273,7 +1285,7 @@ public partial class ReplMonitorControl : UserControl
         _noticeIsSticky = false;
         ShowNotice(null);
 
-        TracerHint.Text = $"Posting a tracer token into {publication}…";
+        TracerHint.Text = Loc.Instance.Format("L_Posting_a_tracer_token_into_0_f5de11aa", publication);
 
         _ = package.JoinableTaskFactory.RunAsync(async () =>
         {
@@ -1283,7 +1295,7 @@ public partial class ReplMonitorControl : UserControl
                 await ReplActionService.PostTracerTokenAsync(baseConnection, publisherDb, publication, package.DisposalToken).ConfigureAwait(false);
 
                 await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
-                TracerHint.Text = $"Posted a tracer token into {publication}. Give it a few seconds, then press Load tokens to see where it got to.";
+                TracerHint.Text = Loc.Instance.Format("L_Posted_a_tracer_token_into_0_Give_it_a_few_ac0d22f6", publication);
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
@@ -1292,8 +1304,8 @@ public partial class ReplMonitorControl : UserControl
 
                 // Typically a permissions refusal or "the publication does not exist" — the server's own wording
                 // is more accurate than anything this code could pre-check for.
-                TracerHint.Text = "Posting the token failed: " + ex.Message;
-                ShowNotice($"Could not post a tracer token into {publication} — {ex.Message}", tooltip: ex.ToString(), sticky: true);
+                TracerHint.Text = Loc.Instance.Format("L_Posting_the_token_failed_0_6174d49f", ex.Message);
+                ShowNotice(Loc.Instance.Format("L_Could_not_post_a_tracer_token_into_0_1_7a2b2a48", publication, ex.Message), tooltip: ex.ToString(), sticky: true);
                 ActivityLogHelper.LogError(package, "SQLExtended Replication Monitor", $"Post tracer token failed on {publication}: {ex}");
             }
         });
@@ -1311,7 +1323,7 @@ public partial class ReplMonitorControl : UserControl
         string connection = _distributionConnection;
         if (string.IsNullOrEmpty(connection))
         {
-            ErrorsHint.Text = "MSrepl_errors lives in the distribution database — connect to the distributor to read it.";
+            ErrorsHint.Text = Loc.Instance["L_MSrepl_errors_lives_in_the_distribution_da_54185124"];
             return;
         }
 
@@ -1321,7 +1333,7 @@ public partial class ReplMonitorControl : UserControl
         {
             await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
             LoadErrorsButton.IsEnabled = false;
-            ErrorsHint.Text = "Reading MSrepl_errors…";
+            ErrorsHint.Text = Loc.Instance["L_Reading_MSrepl_errors_7e0e55e6"];
 
             try
             {
@@ -1332,8 +1344,8 @@ public partial class ReplMonitorControl : UserControl
                 _allErrors = errors;
                 ErrorGrid.ItemsSource = _allErrors;
                 ErrorsHint.Text = errors.Count == 0
-                    ? "No errors recorded — MSrepl_errors is empty, or the history retention window has already cleaned them up."
-                    : $"{errors.Count} error(s), newest first. Hover the last column for the full text.";
+                    ? Loc.Instance["L_No_errors_recorded_MSrepl_errors_is_empty_c65069f9"]
+                    : Loc.Instance.Format("L_0_error_s_newest_first_Hover_the_last_colu_8c795d10", errors.Count);
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
@@ -1360,7 +1372,7 @@ public partial class ReplMonitorControl : UserControl
     private void CopyTab_Click(object sender, RoutedEventArgs e)
     {
         var grid = ActiveGrid();
-        if (grid == null || grid.Items.Count == 0) { StatusText.Text = "Nothing to copy on this tab."; return; }
+        if (grid == null || grid.Items.Count == 0) { StatusText.Text = Loc.Instance["L_Nothing_to_copy_on_this_tab_ed4c3bac"]; return; }
 
         var text = new StringBuilder();
         var columns = grid.Columns.Where(c => c.Visibility == Visibility.Visible).ToList();
@@ -1376,11 +1388,11 @@ public partial class ReplMonitorControl : UserControl
         try
         {
             Clipboard.SetText(text.ToString());
-            StatusText.Text = $"Copied {grid.Items.Count} row(s) as tab-separated text.";
+            StatusText.Text = Loc.Instance.Format("L_Copied_0_row_s_as_tab_separated_text_971ded13", grid.Items.Count);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Copy failed: " + ex.Message;
+            StatusText.Text = Loc.Instance.Format("L_Copy_failed_0_63340d65", ex.Message);
         }
     }
 
@@ -1427,10 +1439,10 @@ public partial class ReplMonitorControl : UserControl
     private void OpenAsQuery_Click(object sender, RoutedEventArgs e)
     {
         var caps = _caps;
-        if (caps == null) { StatusText.Text = "Refresh first so the monitor knows what this server supports."; return; }
+        if (caps == null) { StatusText.Text = Loc.Instance["L_Refresh_first_so_the_monitor_knows_what_th_3c08483d"]; return; }
 
         string sql = SqlForActiveTab(caps);
-        if (sql == null) { StatusText.Text = "No query backs this tab."; return; }
+        if (sql == null) { StatusText.Text = Loc.Instance["L_No_query_backs_this_tab_16d0882a"]; return; }
 
         // Nearly all of these run in the distribution database, and pasting them into a master-connected window
         // fails with a confusing "invalid object name". The USE goes in rather than making the user work it out.
@@ -1500,7 +1512,7 @@ public partial class ReplMonitorControl : UserControl
         ThreadHelper.ThrowIfNotOnUIThread();
 
         var dte = (DTE2)Package.GetGlobalService(typeof(DTE));
-        if (dte == null) { StatusText.Text = "No DTE available."; return; }
+        if (dte == null) { StatusText.Text = Loc.Instance["L_No_DTE_available_611c0905"]; return; }
 
         try
         {
@@ -1510,12 +1522,12 @@ public partial class ReplMonitorControl : UserControl
             System.IO.File.WriteAllText(path, text, new UTF8Encoding(false));
 
             dte.ItemOperations.OpenFile(path, EnvDTE.Constants.vsViewKindTextView);
-            StatusText.Text = "Opened the tab's query in a new window.";
+            StatusText.Text = Loc.Instance["L_Opened_the_tab_s_query_in_a_new_window_41028797"];
         }
         catch (Exception ex)
         {
             try { Clipboard.SetText(text); } catch { }
-            StatusText.Text = $"Could not open a query window ({ex.Message}). Copied the SQL to the clipboard instead.";
+            StatusText.Text = Loc.Instance.Format("L_Could_not_open_a_query_window_0_Copied_the_4b3c1c77", ex.Message);
         }
     }
 }

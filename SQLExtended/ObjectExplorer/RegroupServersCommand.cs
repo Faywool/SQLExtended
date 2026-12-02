@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 using System;
 using System.ComponentModel.Design;
 using System.Linq;
@@ -42,7 +43,7 @@ internal sealed class RegroupServersCommand
             var report = ServerGroupFolderService.RegroupNow();
             if (report == null)
             {
-                Show("Object Explorer isn't available yet — connect a server and try again.");
+                Show(Loc.Instance["L_Object_Explorer_isn_t_available_yet_connec_3d80a4e2"]);
                 return;
             }
 
@@ -50,20 +51,18 @@ internal sealed class RegroupServersCommand
             int unmatched = report.Count(r => r.Contains("NO MATCH"));
             int errors = report.Count(r => r.Contains("EXCEPTION"));
 
-            Show($"Server grouping pass complete.\n\n" +
-                 $"Moved: {moved}\nUnmatched (left at root): {unmatched}\nErrors: {errors}\n\n" +
-                 $"Details written to:\n%APPDATA%\\SQLExtended\\SSMS\\server-grouping.log");
+            Show(Loc.Instance.Format("L_Server_grouping_pass_complete_Moved_0_Unma_64ce4534", moved, unmatched, errors));
         }
         catch (Exception ex)
         {
-            Show("Regroup failed: " + ex.Message);
+            Show(Loc.Instance.Format("L_Regroup_failed_0_5eb669a3", ex.Message));
         }
     }
 
     private void Show(string message)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        VsShellUtilities.ShowMessageBox(_package, message, "SQLExtended — Regroup Servers",
+        VsShellUtilities.ShowMessageBox(_package, message, Loc.Instance["L_SQLExtended_Regroup_Servers_e2f602bc"],
             OLEMSGICON.OLEMSGICON_INFO, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
     }
 }

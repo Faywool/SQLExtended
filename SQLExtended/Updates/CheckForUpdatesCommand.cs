@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.ComponentModel.Design;
@@ -41,8 +42,8 @@ internal sealed class CheckForUpdatesCommand
         {
             VsShellUtilities.ShowMessageBox(
                 _package,
-                "Update checking is disabled or no feed URL is configured. Open SQLExtended Settings > Updates to configure.",
-                "Check for Updates",
+                Loc.Instance["L_Update_checking_is_disabled_or_no_feed_URL_bf550efa"],
+                Loc.Instance["MsgTitle_Settings_CheckForUpdates"],
                 OLEMSGICON.OLEMSGICON_INFO,
                 OLEMSGBUTTON.OLEMSGBUTTON_OK,
                 OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);

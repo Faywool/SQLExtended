@@ -719,7 +719,7 @@ public partial class SQLExtendedSettingsDialog : Window
                 return;
             }
 
-            CacheStatusBar.SetText($"Schema: Refreshing {db}...");
+            CacheStatusBar.SetText(Loc.Instance.Format("L_Schema_Refreshing_0_f46e7c92", db));
             _ = System.Threading.Tasks.Task.Run(async () =>
             {
                 await SchemaCache.Instance.LoadDatabaseAsync(connStr, db, forceFullRefresh: true);
@@ -734,7 +734,7 @@ public partial class SQLExtendedSettingsDialog : Window
 
     private void RefreshAllCache_Click(object sender, RoutedEventArgs e)
     {
-        CacheStatusBar.SetText("Schema: Refreshing all databases...");
+        CacheStatusBar.SetText(Loc.Instance["L_Schema_Refreshing_all_databases_729af9d1"]);
         SchemaCache.Instance.RefreshAllAsync();
         TxtCacheStatus.Text = "Refreshing all databases...";
     }
@@ -751,7 +751,7 @@ public partial class SQLExtendedSettingsDialog : Window
         if (result == MessageBoxResult.Yes)
         {
             SchemaCache.Instance.ClearAll();
-            CacheStatusBar.SetText("Schema: Cache cleared");
+            CacheStatusBar.SetText(Loc.Instance["L_Schema_Cache_cleared_ea81ed79"]);
             TxtCacheStatus.Text = "Cache cleared.";
         }
     }

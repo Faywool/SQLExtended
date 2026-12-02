@@ -2,6 +2,7 @@ using EnvDTE;
 using Microsoft.Data.SqlClient;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.ComponentModel.Design;
@@ -22,7 +23,7 @@ namespace SQLExtended.Definition;
 internal sealed class OpenDefinitionCommand
 {
     public const int CommandId = 0x0110;
-    private const string Title = "Open Definition";
+    private static readonly string Title = Loc.Instance["Menu_OpenDefinition"];
 
     private readonly AsyncPackage _package;
 
@@ -47,14 +48,14 @@ internal sealed class OpenDefinitionCommand
             string objectName = EditorHelper.GetObjectNameAtCursor(_package);
             if (string.IsNullOrWhiteSpace(objectName))
             {
-                ShowMessage("Place your cursor on a table, view, procedure, function or trigger name, or select the name.");
+                ShowMessage(Loc.Instance["L_Place_your_cursor_on_a_table_view_procedur_e7164837"]);
                 return;
             }
 
             string connectionString = ConnectionHelper.GetActiveConnectionString();
             if (string.IsNullOrWhiteSpace(connectionString))
             {
-                ShowMessage("No active database connection found. Open a connected query window first.");
+                ShowMessage(Loc.Instance["L_No_active_database_connection_found_Open_a_44085bea"]);
                 return;
             }
 
@@ -85,11 +86,11 @@ internal sealed class OpenDefinitionCommand
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
 
                 if (failure != null)
-                    ShowMessage($"Could not script '{objectName}': {failure.Message}");
+                    ShowMessage(Loc.Instance.Format("L_Could_not_script_0_1_7748999b", objectName, failure.Message));
                 else if (resolved == null)
-                    ShowMessage($"'{objectName}' was not found in {DatabaseOf(connectionString, objectName)}, or you do not have permission to see it.");
+                    ShowMessage(Loc.Instance.Format("L_0_was_not_found_in_1_or_you_do_not_have_pe_bb4dbd46", objectName, DatabaseOf(connectionString, objectName)));
                 else if (string.IsNullOrWhiteSpace(script))
-                    ShowMessage($"'{resolved.Schema}.{resolved.Name}' has no definition to script (a synonym, or you lack VIEW DEFINITION on it).");
+                    ShowMessage(Loc.Instance.Format("L_0_1_has_no_definition_to_script_a_synonym_a356bb46", resolved.Schema, resolved.Name));
                 else
                     Open(DefinitionScript.Build(resolved.Database, script, mode), uiConnectionInfo, ServerOf(connectionString));
             });
@@ -125,7 +126,7 @@ internal sealed class OpenDefinitionCommand
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         if (!QueryWindowOpener.Open(text, uiConnectionInfo, "Definition"))
-            SetStatusBar($"Open Definition: the new window may not be connected to {server} - check its connection before running it.");
+            SetStatusBar(Loc.Instance.Format("L_0_the_new_window_may_not_be_connected_to_1_8806701a", Title, server));
     }
 
     private static string ServerOf(string connectionString)
