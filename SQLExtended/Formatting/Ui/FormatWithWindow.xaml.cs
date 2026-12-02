@@ -1,6 +1,7 @@
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using SQLExtended.Formatting;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.Collections.Generic;
@@ -21,7 +22,7 @@ public partial class FormatWithWindow : Window
     {
         public FormatPreset Preset { get; } = preset;
         public string Name => Preset.Name;
-        public string Slot => index < FormatWithCommand.PresetSlots ? $"Preset {index + 1}" : "";
+        public string Slot => index < FormatWithCommand.PresetSlots ? Loc.Instance.Format("L_Preset_0_4464d597", index + 1) : "";
     }
 
     private List<FormatPreset> _presets;
@@ -106,7 +107,7 @@ public partial class FormatWithWindow : Window
         var current = Current();
         ApplyButton.IsEnabled = !current.IsEmpty;
         SaveButton.IsEnabled = !current.IsEmpty && current.Name.Length > 0;
-        SaveButton.Content = _presets.Any(p => string.Equals(p.Name, current.Name, StringComparison.OrdinalIgnoreCase)) ? "Update preset" : "Save preset";
+        SaveButton.Content = _presets.Any(p => string.Equals(p.Name, current.Name, StringComparison.OrdinalIgnoreCase)) ? Loc.Instance["L_Update_preset_40a499ea"] : Loc.Instance["L_Save_preset_82889739"];
         DeleteButton.IsEnabled = PresetList.SelectedItem != null;
         MoveUpButton.IsEnabled = PresetList.SelectedIndex > 0;
     }

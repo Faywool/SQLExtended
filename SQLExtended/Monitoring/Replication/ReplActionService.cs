@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Monitoring.Replication;
 
@@ -35,8 +36,8 @@ internal static class ReplActionService
     /// </summary>
     public static async Task PostTracerTokenAsync(string baseConnectionString, string publisherDatabase, string publication, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(publisherDatabase)) throw new ArgumentException("A publication database is required.", nameof(publisherDatabase));
-        if (string.IsNullOrWhiteSpace(publication)) throw new ArgumentException("A publication name is required.", nameof(publication));
+        if (string.IsNullOrWhiteSpace(publisherDatabase)) throw new ArgumentException(Loc.Instance["L_A_publication_database_is_required_5ca90c66"], nameof(publisherDatabase));
+        if (string.IsNullOrWhiteSpace(publication)) throw new ArgumentException(Loc.Instance["L_A_publication_name_is_required_deb2deb3"], nameof(publication));
 
         string connectionString = ReplQueryService.BuildMonitorConnectionString(baseConnectionString, publisherDatabase);
 

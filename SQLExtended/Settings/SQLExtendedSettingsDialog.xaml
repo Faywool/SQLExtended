@@ -682,10 +682,10 @@
                     <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,8,0,0">
                         <Button Content="{loc:Loc L_New_6403f2b7}" Style="{StaticResource SmallButton}" Click="NewSnippet_Click" Margin="0,0,6,0"/>
                         <Button Content="{loc:Loc L_Save_efc007a3}" Style="{StaticResource SmallButton}" Click="SaveSnippet_Click" Margin="0,0,6,0"/>
-                        <Button Content="Delete" Style="{StaticResource SmallButton}" Click="DeleteSnippet_Click" Margin="0,0,16,0"/>
-                        <Button Content="Import..." Style="{StaticResource SmallButton}" Click="ImportSnippets_Click" Margin="0,0,6,0"/>
+                        <Button Content="{loc:Loc History_Delete}" Style="{StaticResource SmallButton}" Click="DeleteSnippet_Click" Margin="0,0,16,0"/>
+                        <Button Content="{loc:Loc L_Import_c36fc384}" Style="{StaticResource SmallButton}" Click="ImportSnippets_Click" Margin="0,0,6,0"/>
                         <Button Content="{loc:Loc L_Import_SQL_Prompt_51b85520}" Style="{StaticResource SmallButton}" Click="ImportSqlPromptSnippets_Click" Margin="0,0,6,0"/>
-                        <Button Content="Export..." Style="{StaticResource SmallButton}" Click="ExportSnippets_Click"/>
+                        <Button Content="{loc:Loc L_Export_39fc80da}" Style="{StaticResource SmallButton}" Click="ExportSnippets_Click"/>
                     </StackPanel>
                 </Grid>
             </TabItem>

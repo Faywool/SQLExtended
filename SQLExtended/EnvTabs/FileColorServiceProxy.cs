@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 
 namespace SQLExtended.EnvTabs;
 
@@ -62,7 +63,7 @@ internal static class FileColorServiceProxy
             MethodInfo method = _serviceContract.GetMethod("SetFileColorAsync");
             if (method == null)
             {
-                EnvTabsDiagnostics.Note("The shell's file-colour service has no SetFileColorAsync — tab colours cannot be pinned.");
+                EnvTabsDiagnostics.Note(Loc.Instance["L_The_shell_s_file_colour_service_has_no_Set_8a6d3c15"]);
                 return false;
             }
 
@@ -73,7 +74,7 @@ internal static class FileColorServiceProxy
         }
         catch (Exception ex)
         {
-            EnvTabsDiagnostics.Note("Could not set a tab colour: " + Unwrap(ex).Message);
+            EnvTabsDiagnostics.Note(Loc.Instance.Format("L_Could_not_set_a_tab_colour_0_abb7623f", Unwrap(ex).Message));
             return false;
         }
     }
@@ -90,19 +91,19 @@ internal static class FileColorServiceProxy
 
             if (serviceKey == null || _serviceContract == null)
             {
-                EnvTabsDiagnostics.Note("The shell's file-colour service is not present in this SSMS build — captions will still be applied, colours will not.");
+                EnvTabsDiagnostics.Note(Loc.Instance["L_The_shell_s_file_colour_service_is_not_pre_41e91ea4"]);
                 return null;
             }
 
             _service = serviceProvider?.GetService(serviceKey);
             if (_service == null)
-                EnvTabsDiagnostics.Note("The shell's file-colour service did not resolve — tab colours will not be pinned.");
+                EnvTabsDiagnostics.Note(Loc.Instance["L_The_shell_s_file_colour_service_did_not_re_0642da25"]);
 
             return _service;
         }
         catch (Exception ex)
         {
-            EnvTabsDiagnostics.Note("Could not reach the shell's file-colour service: " + Unwrap(ex).Message);
+            EnvTabsDiagnostics.Note(Loc.Instance.Format("L_Could_not_reach_the_shell_s_file_colour_se_9310477a", Unwrap(ex).Message));
             return null;
         }
     }
@@ -127,7 +128,7 @@ internal static class FileColorServiceProxy
 
             if (preferences == null)
             {
-                EnvTabsDiagnostics.Note("Could not reach the shell's tab-colour preferences; turn on Tools > Options > Environment > Tabs and Windows > Colorize document tabs (by regex) by hand.");
+                EnvTabsDiagnostics.Note(Loc.Instance["L_Could_not_reach_the_shell_s_tab_colour_pre_21989e8a"]);
                 return false;
             }
 
@@ -136,7 +137,7 @@ internal static class FileColorServiceProxy
 
             if (colorize == null || provider == null)
             {
-                EnvTabsDiagnostics.Note("The shell's tab-colour preferences have changed shape; set them by hand in Tools > Options.");
+                EnvTabsDiagnostics.Note(Loc.Instance["L_The_shell_s_tab_colour_preferences_have_ch_24c211cf"]);
                 return false;
             }
 
@@ -154,7 +155,7 @@ internal static class FileColorServiceProxy
         }
         catch (Exception ex)
         {
-            EnvTabsDiagnostics.Note("Could not change the shell's tab-colour preference: " + Unwrap(ex).Message);
+            EnvTabsDiagnostics.Note(Loc.Instance.Format("L_Could_not_change_the_shell_s_tab_colour_pr_509c767b", Unwrap(ex).Message));
             return false;
         }
     }

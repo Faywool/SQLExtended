@@ -67,12 +67,13 @@ public class ReplDiagnosticsTests
     }
 
     [Theory]
-    [InlineData(0, "Inactive")]
-    [InlineData(1, "Subscribed")]
-    [InlineData(2, "Active")]
-    public void DescribeSubscriptionStatus_MapsMSsubscriptionsValues(int? value, string expected)
+    [InlineData(0, (int)ReplSubscriptionStatus.Inactive)]
+    [InlineData(1, (int)ReplSubscriptionStatus.Subscribed)]
+    [InlineData(2, (int)ReplSubscriptionStatus.Active)]
+    [InlineData(null, (int)ReplSubscriptionStatus.Unknown)]
+    public void ParseSubscriptionStatus_MapsMSsubscriptionsValues(int? value, int expected)
     {
-        Assert.Equal(expected, ReplValueParser.DescribeSubscriptionStatus(value));
+        Assert.Equal((ReplSubscriptionStatus)expected, ReplValueParser.ParseSubscriptionStatus(value));
     }
 
     [Theory]
@@ -143,7 +144,7 @@ public class ReplDiagnosticsTests
             RetentionHours = 24,
             LastActivity = DateTime.Now.AddHours(-30),
             RunStatus = ReplRunStatus.Idle,
-            Status = "Active",
+            StatusKind = ReplSubscriptionStatus.Active,
             Thresholds = new ReplThresholds()
         };
 
@@ -155,7 +156,7 @@ public class ReplDiagnosticsTests
     public void Subscription_AnIdleAgentIsHealthy()
     {
         // Idle is what a working continuous distribution agent looks like most of the time.
-        var row = new ReplSubscriptionRow { RunStatus = ReplRunStatus.Idle, Status = "Active", Thresholds = new ReplThresholds() };
+        var row = new ReplSubscriptionRow { RunStatus = ReplRunStatus.Idle, StatusKind = ReplSubscriptionStatus.Active, Thresholds = new ReplThresholds() };
 
         Assert.False(row.IsUnhealthy);
         Assert.False(row.IsWarning);
@@ -164,7 +165,7 @@ public class ReplDiagnosticsTests
     [Fact]
     public void Subscription_ADisabledAgentJobIsAWarning()
     {
-        var row = new ReplSubscriptionRow { RunStatus = ReplRunStatus.Idle, Status = "Active", JobEnabled = false, Thresholds = new ReplThresholds() };
+        var row = new ReplSubscriptionRow { RunStatus = ReplRunStatus.Idle, StatusKind = ReplSubscriptionStatus.Active, JobEnabled = false, Thresholds = new ReplThresholds() };
         Assert.True(row.IsWarning);
     }
 
@@ -260,7 +261,7 @@ public class ReplDiagnosticsTests
     public void Evaluate_ADeactivatedSubscriptionIsCriticalAndSaysAReinitializeIsNeeded()
     {
         var snapshot = HealthyTopology();
-        snapshot.Subscriptions[0].Status = "Inactive";
+        snapshot.Subscriptions[0].StatusKind = ReplSubscriptionStatus.Inactive;
 
         ReplDiagnostics.Evaluate(snapshot, Caps(), new ReplThresholds());
 
@@ -392,7 +393,7 @@ public class ReplDiagnosticsTests
     public void Evaluate_FindingsAreOrderedWorstFirst()
     {
         var snapshot = HealthyTopology();
-        snapshot.Subscriptions[0].Status = "Inactive";                 // critical
+        snapshot.Subscriptions[0].StatusKind = ReplSubscriptionStatus.Inactive;                 // critical
         snapshot.Subscriptions[0].JobEnabled = false;                  // warning
         snapshot.Publications[0].SubscriptionCount = 0;                // warning
 
@@ -447,7 +448,7 @@ public class ReplDiagnosticsTests
             SubscriberDb = "SalesReporting",
             PublicationType = "Transactional",
             SubscriptionType = "Push",
-            Status = "Active",
+            StatusKind = ReplSubscriptionStatus.Active,
             AgentId = 5,
             RunStatus = ReplRunStatus.Idle,
             LastActivity = DateTime.Now.AddSeconds(-20),

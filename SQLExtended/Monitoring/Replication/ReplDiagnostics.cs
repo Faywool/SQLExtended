@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Monitoring.Replication;
 
@@ -86,29 +87,30 @@ internal static class ReplDiagnostics
     private static void CheckTopology(ReplSnapshot snapshot, ReplCapabilities caps, List<ReplIssueRow> issues)
     {
         var role = snapshot.Role;
+        string server = snapshot.ServerName ?? Loc.Instance["L_server_a8441eb3"];
 
         if (!role.IsDistributor)
         {
             string distributor = string.IsNullOrWhiteSpace(role.DistributorName) ? null : role.DistributorName;
-            Add(issues, ReplIssueSeverity.Information, "Topology", snapshot.ServerName ?? "(server)",
+            Add(issues, ReplIssueSeverity.Information, Loc.Instance["L_Topology_3aedd475"], server,
                 distributor != null
-                    ? $"This instance is not the distributor — its distributor is {distributor}."
-                    : "This instance is not a distributor, so the distribution database is not readable from here.",
-                "Publications, subscriptions, agents and errors all live in the distribution database. Connect a query window to the distributor for those tabs; the Publisher tab works from here regardless.");
+                    ? Loc.Instance.Format("L_This_instance_is_not_the_distributor_its_d_dc6815fb", distributor)
+                    : Loc.Instance["L_This_instance_is_not_a_distributor_so_the_73b10c6f"],
+                Loc.Instance["L_Publications_subscriptions_agents_and_erro_f5911fc5"]);
         }
 
         if (caps != null && role.IsDistributor && !caps.CanReadJobs)
         {
-            Add(issues, ReplIssueSeverity.Information, "Topology", snapshot.ServerName ?? "(server)",
-                "msdb is not readable by this login, so the agent-job columns are blank.",
-                "Job enabled and running state come from msdb.dbo.sysjobs and sysjobactivity. Without them a stalled agent cannot be distinguished from an agent whose job is simply disabled. SQLAgentReaderRole is enough.");
+            Add(issues, ReplIssueSeverity.Information, Loc.Instance["L_Topology_3aedd475"], server,
+                Loc.Instance["L_msdb_is_not_readable_by_this_login_so_the_5d8b7338"],
+                Loc.Instance["L_Job_enabled_and_running_state_come_from_ms_21e2b045"]);
         }
 
         if (role.MaxDistributionRetentionHours != null)
         {
-            Add(issues, ReplIssueSeverity.Information, "Topology", role.DistributorName ?? snapshot.ServerName ?? "(distributor)",
-                $"Distribution retention is {Describe(role.MinDistributionRetentionHours)} to {Describe(role.MaxDistributionRetentionHours)}; history retention {Describe(role.HistoryRetentionHours)}.",
-                "A subscription that goes without activity for longer than the maximum retention is deactivated by the expiry job and has to be reinitialized. That window is what the expiry warnings below are measured against.");
+            Add(issues, ReplIssueSeverity.Information, Loc.Instance["L_Topology_3aedd475"], role.DistributorName ?? snapshot.ServerName ?? Loc.Instance["L_distributor_c4ce4452"],
+                Loc.Instance.Format("L_Distribution_retention_is_0_to_1_history_r_84a9cf35", Describe(role.MinDistributionRetentionHours), Describe(role.MaxDistributionRetentionHours), Describe(role.HistoryRetentionHours)),
+                Loc.Instance["L_A_subscription_that_goes_without_activity_03c8cd04"]);
         }
     }
 
@@ -122,25 +124,25 @@ internal static class ReplDiagnostics
         {
             string subject = $"{sub.Publication} → {sub.Subscriber}.{sub.SubscriberDb}";
 
-            if (string.Equals(sub.Status, "Inactive", StringComparison.OrdinalIgnoreCase))
+            if (sub.StatusKind == ReplSubscriptionStatus.Inactive)
             {
-                Add(issues, ReplIssueSeverity.Critical, "Subscription", subject,
-                    "The subscription is marked inactive.",
-                    "It went longer than the distribution retention period without activity and the expiry job deactivated it. Restarting the agent will not fix this — the subscription has to be reinitialized and a new snapshot applied.");
+                Add(issues, ReplIssueSeverity.Critical, Loc.Instance["L_Subscription_8fde48f3"], subject,
+                    Loc.Instance["L_The_subscription_is_marked_inactive_6ec6dd17"],
+                    Loc.Instance["L_It_went_longer_than_the_distribution_reten_bc8ce290"]);
             }
 
             if (sub.RunStatus == ReplRunStatus.Failed)
             {
                 string error = string.IsNullOrWhiteSpace(sub.LastError) ? sub.LastComment : sub.LastError;
-                Add(issues, ReplIssueSeverity.Critical, "Subscription", subject,
-                    "The distribution agent's last run failed." + (string.IsNullOrWhiteSpace(error) ? "" : " " + Trim(error)),
-                    "Nothing is being applied at the subscriber while this stands. The Errors tab has the full text and the transaction sequence number it stopped on.");
+                Add(issues, ReplIssueSeverity.Critical, Loc.Instance["L_Subscription_8fde48f3"], subject,
+                    Loc.Instance["L_The_distribution_agent_s_last_run_failed_2605c8c3"] + (string.IsNullOrWhiteSpace(error) ? "" : " " + Trim(error)),
+                    Loc.Instance["L_Nothing_is_being_applied_at_the_subscriber_00608254"]);
             }
             else if (sub.RunStatus == ReplRunStatus.Retrying)
             {
-                Add(issues, ReplIssueSeverity.Warning, "Subscription", subject,
-                    "The distribution agent is retrying." + (string.IsNullOrWhiteSpace(sub.LastComment) ? "" : " " + Trim(sub.LastComment)),
-                    "A transient failure the agent expects to recover from — a blocked apply, a brief network loss. If it is still retrying on the next few polls, treat it as failed.");
+                Add(issues, ReplIssueSeverity.Warning, Loc.Instance["L_Subscription_8fde48f3"], subject,
+                    Loc.Instance["L_The_distribution_agent_is_retrying_b48e7b49"] + (string.IsNullOrWhiteSpace(sub.LastComment) ? "" : " " + Trim(sub.LastComment)),
+                    Loc.Instance["L_A_transient_failure_the_agent_expects_to_r_a6e55018"]);
             }
 
             double? latency = sub.TotalLatencySeconds;
@@ -148,44 +150,47 @@ internal static class ReplDiagnostics
             {
                 if (latency > thresholds.LatencyCriticalSeconds)
                 {
-                    Add(issues, ReplIssueSeverity.Critical, "Latency", subject,
-                        $"End-to-end latency is {Describe(latency.Value / 3600d)} ({Describe(sub.LogReaderLatencySeconds / 3600d)} log reader + {Describe(sub.DistributionLatencySeconds / 3600d)} distribution).",
-                        "The subscriber is that far behind the publisher. The split says where to look: log reader latency is publisher-to-distributor, distribution latency is distributor-to-subscriber.");
+                    Add(issues, ReplIssueSeverity.Critical, Loc.Instance["L_Latency_3e399725"], subject,
+                        Loc.Instance.Format("L_End_to_end_latency_is_0_1_log_reader_2_dis_9a1eabe5", Describe(latency.Value / 3600d), Describe(sub.LogReaderLatencySeconds / 3600d), Describe(sub.DistributionLatencySeconds / 3600d)),
+                        Loc.Instance["L_The_subscriber_is_that_far_behind_the_publ_1030bd05"]);
                 }
                 else if (latency > thresholds.LatencyWarningSeconds)
                 {
-                    Add(issues, ReplIssueSeverity.Warning, "Latency", subject,
-                        $"End-to-end latency is {Describe(latency.Value / 3600d)}.",
-                        "Above the warning threshold but still moving. Load pending commands on the Subscriptions tab to see whether a backlog is draining or growing.");
+                    Add(issues, ReplIssueSeverity.Warning, Loc.Instance["L_Latency_3e399725"], subject,
+                        Loc.Instance.Format("L_End_to_end_latency_is_0_9d9ef3c0", Describe(latency.Value / 3600d)),
+                        Loc.Instance["L_Above_the_warning_threshold_but_still_movi_0aedc733"]);
                 }
             }
 
             double? used = sub.RetentionUsedFraction;
             if (used != null && used >= 1d)
             {
-                Add(issues, ReplIssueSeverity.Critical, "Expiry", subject,
-                    $"No activity for {Describe(sub.HoursSinceActivity)}, past the {Describe(sub.RetentionHours)} distribution retention window.",
-                    "The subscription is at or past expiry. Expect the expiry job to deactivate it, after which it needs reinitializing rather than restarting.");
+                Add(issues, ReplIssueSeverity.Critical, Loc.Instance["L_Expiry_ba8f571e"], subject,
+                    Loc.Instance.Format("L_No_activity_for_0_past_the_1_distribution_88824f3b", Describe(sub.HoursSinceActivity), Describe(sub.RetentionHours)),
+                    Loc.Instance["L_The_subscription_is_at_or_past_expiry_Expe_1ee8af48"]);
             }
             else if (used != null && used > thresholds.ExpiryWarningFraction)
             {
-                Add(issues, ReplIssueSeverity.Warning, "Expiry", subject,
-                    $"No activity for {Describe(sub.HoursSinceActivity)} of a {Describe(sub.RetentionHours)} retention window ({used.Value * 100:N0}% used).",
-                    "Get the agent running again before the window closes. Once it expires, recovery costs a new snapshot rather than a restart.");
+                Add(issues, ReplIssueSeverity.Warning, Loc.Instance["L_Expiry_ba8f571e"], subject,
+                    Loc.Instance.Format("L_No_activity_for_0_of_a_1_retention_window_41346c92", Describe(sub.HoursSinceActivity), Describe(sub.RetentionHours), used.Value * 100),
+                    Loc.Instance["L_Get_the_agent_running_again_before_the_win_7ac71fcf"]);
             }
 
             if (sub.JobEnabled == false)
             {
-                Add(issues, ReplIssueSeverity.Warning, "Agent job", subject,
-                    $"The agent's SQL Server Agent job{(string.IsNullOrEmpty(sub.JobName) ? "" : $" ({sub.JobName})")} is disabled.",
-                    "Nothing will be delivered until it is enabled, and the subscription's retention window keeps running down in the meantime. Often deliberate during maintenance — but it does not resume by itself.");
+                string job = string.IsNullOrEmpty(sub.JobName)
+                    ? Loc.Instance["L_The_agent_s_SQL_Server_Agent_job_is_disabl_3cb98bcb"]
+                    : Loc.Instance.Format("L_The_agent_s_SQL_Server_Agent_job_0_is_disa_35126ff5", sub.JobName);
+                Add(issues, ReplIssueSeverity.Warning, Loc.Instance["L_Agent_job_e16f7c63"], subject,
+                    job,
+                    Loc.Instance["L_Nothing_will_be_delivered_until_it_is_enab_46b48dc8"]);
             }
 
             if (sub.UndeliveredCommands.GetValueOrDefault() > thresholds.PendingCommandWarning)
             {
-                Add(issues, ReplIssueSeverity.Warning, "Backlog", subject,
-                    $"{sub.UndeliveredCommands:N0} undelivered command(s) queued in the distribution database.",
-                    "Refresh the pending counts again in a minute: falling means it is draining, level or rising means the agent cannot keep up with the publisher.");
+                Add(issues, ReplIssueSeverity.Warning, Loc.Instance["L_Backlog_1fe3af46"], subject,
+                    Loc.Instance.Format("L_0_N0_undelivered_command_s_queued_in_the_d_51ebc595", sub.UndeliveredCommands),
+                    Loc.Instance["L_Refresh_the_pending_counts_again_in_a_minu_6e29a74e"]);
             }
         }
     }
@@ -210,30 +215,33 @@ internal static class ReplDiagnostics
                 var severity = agent.AgentType == ReplAgentType.LogReader ? ReplIssueSeverity.Critical : ReplIssueSeverity.Warning;
 
                 Add(issues, severity, agent.AgentTypeText, subject,
-                    "The agent's last run failed." + (string.IsNullOrWhiteSpace(error) ? "" : " " + Trim(error)),
+                    Loc.Instance["L_The_agent_s_last_run_failed_464acfcb"] + (string.IsNullOrWhiteSpace(error) ? "" : " " + Trim(error)),
                     agent.AgentType == ReplAgentType.LogReader
-                        ? "Nothing is reaching the distributor from this published database, and its transaction log cannot be truncated while that is true. Check the Publisher tab for the log growth this causes."
-                        : "The snapshot or merge run did not complete. New and reinitialized subscriptions cannot start without a good snapshot.");
+                        ? Loc.Instance["L_Nothing_is_reaching_the_distributor_from_t_cce62fb3"]
+                        : Loc.Instance["L_The_snapshot_or_merge_run_did_not_complete_a41d027b"]);
             }
             else if (agent.RunStatus == ReplRunStatus.Retrying)
             {
                 Add(issues, ReplIssueSeverity.Warning, agent.AgentTypeText, subject,
-                    "The agent is retrying." + (string.IsNullOrWhiteSpace(agent.Comments) ? "" : " " + Trim(agent.Comments)),
-                    "Transient by design. Worth a second look if it is still retrying on the next few polls.");
+                    Loc.Instance["L_The_agent_is_retrying_f91d6da1"] + (string.IsNullOrWhiteSpace(agent.Comments) ? "" : " " + Trim(agent.Comments)),
+                    Loc.Instance["L_Transient_by_design_Worth_a_second_look_if_bc10f13b"]);
             }
 
             if (agent.JobEnabled == false)
             {
-                Add(issues, ReplIssueSeverity.Warning, "Agent job", subject,
-                    $"The agent's SQL Server Agent job{(string.IsNullOrEmpty(agent.JobName) ? "" : $" ({agent.JobName})")} is disabled.",
-                    "The agent cannot run at all until the job is enabled.");
+                string job = string.IsNullOrEmpty(agent.JobName)
+                    ? Loc.Instance["L_The_agent_s_SQL_Server_Agent_job_is_disabl_3cb98bcb"]
+                    : Loc.Instance.Format("L_The_agent_s_SQL_Server_Agent_job_0_is_disa_35126ff5", agent.JobName);
+                Add(issues, ReplIssueSeverity.Warning, Loc.Instance["L_Agent_job_e16f7c63"], subject,
+                    job,
+                    Loc.Instance["L_The_agent_cannot_run_at_all_until_the_job_59b79249"]);
             }
 
             if (agent.Conflicts.GetValueOrDefault() > 0)
             {
-                Add(issues, ReplIssueSeverity.Warning, "Merge", subject,
-                    $"The last merge session resolved {agent.Conflicts:N0} conflict(s).",
-                    "Merge replication resolves conflicts silently according to the article's resolver, so a losing change has been discarded or overwritten. The conflict tables in the publication database hold what happened.");
+                Add(issues, ReplIssueSeverity.Warning, Loc.Instance["L_Merge_ea8f0d02"], subject,
+                    Loc.Instance.Format("L_The_last_merge_session_resolved_0_N0_confl_94a05e74", agent.Conflicts),
+                    Loc.Instance["L_Merge_replication_resolves_conflicts_silen_7a15ff3c"]);
             }
         }
     }
@@ -246,16 +254,16 @@ internal static class ReplDiagnostics
 
             if (publication.SnapshotStatus == ReplRunStatus.Failed)
             {
-                Add(issues, ReplIssueSeverity.Warning, "Snapshot", subject,
-                    "The publication's last snapshot run failed.",
-                    "Existing subscriptions keep flowing, but a new or reinitialized one cannot be started until a snapshot succeeds.");
+                Add(issues, ReplIssueSeverity.Warning, Loc.Instance["L_Snapshot_b08ae37e"], subject,
+                    Loc.Instance["L_The_publication_s_last_snapshot_run_failed_3b076420"],
+                    Loc.Instance["L_Existing_subscriptions_keep_flowing_but_a_ef81e185"]);
             }
 
             if (publication.SubscriptionCount == 0)
             {
-                Add(issues, ReplIssueSeverity.Warning, "Publication", subject,
-                    "The publication has no subscriptions.",
-                    "For a transactional publication the log reader still marks every change in the publisher's log as needing replication, so the log cannot be truncated even though nothing consumes it. Drop the publication if it is genuinely unused.");
+                Add(issues, ReplIssueSeverity.Warning, Loc.Instance["L_Publication_e00441c4"], subject,
+                    Loc.Instance["L_The_publication_has_no_subscriptions_49c21d59"],
+                    Loc.Instance["L_For_a_transactional_publication_the_log_re_514e0bbc"]);
             }
         }
     }
@@ -270,28 +278,30 @@ internal static class ReplDiagnostics
         {
             if (db.IsLogHeldByReplication)
             {
-                string fill = db.LogPercentUsed == null ? "" : $" The log is {db.LogPercentUsed.Value:N0}% full.";
                 bool nearlyFull = db.LogPercentUsed.GetValueOrDefault() >= 80d;
+                string detail = db.LogPercentUsed == null
+                    ? Loc.Instance["L_log_reuse_wait_desc_is_REPLICATION_the_tra_1accdb97"]
+                    : Loc.Instance.Format("L_log_reuse_wait_desc_is_REPLICATION_the_tra_9fc5b111", db.LogPercentUsed.Value);
 
-                Add(issues, nearlyFull ? ReplIssueSeverity.Critical : ReplIssueSeverity.Warning, "Publisher log", db.DatabaseName,
-                    "log_reuse_wait_desc is REPLICATION — the transaction log cannot be truncated." + fill,
+                Add(issues, nearlyFull ? ReplIssueSeverity.Critical : ReplIssueSeverity.Warning, Loc.Instance["L_Publisher_log_e56d04cf"], db.DatabaseName,
+                    detail,
                     nearlyFull
-                        ? "This is how stalled replication takes an instance down: the log grows until the disk fills, and no log backup will help. Get the log reader draining, or if replication has been abandoned here, remove it (sp_removedbreplication) rather than adding disk."
-                        : "The log reader has not yet drained the changes it needs to. Normal in short bursts; a standing condition means the log will keep growing.");
+                        ? Loc.Instance["L_This_is_how_stalled_replication_takes_an_i_9b04a785"]
+                        : Loc.Instance["L_The_log_reader_has_not_yet_drained_the_cha_e124b3ea"]);
             }
 
             if (db.ReplicationLatencySeconds.GetValueOrDefault() > thresholds.LatencyWarningSeconds)
             {
-                Add(issues, ReplIssueSeverity.Warning, "Publisher log", db.DatabaseName,
-                    $"sp_replcounters reports {Describe(db.ReplicationLatencySeconds / 3600d)} of replication latency with {db.ReplicatedTransactions:N0} transaction(s) waiting.",
-                    "This is the publisher's own measure of how far behind the log reader is, taken before the distributor is involved at all — so it isolates the first hop.");
+                Add(issues, ReplIssueSeverity.Warning, Loc.Instance["L_Publisher_log_e56d04cf"], db.DatabaseName,
+                    Loc.Instance.Format("L_sp_replcounters_reports_0_of_replication_l_2a5cbc1a", Describe(db.ReplicationLatencySeconds / 3600d), db.ReplicatedTransactions),
+                    Loc.Instance["L_This_is_the_publisher_s_own_measure_of_how_72855afe"]);
             }
 
             if (db.IsPublished && string.Equals(db.RecoveryModel, "SIMPLE", StringComparison.OrdinalIgnoreCase))
             {
-                Add(issues, ReplIssueSeverity.Information, "Publisher log", db.DatabaseName,
-                    "The database is published and in SIMPLE recovery.",
-                    "Transactional replication works in SIMPLE recovery — the log is still held until the log reader drains it — but point-in-time recovery is not available, so a failure means reinitializing subscriptions from the last full backup.");
+                Add(issues, ReplIssueSeverity.Information, Loc.Instance["L_Publisher_log_e56d04cf"], db.DatabaseName,
+                    Loc.Instance["L_The_database_is_published_and_in_SIMPLE_re_25de9553"],
+                    Loc.Instance["L_Transactional_replication_works_in_SIMPLE_295cf618"]);
             }
         }
     }
@@ -304,20 +314,25 @@ internal static class ReplDiagnostics
     {
         if (issues.Any(i => i.Severity != ReplIssueSeverity.Information)) return;
 
-        string scope = $"{snapshot.Publications.Count} publication(s), {snapshot.Subscriptions.Count} subscription(s), {snapshot.Agents.Count} agent(s)";
+        string scope = string.Join(", ",
+            Loc.Instance.Format("L_0_publication_s_03fd7129", snapshot.Publications.Count),
+            Loc.Instance.Format("L_0_subscription_s_7473dc77", snapshot.Subscriptions.Count),
+            Loc.Instance.Format("L_0_agent_s_9d49a642", snapshot.Agents.Count));
         string roles = caps?.DescribeRoles() ?? "";
 
-        string recommendation = "Checked: agent run status and errors, end-to-end latency, subscription expiry against the distribution retention window, agent job state, snapshot health, merge conflicts, and whether any published database's log is held by replication.";
+        string recommendation = Loc.Instance["L_Checked_agent_run_status_and_errors_end_to_54e4bb12"];
 
         if (!snapshot.Role.IsDistributor)
-            recommendation += " This connection is not the distributor, so only the publisher-side checks ran — connect to the distributor for the rest.";
+            recommendation += " " + Loc.Instance["L_This_connection_is_not_the_distributor_so_a67acc8d"];
 
         issues.Insert(0, new ReplIssueRow
         {
             Severity = ReplIssueSeverity.Information,
-            Area = "Summary",
-            Subject = snapshot.ServerName ?? "(server)",
-            Detail = $"No problems found across {scope}" + (string.IsNullOrEmpty(roles) ? "." : $" — this instance is {roles}."),
+            Area = Loc.Instance["L_Summary_12b71c3e"],
+            Subject = snapshot.ServerName ?? Loc.Instance["L_server_a8441eb3"],
+            Detail = string.IsNullOrEmpty(roles)
+                ? Loc.Instance.Format("L_No_problems_found_across_0_07537413", scope)
+                : Loc.Instance.Format("L_No_problems_found_across_0_this_instance_i_3ded5970", scope, roles),
             Recommendation = recommendation
         });
     }
@@ -336,10 +351,10 @@ internal static class ReplDiagnostics
     /// <summary>Formats an hour count as a readable duration. Hours because every retention value here is in hours.</summary>
     private static string Describe(double? hours)
     {
-        if (hours == null || double.IsNaN(hours.Value) || double.IsInfinity(hours.Value) || hours < 0) return "an unknown time";
+        if (hours == null || double.IsNaN(hours.Value) || double.IsInfinity(hours.Value) || hours < 0) return Loc.Instance["L_an_unknown_time_e5d8e78c"];
 
         double seconds = hours.Value * 3600d;
-        if (seconds < 1) return "under a second";
+        if (seconds < 1) return Loc.Instance["L_under_a_second_85e04037"];
         if (seconds < 60) return $"{seconds:N0}s";
         if (seconds < 3600) return TimeSpan.FromSeconds(seconds).ToString(@"m\m\ ss\s");
         if (seconds < 86400) return TimeSpan.FromSeconds(seconds).ToString(@"h\h\ mm\m");

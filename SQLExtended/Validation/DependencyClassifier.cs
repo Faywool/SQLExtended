@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SQLExtended.Localization;
 using SQLExtended.Validation.Models;
 
 namespace SQLExtended.Validation;
@@ -126,12 +127,12 @@ internal static class DependencyClassifier
             if (linkedServers != null && linkedServers.Contains(dep.ReferencedServer))
             {
                 issue.Severity = IssueSeverity.Info;
-                issue.Issue = $"Linked server '{dep.ReferencedServer}' is registered — remote object not verified.";
+                issue.Issue = Loc.Instance.Format("L_Linked_server_0_is_registered_remote_objec_0cc263e0", dep.ReferencedServer);
             }
             else
             {
                 issue.Severity = IssueSeverity.Error;
-                issue.Issue = $"Linked server '{dep.ReferencedServer}' is not registered on this server.";
+                issue.Issue = Loc.Instance.Format("L_Linked_server_0_is_not_registered_on_this_c6163949", dep.ReferencedServer);
             }
             return issue;
         }
@@ -151,7 +152,7 @@ internal static class DependencyClassifier
             if (existingDatabases == null || !existingDatabases.Contains(dep.ReferencedDatabase))
             {
                 issue.Severity = IssueSeverity.Error;
-                issue.Issue = $"Database '{dep.ReferencedDatabase}' does not exist on this server.";
+                issue.Issue = Loc.Instance.Format("L_Database_0_does_not_exist_on_this_server_103700bb", dep.ReferencedDatabase);
                 return issue;
             }
 
@@ -160,7 +161,7 @@ internal static class DependencyClassifier
             {
                 // Database exists but could not be enumerated (offline / no permission).
                 issue.Severity = IssueSeverity.Info;
-                issue.Issue = $"Cross-database reference to '{dep.ReferencedDatabase}' — contents could not be verified.";
+                issue.Issue = Loc.Instance.Format("L_Cross_database_reference_to_0_contents_cou_4a8b32b9", dep.ReferencedDatabase);
                 return issue;
             }
 
@@ -169,12 +170,12 @@ internal static class DependencyClassifier
             if (objects.Contains(key))
             {
                 issue.Severity = IssueSeverity.Info;
-                issue.Issue = $"Cross-database reference resolves in '{dep.ReferencedDatabase}'.";
+                issue.Issue = Loc.Instance.Format("L_Cross_database_reference_resolves_in_0_44eb879b", dep.ReferencedDatabase);
             }
             else
             {
                 issue.Severity = IssueSeverity.Error;
-                issue.Issue = $"Object '{schema}.{dep.ReferencedEntity}' not found in database '{dep.ReferencedDatabase}'.";
+                issue.Issue = Loc.Instance.Format("L_Object_0_not_found_in_database_1_4c88f53d", schema + "." + dep.ReferencedEntity, dep.ReferencedDatabase);
             }
             return issue;
         }
@@ -229,9 +230,8 @@ internal static class DependencyClassifier
 
             issue.Kind = ReferenceKind.Local;
             issue.Severity = IssueSeverity.Error;
-            issue.Issue = schemaGiven
-                ? $"Unresolved reference — '{schema}.{dep.ReferencedEntity}' does not exist in this database."
-                : $"Unresolved reference — '{dep.ReferencedEntity}' does not exist in this database.";
+            string qualified = schemaGiven ? schema + "." + dep.ReferencedEntity : dep.ReferencedEntity;
+            issue.Issue = Loc.Instance.Format("L_Unresolved_reference_0_does_not_exist_in_t_29890ce0", qualified);
             return issue;
         }
 

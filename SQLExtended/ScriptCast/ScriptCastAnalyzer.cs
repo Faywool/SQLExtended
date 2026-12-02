@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ScriptCast;
 
@@ -79,7 +80,7 @@ internal static class ScriptCastAnalyzer
 
             if (errors.Count > 0 || fragment == null)
             {
-                string reason = $"The batch at line {batch.StartLine} couldn't be parsed, so it can't be checked for its own transactions.";
+                string reason = Loc.Instance.Format("L_The_batch_at_line_0_couldn_t_be_parsed_so_b0e2ca37", batch.StartLine);
                 if (!reasons.Contains(reason)) reasons.Add(reason);
                 continue;
             }
@@ -96,22 +97,22 @@ internal static class ScriptCastAnalyzer
         {
             string reason = BlockerFor(node);
             if (reason == null) return;
-            string line = $"{reason} (line {batchStartLine + node.StartLine - 1})";
+            string line = Loc.Instance.Format("L_0_line_1_e2107ed6", reason, batchStartLine + node.StartLine - 1);
             if (!reasons.Contains(line)) reasons.Add(line);
         }
     }
 
     private static string BlockerFor(TSqlStatement statement) => statement switch
     {
-        BeginTransactionStatement => "BEGIN TRANSACTION: the script manages its own transaction",
-        CommitTransactionStatement => "COMMIT: the script would commit the cast's transaction",
-        RollbackTransactionStatement => "ROLLBACK: the script would end the cast's transaction",
+        BeginTransactionStatement => Loc.Instance["L_BEGIN_TRANSACTION_the_script_manages_its_o_c643afba"],
+        CommitTransactionStatement => Loc.Instance["L_COMMIT_the_script_would_commit_the_cast_s_deb3205e"],
+        RollbackTransactionStatement => Loc.Instance["L_ROLLBACK_the_script_would_end_the_cast_s_t_237e6e3d"],
         CreateDatabaseStatement or AlterDatabaseStatement or DropDatabaseStatement
             or BackupStatement or RestoreStatement
             or CreateFullTextCatalogStatement or AlterFullTextCatalogStatement or DropFullTextCatalogStatement
             or CreateFullTextIndexStatement or AlterFullTextIndexStatement or DropFullTextIndexStatement
             or ReconfigureStatement
-            => KindName(statement) + ": not allowed inside a transaction",
+            => Loc.Instance.Format("L_0_not_allowed_inside_a_transaction_50024c84", KindName(statement)),
         _ => null,
     };
 

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Formatting;
 
@@ -50,7 +51,7 @@ public class SqlFormatterService
         if (errors != null && errors.Count > 0)
         {
             return new FormatResult(inputSql, success: false,
-                errorMessage: $"Parse error at line {errors[0].Line}, col {errors[0].Column}: {errors[0].Message}");
+                errorMessage: Loc.Instance.Format("L_Parse_error_at_line_0_col_1_2_b6a924e0", errors[0].Line, errors[0].Column, errors[0].Message));
         }
 
         // Step 1: Use ScriptGenerator for baseline formatting (PreserveComments keeps comments)

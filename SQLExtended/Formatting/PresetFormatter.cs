@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Formatting;
 
@@ -55,8 +56,8 @@ public sealed class FormatPreset
     /// <summary>The presets offered until the user saves their own — the two the issue names.</summary>
     public static List<FormatPreset> Defaults() => new()
     {
-        new() { Name = "Casing only", KeywordCase = CasingOption.Upper, FunctionCase = CasingOption.Upper },
-        new() { Name = "Full format", FullFormat = true },
+        new() { Name = Loc.Instance["L_Casing_only_b9f99a98"], KeywordCase = CasingOption.Upper, FunctionCase = CasingOption.Upper },
+        new() { Name = Loc.Instance["L_Full_format_5c016ac5"], FullFormat = true },
     };
 }
 
@@ -77,9 +78,9 @@ public static class PresetFormatter
     public static SelectionFormatResult Format(string document, int selectionStart, int selectionEnd, FormatPreset preset, FormatterOptions options)
     {
         if (string.IsNullOrEmpty(document))
-            return SelectionFormatResult.Fail("the script is empty.");
+            return SelectionFormatResult.Fail(Loc.Instance["L_the_script_is_empty_d97c37e6"]);
         if (preset == null || preset.IsEmpty)
-            return SelectionFormatResult.Fail("no rules are ticked.");
+            return SelectionFormatResult.Fail(Loc.Instance["L_no_rules_are_ticked_b3c40651"]);
 
         int start, end;
         string text;
@@ -239,7 +240,7 @@ public static class PresetFormatter
             fragment = parser.Parse(reader, out IList<ParseError> errors) is var f && (errors == null || errors.Count == 0) ? f : null;
         if (fragment == null)
         {
-            notes.Add("Semicolons were not added: the text does not parse.");
+            notes.Add(Loc.Instance["L_Semicolons_were_not_added_the_text_does_no_0b6ba9f8"]);
             return text;
         }
 

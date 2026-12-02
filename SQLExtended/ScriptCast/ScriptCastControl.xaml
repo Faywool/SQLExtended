@@ -44,7 +44,7 @@
             <StackPanel>
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                    <Button x:Name="CastButton" Style="{StaticResource AccentButton}" Content="Cast" MinWidth="70" Click="OnCast"
+                    <Button x:Name="CastButton" Style="{StaticResource AccentButton}" Content="{loc:Loc L_Cast_60745aef}" MinWidth="70" Click="OnCast"
                             ToolTip="{loc:Loc L_Run_the_script_on_every_ticked_database_F5_0aa67c0f}"/>
                     <Button x:Name="CancelButton" Content="{loc:Loc L_Cancel_77dfd213}" Margin="6,0,0,0" IsEnabled="False" Click="OnCancel"/>
                     <Border Width="1" Margin="12,2" Background="{DynamicResource SqlxDivider}"/>
@@ -172,9 +172,9 @@
                     <DataGrid x:Name="SummaryGrid" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="{loc:Loc L_Server_cb0cb170}" Binding="{Binding Server}" Width="160"/>
-                            <DataGridTextColumn Header="Database" Binding="{Binding Database}" Width="160"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding Database}" Width="160"/>
                             <DataGridTextColumn Header="{loc:Loc L_Status_bae7d5be}" Binding="{Binding StatusText}" Width="90"/>
-                            <DataGridTextColumn x:Name="TransactionColumn" Header="Transaction" Binding="{Binding TransactionText}" Width="105" Visibility="Collapsed"/>
+                            <DataGridTextColumn x:Name="TransactionColumn" Header="{loc:Loc L_Transaction_1a7b7c1b}" Binding="{Binding TransactionText}" Width="105" Visibility="Collapsed"/>
                             <DataGridTextColumn Header="{loc:Loc L_Duration_1370004d}" Binding="{Binding DurationText}" Width="75" SortMemberPath="Duration"/>
                             <DataGridTextColumn Header="{loc:Loc L_Rows_returned_21ac8bd6}" Binding="{Binding RowsReturned, StringFormat=N0}" Width="95" SortMemberPath="RowsReturned"/>
                             <DataGridTextColumn Header="{loc:Loc L_Rows_affected_211a27f1}" Binding="{Binding RowsAffected, StringFormat=N0}" Width="95" SortMemberPath="RowsAffected"/>

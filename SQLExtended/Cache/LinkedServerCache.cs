@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Cache;
 
@@ -280,10 +281,10 @@ internal sealed class LinkedServerCache
         var p = Split(key);
         return p[0] switch
         {
-            "s" => $"Linked server list on {p[1]}",
-            "d" => $"Databases of linked server [{p[2]}] on {p[1]}",
-            "o" => $"Objects of [{p[2]}].[{p[3]}] on {p[1]}",
-            _ => $"Columns of [{p[2]}].[{p[3]}].[{p[4]}].[{p[5]}] on {p[1]}"
+            "s" => Loc.Instance.Format("L_Linked_server_list_on_0_f7cf274f", p[1]),
+            "d" => Loc.Instance.Format("L_Databases_of_linked_server_0_on_1_fe8f2e98", p[2], p[1]),
+            "o" => Loc.Instance.Format("L_Objects_of_0_1_on_2_55181150", p[2], p[3], p[1]),
+            _ => Loc.Instance.Format("L_Columns_of_0_1_2_3_on_4_2c10c51f", p[2], p[3], p[4], p[5], p[1])
         };
     }
 

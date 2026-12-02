@@ -161,7 +161,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="{loc:Loc L_Databases_6e2890f8}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11"
                                VerticalAlignment="Center" Margin="0,0,6,2"/>
-                    <Button Grid.Column="1" Content="All" Style="{StaticResource ToolButton}"
+                    <Button Grid.Column="1" Content="{loc:Loc History_All}" Style="{StaticResource ToolButton}"
                             Click="SelectAllDatabases_Click" FontSize="10" Padding="4,1" Margin="0,0,2,2"/>
                     <Button Grid.Column="2" Content="{loc:Loc L_None_6eef6648}" Style="{StaticResource ToolButton}"
                             Click="SelectNoDatabases_Click" FontSize="10" Padding="4,1" Margin="0,0,0,2"/>
@@ -267,7 +267,7 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="{loc:Loc L_Severity_de314fa0}" Binding="{Binding SeverityText}" Width="70"
                                     ElementStyle="{StaticResource SeverityCellText}"/>
-                <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="110"
+                <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabaseName}" Width="110"
                                     ElementStyle="{StaticResource WrapCellText}"/>
                 <DataGridTextColumn Header="{loc:Loc L_Referencing_Object_12388828}" Binding="{Binding ReferencingDisplay}" Width="180"
                                     ElementStyle="{StaticResource WrapCellText}"/>

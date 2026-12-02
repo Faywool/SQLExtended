@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel.Design;
 using System.Linq;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using Task = System.Threading.Tasks.Task;
 
@@ -86,7 +87,7 @@ internal sealed class TabHighlightCommand
         }
         catch (Exception ex)
         {
-            EnvTabsDiagnostics.Note("Could not highlight the tab: " + ex.Message);
+            EnvTabsDiagnostics.Note(Loc.Instance.Format("L_Could_not_highlight_the_tab_0_48af0de5", ex.Message));
         }
     }
 
@@ -99,7 +100,7 @@ internal sealed class TabHighlightCommand
         }
         catch (Exception ex)
         {
-            EnvTabsDiagnostics.Note("Could not clear the tab highlight: " + ex.Message);
+            EnvTabsDiagnostics.Note(Loc.Instance.Format("L_Could_not_clear_the_tab_highlight_0_68bec41c", ex.Message));
         }
     }
 }

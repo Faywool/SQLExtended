@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Comments;
 
@@ -113,11 +114,11 @@ public static class CommentThemes
     /// <summary>The name shown in the settings dropdown.</summary>
     public static string DisplayName(CommentScheme scheme) => scheme switch
     {
-        CommentScheme.StructuralFade => "Structural fade",
-        CommentScheme.LedgerColumns => "Ledger columns",
-        CommentScheme.MonochromeRamp => "Monochrome ramp",
-        CommentScheme.SemanticMirror => "Semantic mirror",
-        CommentScheme.TintedBanner => "Tinted banner",
+        CommentScheme.StructuralFade => Loc.Instance["L_Structural_fade_ccde590f"],
+        CommentScheme.LedgerColumns => Loc.Instance["L_Ledger_columns_4756f3d2"],
+        CommentScheme.MonochromeRamp => Loc.Instance["L_Monochrome_ramp_5ef1356a"],
+        CommentScheme.SemanticMirror => Loc.Instance["L_Semantic_mirror_0762f6fd"],
+        CommentScheme.TintedBanner => Loc.Instance["L_Tinted_banner_aa156190"],
         _ => scheme.ToString()
     };
 }

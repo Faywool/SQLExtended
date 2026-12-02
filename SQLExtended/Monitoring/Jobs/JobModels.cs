@@ -1,3 +1,4 @@
+using SQLExtended.Localization;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -85,10 +86,10 @@ internal sealed class JobRow : JobRowBase
 
             switch (NotifyLevelEmail)
             {
-                case 1: return target + " (on success)";
-                case 2: return target + " (on failure)";
-                case 3: return target + " (always)";
-                default: return target + " (never — notify level 0)";
+                case 1: return Loc.Instance.Format("L_0_on_success_56e8f861", target);
+                case 2: return Loc.Instance.Format("L_0_on_failure_f5cd9bd0", target);
+                case 3: return Loc.Instance.Format("L_0_always_0ca98ad9", target);
+                default: return Loc.Instance.Format("L_0_never_notify_level_0_9e82529a", target);
             }
         }
     }
@@ -115,8 +116,8 @@ internal sealed class JobRow : JobRowBase
         get
         {
             if (!IsRunning || CurrentStepId == null) return null;
-            string position = StepCount > 0 ? $"{CurrentStepId} of {StepCount}" : CurrentStepId.ToString();
-            return string.IsNullOrWhiteSpace(CurrentStepName) ? position : $"{position} — {CurrentStepName}";
+            string position = StepCount > 0 ? Loc.Instance.Format("L_0_of_1_7388d667", CurrentStepId, StepCount) : CurrentStepId.ToString();
+            return string.IsNullOrWhiteSpace(CurrentStepName) ? position : Loc.Instance.Format("Search_PreviewJobHeader", position, CurrentStepName);
         }
     }
 
@@ -128,8 +129,8 @@ internal sealed class JobRow : JobRowBase
     {
         get
         {
-            if (IsRunning) return "Running";
-            return IsEnabled ? "Idle" : "Disabled";
+            if (IsRunning) return Loc.Instance["L_Running_73989d9c"];
+            return IsEnabled ? Loc.Instance["L_Idle_cc1ebdd0"] : Loc.Instance["L_Disabled_f4f4473d"];
         }
     }
 
@@ -154,11 +155,11 @@ internal sealed class JobRow : JobRowBase
     {
         switch (outcome)
         {
-            case JobRunOutcome.Failed: return "Failed";
-            case JobRunOutcome.Succeeded: return "Succeeded";
-            case JobRunOutcome.Retry: return "Retry";
-            case JobRunOutcome.Cancelled: return "Cancelled";
-            case JobRunOutcome.InProgress: return "In progress";
+            case JobRunOutcome.Failed: return Loc.Instance["L_Failed_09fef5d8"];
+            case JobRunOutcome.Succeeded: return Loc.Instance["L_Succeeded_c8fbda90"];
+            case JobRunOutcome.Retry: return Loc.Instance["L_Retry_9f5cd8a2"];
+            case JobRunOutcome.Cancelled: return Loc.Instance["L_Cancelled_a1bf92ef"];
+            case JobRunOutcome.InProgress: return Loc.Instance["L_In_progress_b6bd42e4"];
             default: return null;
         }
     }
@@ -202,7 +203,7 @@ internal sealed class JobHistoryRow
     /// <summary>Step 0 is the job-level summary row Agent writes after the last step.</summary>
     public bool IsJobSummary => StepId == 0;
 
-    public string StepLabel => IsJobSummary ? "(job outcome)" : $"{StepId} — {StepName}";
+    public string StepLabel => IsJobSummary ? Loc.Instance["L_job_outcome_504d34a1"] : Loc.Instance.Format("Search_PreviewJobHeader", StepId, StepName);
     public string RunStatusText => JobRow.OutcomeText(RunStatus);
     public bool IsFailed => RunStatus == JobRunOutcome.Failed;
     public bool IsWarning => !IsFailed && (RunStatus == JobRunOutcome.Retry || RunStatus == JobRunOutcome.Cancelled);

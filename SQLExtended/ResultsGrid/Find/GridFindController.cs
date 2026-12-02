@@ -2,6 +2,7 @@ using EnvDTE;
 using Microsoft.SqlServer.Management.UI.Grid;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.Collections.Generic;
@@ -154,7 +155,7 @@ internal sealed class GridFindController : IDisposable
         if (!BuildSources())
         {
             ClearHighlights();
-            _host?.ReportStatus(new GridFindStatus { Text = "No results grid to search — run a query first.", IsError = true });
+            _host?.ReportStatus(new GridFindStatus { Text = Loc.Instance["L_No_results_grid_to_search_run_a_query_firs_b010acd6"], IsError = true });
             return;
         }
 
@@ -520,15 +521,17 @@ internal sealed class GridFindController : IDisposable
     private string BuildStatusText(GridFindStatus status)
     {
         if (_term.Length == 0)
-            return "Type something to find in the results grid.";
+            return Loc.Instance["L_Type_something_to_find_in_the_results_grid_221dd9ab"];
 
         if (_matches.Count == 0)
         {
             if (status.IsSearching)
-                return $"Searching… {TotalCellsExamined:N0} cells so far.";
+                return Loc.Instance.Format("L_Searching_0_N0_cells_so_far_f2a9d1e3", TotalCellsExamined);
             if (_cellCapHit)
-                return $"No matches in the first {TotalCellsExamined:N0} cells — the search stopped at the cell limit. Raise it in SQLExtended settings.";
-            return $"No matches ({TotalCellsExamined:N0} cells searched{ScopeSuffix()}).";
+                return Loc.Instance.Format("L_No_matches_in_the_first_0_N0_cells_the_sea_56a241f9", TotalCellsExamined);
+            return _sources.Count > 1
+                ? Loc.Instance.Format("L_No_matches_0_N0_cells_searched_across_1_re_ecc34a40", TotalCellsExamined, _sources.Count)
+                : Loc.Instance.Format("L_No_matches_0_N0_cells_searched_877b2220", TotalCellsExamined);
         }
 
         var text = new StringBuilder();
@@ -537,32 +540,31 @@ internal sealed class GridFindController : IDisposable
         if (_current >= 0 && _current < _matches.Count)
         {
             Hit hit = _matches[_current];
-            text.Append($"Match {_current + 1:N0} of {count}");
+            text.Append(Loc.Instance.Format("L_Match_0_N0_of_1_ba06910c", _current + 1, count));
             if (hit.SourceIndex >= 0 && hit.SourceIndex < _sources.Count)
             {
                 // Row is shown 1-based to line up with the grid's own row-number column.
-                text.Append($" · {_sources[hit.SourceIndex].ColumnName(hit.Position.Column)}, row {hit.Position.Row + 1:N0}");
+                text.Append(Loc.Instance.Format("L_0_row_1_N0_e1d31cd9", _sources[hit.SourceIndex].ColumnName(hit.Position.Column), hit.Position.Row + 1));
                 if (_sources.Count > 1)
-                    text.Append($", result set {hit.SourceIndex + 1}");
+                    text.Append(Loc.Instance.Format("L_result_set_0_bf18571b", hit.SourceIndex + 1));
             }
         }
         else
         {
-            text.Append($"{count} matches");
+            text.Append(Loc.Instance.Format("L_0_matches_fec4113a", count));
         }
 
         if (status.IsSearching)
-            text.Append(" · still searching…");
+            text.Append(Loc.Instance["L_still_searching_73d96ec8"]);
         else if (_matchCapHit)
-            text.Append($" · stopped at the {_matchCap:N0}-match limit");
+            text.Append(Loc.Instance.Format("L_stopped_at_the_0_N0_match_limit_128419aa", _matchCap));
         else if (_cellCapHit)
-            text.Append($" · stopped at the {_cellCap:N0}-cell limit");
+            text.Append(Loc.Instance.Format("L_stopped_at_the_0_N0_cell_limit_a87efcad", _cellCap));
 
         if (_matcher != null && _matcher.TimedOut)
-            text.Append(" · a regular expression timed out on some cells, so this is not the whole answer");
+            text.Append(Loc.Instance["L_a_regular_expression_timed_out_on_some_cel_587be78b"]);
 
         return text.ToString();
     }
 
-    private string ScopeSuffix() => _sources.Count > 1 ? $" across {_sources.Count} result sets" : string.Empty;
 }

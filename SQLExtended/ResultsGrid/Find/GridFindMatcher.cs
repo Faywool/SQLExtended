@@ -1,5 +1,6 @@
 using System;
 using System.Text.RegularExpressions;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ResultsGrid.Find;
 
@@ -48,7 +49,7 @@ internal sealed class GridFindMatcher
         error = null;
         if (string.IsNullOrEmpty(term))
         {
-            error = "Type something to find.";
+            error = Loc.Instance["L_Type_something_to_find_475fb0f5"];
             return null;
         }
 
@@ -71,7 +72,7 @@ internal sealed class GridFindMatcher
         }
         catch (ArgumentException ex)
         {
-            error = $"Invalid regular expression: {ex.Message}";
+            error = Loc.Instance.Format("L_Invalid_regular_expression_0_8936debe", ex.Message);
             return null;
         }
     }

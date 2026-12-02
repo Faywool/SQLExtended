@@ -1,5 +1,6 @@
 using System.Windows;
 using SQLExtended.SchemaCompare.UI;
+using SQLExtended.Localization;
 
 namespace SQLExtended.SchemaCompare.Shell;
 
@@ -8,7 +9,7 @@ internal sealed class MainWindow : Window
 {
     public MainWindow()
     {
-        Title = "Schema Compare — SQLExtended";
+        Title = Loc.Instance["L_Schema_Compare_SQLExtended_1cc33d85"];
         Width = 1500;
         Height = 860;
         MinWidth = 900;

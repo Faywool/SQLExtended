@@ -164,6 +164,7 @@
   <ItemGroup>
     <Compile Include="..\SQLExtended\Search\SearchResultRanking.cs" Link="Search\SearchResultRanking.cs" />
     <Compile Include="..\SQLExtended\Cache\Models\SearchResult.cs" Link="Cache\Models\SearchResult.cs" />
+    <Compile Include="..\SQLExtended\Localization\Loc.cs" Link="Localization\Loc.cs" />
   </ItemGroup>
 
   <!--
@@ -310,6 +311,18 @@
     <Compile Include="..\SQLExtended\Validation\ModuleLocalNameScanner.cs" Link="Validation\ModuleLocalNameScanner.cs" />
     <Compile Include="..\SQLExtended\Validation\Models\ValidationIssue.cs" Link="Validation\Models\ValidationIssue.cs" />
     <Compile Include="..\SQLExtended\Validation\ValidationIgnoreList.cs" Link="Validation\ValidationIgnoreList.cs" />
+  </ItemGroup>
+
+  <!-- The JSON string catalogue is an embedded resource of the product assembly; the tests compile
+       a handful of product files that read it, so they carry the same resource under the same logical
+       name and Loc resolves it from the test assembly instead. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\SQLExtended\Localization\en.json" Link="Localization\en.json">
+      <LogicalName>SQLExtended.Localization.en.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\SQLExtended\Localization\zh-CN.json" Link="Localization\zh-CN.json">
+      <LogicalName>SQLExtended.Localization.zh-CN.json</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>

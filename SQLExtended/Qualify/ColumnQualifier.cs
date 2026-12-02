@@ -1,5 +1,6 @@
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 using SQLExtended.IntelliSense;
+using SQLExtended.Localization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -103,18 +104,18 @@ internal static class ColumnQualifier
 
         var fragment = Parse(sql, out var errors);
         if (errors.Count > 0)
-            return Fail($"the SQL does not parse (line {errors[0].Line}: {errors[0].Message})");
+            return Fail(Loc.Instance.Format("L_the_SQL_does_not_parse_line_0_1_f08d3b85", errors[0].Line, errors[0].Message));
 
         var walker = new Walker(getColumns ?? (_ => null));
         fragment.Accept(walker);
 
         string output = Apply(sql, walker.Edits);
         if (output == null)
-            return Fail("two edits overlapped, so nothing was changed");
+            return Fail(Loc.Instance["L_two_edits_overlapped_so_nothing_was_change_4659085a"]);
 
         Parse(output, out var outputErrors);
         if (outputErrors.Count > 0)
-            return Fail($"the result would not parse (line {outputErrors[0].Line}: {outputErrors[0].Message}), so nothing was changed");
+            return Fail(Loc.Instance.Format("L_the_result_would_not_parse_line_0_1_so_not_266bdd28", outputErrors[0].Line, outputErrors[0].Message));
 
         return new ColumnQualifierResult
         {
@@ -140,34 +141,34 @@ internal static class ColumnQualifier
         static StarExpansionResult Failed(string message) => new() { Success = false, ErrorMessage = message };
 
         if (string.IsNullOrWhiteSpace(sql))
-            return Failed("there is no SQL here");
+            return Failed(Loc.Instance["L_there_is_no_SQL_here_b5cd7b05"]);
 
         var fragment = Parse(sql, out var errors);
         if (errors.Count > 0)
         {
-            var unparsed = Failed($"the SQL does not parse (line {errors[0].Line}: {errors[0].Message})");
+            var unparsed = Failed(Loc.Instance.Format("L_the_SQL_does_not_parse_line_0_1_f08d3b85", errors[0].Line, errors[0].Message));
             unparsed.DidNotParse = true;
             return unparsed;
         }
 
         var target = StarFinder.Find(fragment, caretOffset);
         if (target == null)
-            return Failed("the cursor is not after a * in a SELECT list");
+            return Failed(Loc.Instance["L_the_cursor_is_not_after_a_in_a_SELECT_list_f85cd954"]);
 
         var walker = new Walker(getColumns ?? (_ => null), new StarTarget(target.Value.Star, target.Value.Spec, layout ?? new StarListLayout()));
         fragment.Accept(walker);
         if (walker.Failure != null)
             return Failed(walker.Failure);
         if (walker.Expansion == null)
-            return Failed("the * could not be expanded");
+            return Failed(Loc.Instance["L_the_could_not_be_expanded_79bb0766"]);
 
         string output = Apply(sql, walker.Edits);
         if (output == null)
-            return Failed("two edits overlapped, so nothing was changed");
+            return Failed(Loc.Instance["L_two_edits_overlapped_so_nothing_was_change_4659085a"]);
 
         Parse(output, out var outputErrors);
         if (outputErrors.Count > 0)
-            return Failed($"the result would not parse (line {outputErrors[0].Line}: {outputErrors[0].Message}), so nothing was changed");
+            return Failed(Loc.Instance.Format("L_the_result_would_not_parse_line_0_1_so_not_266bdd28", outputErrors[0].Line, outputErrors[0].Message));
 
         var expansion = walker.Expansion;
         int shift = walker.Edits.Where(e => e.Start < expansion.Start).Sum(e => e.Text.Length - e.Length);
@@ -485,22 +486,24 @@ internal static class ColumnQualifier
             var tables = StarTables(_current, node);
             if (tables == null || tables.Count == 0)
             {
-                Failure = node.Qualifier?.Count > 0 ? $"{string.Join(".", node.Qualifier.Identifiers.Select(i => i.Value))} is not a table in this FROM" : "this SELECT has no FROM";
+                Failure = node.Qualifier?.Count > 0
+                    ? Loc.Instance.Format("L_0_is_not_a_table_in_this_FROM_f0e8e58b", string.Join(".", node.Qualifier.Identifiers.Select(i => i.Value)))
+                    : Loc.Instance["L_this_SELECT_has_no_FROM_c2a22c56"];
                 return;
             }
 
             var items = new List<string>();
             foreach (var table in tables)
             {
-                string name = table.ExposedName ?? table.Object?.BaseIdentifier?.Value ?? "a source in the FROM";
+                string name = table.ExposedName ?? table.Object?.BaseIdentifier?.Value ?? Loc.Instance["L_a_source_in_the_FROM_9995ffce"];
                 if (table.Columns == null)
                 {
-                    Failure = $"the columns of {name} are not known";
+                    Failure = Loc.Instance.Format("L_the_columns_of_0_are_not_known_723e0cbc", name);
                     return;
                 }
                 if (table.ReferenceText == null)
                 {
-                    Failure = $"{name} has no alias to put in front of its columns";
+                    Failure = Loc.Instance.Format("L_0_has_no_alias_to_put_in_front_of_its_colu_3136f9e5", name);
                     return;
                 }
                 items.AddRange(table.Columns.Ordered.Select(c => table.ReferenceText + "." + SqlIdentifierQuoting.QuoteIfNeeded(c)));

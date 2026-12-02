@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 using System;
 using System.Linq;
 using System.Windows;
@@ -26,12 +27,12 @@ public partial class AlignOnWindow : Window
 
     private static readonly Preset[] Presets =
     {
-        new("AS", "column and table aliases"),
-        new("=", "comparisons and assignments"),
-        new("ON", "join conditions"),
-        new("--", "trailing comments"),
-        new(",", "list separators"),
-        new("THEN", "CASE branches"),
+        new("AS", Loc.Instance["L_column_and_table_aliases_5a25ee9f"]),
+        new("=", Loc.Instance["L_comparisons_and_assignments_15be48c4"]),
+        new("ON", Loc.Instance["L_join_conditions_da3c197c"]),
+        new("--", Loc.Instance["L_trailing_comments_3561d13f"]),
+        new(",", Loc.Instance["L_list_separators_f3211410"]),
+        new("THEN", Loc.Instance["L_CASE_branches_09bd7223"]),
     };
 
     // Remembered for the session: aligning a block on AS, then ON, then = is the usual run, and the last one is a good start.

@@ -314,7 +314,7 @@
                                     <DataTemplate>
                                         <!-- Inactive is the word that matters: expired, needs reinitializing. -->
                                         <TextBlock Text="{Binding Status, Converter={StaticResource Dash}}" FontWeight="SemiBold"
-                                                   Foreground="{Binding Status, Converter={StaticResource SubStatus}}"/>
+                                                   Foreground="{Binding StatusKind, Converter={StaticResource SubStatus}}"/>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -472,7 +472,7 @@
 
                     <DataGrid x:Name="PublisherGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="200"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabaseName}" Width="200"/>
                             <DataGridTextColumn Header="{loc:Loc L_Published_483bf207}" Binding="{Binding IsPublished, Converter={StaticResource Glyph}}" Width="85"/>
                             <DataGridTextColumn Header="{loc:Loc L_Merge_published_2b0061dc}" Binding="{Binding IsMergePublished, Converter={StaticResource Glyph}}" Width="115"/>
                             <DataGridTextColumn Header="{loc:Loc L_Subscribed_dd1242a8}" Binding="{Binding IsSubscribed, Converter={StaticResource Glyph}}" Width="90"/>
@@ -585,7 +585,7 @@
 
                     <DataGrid x:Name="ErrorGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}" SelectedCellsChanged="DetailSource_SelectedCellsChanged">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="When" Binding="{Binding Time, Converter={StaticResource Ts}}" Width="145"/>
+                            <DataGridTextColumn Header="{loc:Loc L_When_769bb19e}" Binding="{Binding Time, Converter={StaticResource Ts}}" Width="145"/>
                             <DataGridTextColumn Header="{loc:Loc L_Code_adac6937}" Binding="{Binding ErrorCode, Converter={StaticResource Dash}}" Width="130"
                                                 ElementStyle="{StaticResource NumCell}"/>
                             <DataGridTextColumn Header="{loc:Loc L_Source_6da13add}" Binding="{Binding SourceName, Converter={StaticResource Dash}}" Width="200"/>
@@ -698,7 +698,7 @@
                             <DataGrid x:Name="DetailHistoryGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}" SelectionUnit="FullRow"
                                       SelectionMode="Single" SelectionChanged="DetailHistory_SelectionChanged">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="When" Binding="{Binding Time, Converter={StaticResource Ts}}" Width="130"/>
+                                    <DataGridTextColumn Header="{loc:Loc L_When_769bb19e}" Binding="{Binding Time, Converter={StaticResource Ts}}" Width="130"/>
                                     <DataGridTemplateColumn Header="{loc:Loc L_Status_bae7d5be}" Width="80" SortMemberPath="RunStatusText">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>

@@ -19,33 +19,13 @@ XL > 2w). Anything shipped is deleted from here and described in `README.md` and
 
 Anything below that appears to need one of these is out of scope by default.
 
-## P1 — localization: the rest of the C# surface
+## P1 — localization: the long tail of the engine messages
 
-The status lines, message boxes, tool windows, menus and the search window are localised, and
-`LocalizationTests.No_user_visible_text_is_left_handed_in_code` fails on a new English literal in any of
-those places. **A wider sweep still finds 106 English literals in 29 files** that reach the screen through
-other shapes — a type label, a row's `Detail`, a compare counter, a dialog's own property (the shape list is
-in `SoluitionDocs/Localization.md`). Sized M: the work is mechanical, the judgement is not (which of them is
-data that must stay English).
-
-- **Object-type labels**: `SQLExtended/SchemaQueryService.cs`, `SQLExtended/Cache/Models/CachedObject.cs`,
-  `SQLExtended/Validation/Models/ValidationIssue.cs`, `SQLExtended/IntelliSense/SqlCompletionSource.cs`
-  ("Stored Procedure", "Scalar Function", "Inline Table Function", "System table" …). These show in the
-  schema viewer, hover, the completion list and validation results, so they are the most visible of the
-  remainder and the natural first batch. **Size: S.**
-- **Cache status bar verbs**: `SQLExtended/CacheStatusBar.cs`, `SQLExtended/Settings/SettingsCommand.cs`
-  ("Schema: Ready — {0} ({1} objects)", "Schema: Not loaded", "Schema: Error"). **Size: S.**
-- **Monitoring text composed into rows**: `SQLExtended/Monitoring/Replication/ReplMonitorControl.Detail.cs`,
-  `SQLExtended/Monitoring/Replication/ReplDiagnostics.cs` (its `Area`, `Subject`, `Detail` and the all-clear
-  recommendation), `DuplicateBranch` strings in the replication monitor, `ScriptCast`'s
-  "Rolled back" / "Commit failed" / "Commit unknown". **Size: M.**
-- **Dialogs that set text from code**: `SQLExtended/Settings/SQLExtendedSettingsDialog.xaml.cs`,
-  `SQLExtended/FormatterOptionsDialog.xaml.cs`, `SQLExtended/EnvTabs/NewEnvTabRuleDialog.xaml.cs`,
-  `SQLExtended/EnvTabs/EnvTabRulesDialog.xaml.cs`, `SQLExtended/SchemaDialog.xaml.cs`,
-  `SchemaCompare/MainWindow.cs`. **Size: S–M.**
-- **Then widen the guard test** to every member that puts text on screen (`Detail`, `Area`, `Subject`,
-  `Caption`, `Title`, `Header`, `Verdict` …) and keep the two in step: a shape the test knows and the sweep
-  has not covered is a failing build, which is the point. **Size: S.**
+The UI is Chinese (see SoluitionDocs/Localization.md), the guard tests fail on a new English literal in a
+status line, a message box or a XAML label, and the compare engine's warnings are translated. What is left is
+the text that is genuinely data: SQL Server's own messages, the vendored statistics parser, the VSIX manifest,
+and the SQL comments inside a generated script. Those are listed, with the reason, in Localization.md — they
+are decisions, not a backlog.
 
 ## P1 — editor depth
 

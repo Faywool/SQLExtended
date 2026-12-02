@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using SQLExtended.Cache;
 using SQLExtended.Cache.Models;
+using SQLExtended.Localization;
 using Microsoft.VisualStudio.Language.Intellisense;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Text;
@@ -291,7 +292,7 @@ internal sealed class SchemaQuickInfoSource : IAsyncQuickInfoSource
         // Type and row count line
         string details = info.ObjectTypeDisplay;
         if (info.ObjectType == "U" || info.ObjectType == "V")
-            details += $" \u00B7 {info.RowCount:N0} rows";
+            details += Loc.Instance.Format("L_0_N0_rows_0f147a47", info.RowCount);
         if (!string.IsNullOrEmpty(info.Database))
             details += $" \u00B7 {info.Database}";
 
@@ -310,7 +311,7 @@ internal sealed class SchemaQuickInfoSource : IAsyncQuickInfoSource
             FontSize = 12,
             Cursor = Cursors.Hand
         };
-        var hyperlink = new Run("Click for full schema...")
+        var hyperlink = new Run(Loc.Instance["L_Click_for_full_schema_c90e951b"])
         {
             Foreground = Theme.ThemeManager.Get("SqlxAccent"),
         };

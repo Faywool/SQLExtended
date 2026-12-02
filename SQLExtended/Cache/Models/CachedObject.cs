@@ -1,4 +1,5 @@
 using System;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Cache.Models;
 
@@ -43,15 +44,15 @@ internal sealed class CachedObject
 
     public string ObjectTypeDisplay => ObjectType?.Trim() switch
     {
-        "U" => "Table",
-        "V" => "View",
-        "P" => "Stored Procedure",
-        "FN" => "Scalar Function",
-        "IF" => "Inline Table Function",
-        "TF" => "Table Function",
-        "SN" => "Synonym",
-        "TT" => "Table Type",
-        _ => "Object"
+        "U" => Loc.Instance["L_Table_0424f6e7"],
+        "V" => Loc.Instance["L_View_69bd4ef9"],
+        "P" => Loc.Instance["L_Stored_Procedure_f5fb4804"],
+        "FN" => Loc.Instance["L_Scalar_Function_93f32643"],
+        "IF" => Loc.Instance["L_Inline_Table_Function_6cdaaa21"],
+        "TF" => Loc.Instance["L_Table_Function_5c2e259a"],
+        "SN" => Loc.Instance["L_Synonym_76ea3a6d"],
+        "TT" => Loc.Instance["L_Table_Type_749d4cae"],
+        _ => Loc.Instance["L_Object_2883f191"]
     };
 
     public string QualifiedName => $"[{SchemaName}].[{ObjectName}]";

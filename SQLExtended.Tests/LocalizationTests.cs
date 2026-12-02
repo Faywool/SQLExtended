@@ -113,21 +113,32 @@ public sealed class LocalizationTests
             new Regex(@"PreviewHeader\.Text\s*=\s*\$?""([^""\\]{4,})""", RegexOptions.Compiled),
             new Regex(@"MessageBox\.Show\(\s*\$?""([^""\\]{4,})""", RegexOptions.Compiled),
             new Regex(@"VsShellUtilities\.ShowMessageBox\([^;]*?\$?""([^""\\]{6,})""", RegexOptions.Compiled),
+
+            // The second sweep: clickable text that is set in code rather than written to a status line —
+            // window and control labels, and the row text the diagnostics dashboards compose.
+            new Regex(@"\b(?:Text|Caption|Header|ToolTip|Title|Content|Watermark|Label|Message)\s*=\s*\$?""([^""\\]{4,})""", RegexOptions.Compiled),
+            new Regex(@"\.SetText\(\s*\$?""([^""\\]{4,})""", RegexOptions.Compiled),
         };
 
         // Not prose: file filters, generated SQL, paths and format-only fragments.
-        var notProse = new Regex(@"\.(sql|xlsx|json|md|txt|log)\b|^SELECT|^SET |^--|^\{", RegexOptions.Compiled);
+        var notProse = new Regex(@"\.(sql|xlsx|json|md|txt|log)\b|^SELECT|^SET |^--|^\s*\{", RegexOptions.Compiled);
+
+        // English on purpose, so the sweep cannot be "finished" by translating them: the snippet catalogue's
+        // titles and its SQL-shaped descriptions are the SQL the user is inserting, and the formatter command's
+        // title is the undo step's name.
+        var allowed = new HashSet<string>(StringComparer.Ordinal) { "Format With" };
+        var exemptFiles = new[] { "SnippetManager.cs" };
 
         string[] found = SourceRoots(root)
             .SelectMany(sourceRoot => Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
-            .Where(path => !IsBuildOutput(path))
+            .Where(path => !IsBuildOutput(path) && !exemptFiles.Contains(Path.GetFileName(path)))
             .SelectMany(path =>
             {
                 string text = File.ReadAllText(path);
                 return shapes.SelectMany(shape => shape.Matches(text).Cast<Match>()
                     .Select(match => new { File = path, Text = match.Groups[1].Value }));
             })
-            .Where(hit => !notProse.IsMatch(hit.Text) && ReadsAsProse(hit.Text))
+            .Where(hit => !notProse.IsMatch(hit.Text) && !allowed.Contains(hit.Text) && ReadsAsProse(hit.Text))
             .Select(hit => $"{Path.GetFileName(hit.File)}: {hit.Text}")
             .Distinct(StringComparer.Ordinal)
             .OrderBy(line => line, StringComparer.Ordinal)
@@ -140,6 +151,46 @@ public sealed class LocalizationTests
     {
         int words = Regex.Matches(text, "[A-Za-z]{2,}").Count;
         return words >= 2 && text.Contains(" ");
+    }
+
+    /// <summary>
+    /// XAML text that is typed straight into an attribute never passes through a status line or a message box,
+    /// so the code guard cannot see it: a button labelled "Import..." stays English in the Chinese interface
+    /// because nothing ever asked for a key. This is the XAML half of the same sweep.
+    /// </summary>
+    [Fact]
+    public void No_english_is_left_in_xaml_display_attributes()
+    {
+        string root = FindRepoRoot();
+        var attribute = new Regex(@"(?:Text|Content|Header|ToolTip|Title|Watermark|Label)=""([^""]*)""", RegexOptions.Compiled);
+
+        // Values that are not sentences: icons, bindings, font families, URLs and the SQL examples the
+        // settings dialog shows on purpose.
+        var notProse = new Regex(@"^\{|\{Binding|&#x|^\.\.|^[A-Z ]+$|^[a-z]{2,}-[A-Z]|^SELECT |^CREATE |^ALTER |^EXEC |^--|^https?://|^[A-Za-z0-9.]+$",
+            RegexOptions.Compiled);
+        var allowed = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Segoe UI",
+            "Segoe MDL2 Assets",
+            "Segoe Fluent Icons, Segoe MDL2 Assets",
+        };
+
+        string[] found = SourceRoots(root)
+            .SelectMany(sourceRoot => Directory.EnumerateFiles(sourceRoot, "*.xaml", SearchOption.AllDirectories))
+            .Where(path => !IsBuildOutput(path))
+            .SelectMany(path => attribute.Matches(File.ReadAllText(path)).Cast<Match>()
+                .Select(match => new { Path = path, Text = match.Groups[1].Value }))
+            .Where(hit => hit.Text.Length > 0
+                          && !notProse.IsMatch(hit.Text)
+                          && !allowed.Contains(hit.Text)
+                          && Regex.IsMatch(hit.Text, "[A-Za-z]{2,}[ ,]")
+                          && ReadsAsProse(hit.Text))
+            .Select(hit => $"{System.IO.Path.GetFileName(hit.Path)}: {hit.Text}")
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(line => line, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Empty(found);
     }
 
     private static List<XElement> TextElements(XDocument document)

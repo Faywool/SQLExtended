@@ -1,5 +1,6 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.Collections.Generic;
@@ -169,7 +170,7 @@ internal sealed class EnvTabsService : IDisposable
         }
         catch (Exception ex)
         {
-            EnvTabsDiagnostics.Note("Tab refresh failed: " + ex.Message);
+            EnvTabsDiagnostics.Note(Loc.Instance.Format("L_Tab_refresh_failed_0_3ef62818", ex.Message));
         }
         finally
         {
@@ -260,7 +261,7 @@ internal sealed class EnvTabsService : IDisposable
         }
         catch (Exception ex)
         {
-            EnvTabsDiagnostics.Note("Could not read the active connection: " + ex.Message);
+            EnvTabsDiagnostics.Note(Loc.Instance.Format("L_Could_not_read_the_active_connection_0_53863a8f", ex.Message));
         }
     }
 
@@ -301,7 +302,7 @@ internal sealed class EnvTabsService : IDisposable
             var highlight = highlights.FirstOrDefault(g => g.ColorIndex == color);
             if (highlight == null)
             {
-                highlight = new EnvTabGroup { RuleKey = "highlight:" + color, Label = "Highlight — " + EnvTabPalette.NameOf(color), ColorIndex = color };
+                highlight = new EnvTabGroup { RuleKey = "highlight:" + color, Label = Loc.Instance.Format("L_Highlight_0_1c39156d", EnvTabPalette.NameOf(color)), ColorIndex = color };
                 highlights.Add(highlight);
             }
             highlight.Paths.Add(tab.Path);
@@ -470,7 +471,7 @@ internal sealed class EnvTabsService : IDisposable
         }
         catch (Exception ex)
         {
-            EnvTabsDiagnostics.Note("The new-rule prompt failed: " + ex.Message);
+            EnvTabsDiagnostics.Note(Loc.Instance.Format("L_The_new_rule_prompt_failed_0_8997ccee", ex.Message));
         }
         finally
         {
@@ -486,7 +487,7 @@ internal sealed class EnvTabsService : IDisposable
         _configPath = ColorByRegexConfigStore.ResolvePath(_serviceProvider);
 
         if (_configPath == null)
-            EnvTabsDiagnostics.Note("The shell would not report its working folder, so tab colours cannot be written. Captions still work.");
+            EnvTabsDiagnostics.Note(Loc.Instance["L_The_shell_would_not_report_its_working_fol_6a0f37f3"]);
 
         return _configPath;
     }

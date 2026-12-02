@@ -39,7 +39,7 @@ internal sealed class SettingsCommand
 
         // Toolbar cache status indicator — OleMenuCommand supports dynamic text
         _cacheStatusCommand = new OleMenuCommand(OnCacheStatusClick, new CommandID(CommandSet, ToolbarCacheStatusId));
-        _cacheStatusCommand.Text = "Schema: Not loaded";
+        _cacheStatusCommand.Text = Loc.Instance["L_Schema_Not_loaded_4627b855"];
         commandService.AddCommand(_cacheStatusCommand);
 
         // Subscribe to cache events to update toolbar text
@@ -114,7 +114,7 @@ internal sealed class SettingsCommand
                 return;
 
             CacheStatusBar.SetText(Loc.Instance.Format("L_Schema_Refreshing_0_f46e7c92", db));
-            UpdateToolbarText($"Schema: Refreshing {db}...");
+            UpdateToolbarText(Loc.Instance.Format("L_Schema_Refreshing_0_f46e7c92", db));
             _ = Task.Run(async () =>
             {
                 await SchemaCache.Instance.LoadDatabaseAsync(connStr, db, forceFullRefresh: true);
@@ -130,11 +130,11 @@ internal sealed class SettingsCommand
     {
         string text = args.NewState switch
         {
-            CacheState.Ready => $"Schema: {args.DatabaseName} ({args.ObjectCount:N0})",
-            CacheState.Loading => $"Schema: Loading {args.DatabaseName}...",
-            CacheState.Error => $"Schema: Error",
-            CacheState.Stale => $"Schema: {args.DatabaseName} (stale)",
-            _ => "Schema: Not loaded"
+            CacheState.Ready => Loc.Instance.Format("L_Schema_0_1_N0_65239ada", args.DatabaseName, args.ObjectCount),
+            CacheState.Loading => Loc.Instance.Format("L_Schema_Loading_0_c7a4ac4a", args.DatabaseName),
+            CacheState.Error => Loc.Instance["L_Schema_Error_71e40ff4"],
+            CacheState.Stale => Loc.Instance.Format("L_Schema_0_stale_477800a3", args.DatabaseName),
+            _ => Loc.Instance["L_Schema_Not_loaded_4627b855"]
         };
 
         UpdateToolbarText(text);

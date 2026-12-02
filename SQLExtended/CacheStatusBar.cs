@@ -3,6 +3,7 @@ using SQLExtended.Cache;
 using SQLExtended.Cache.Models;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 
 namespace SQLExtended;
 
@@ -43,11 +44,11 @@ internal static class CacheStatusBar
     {
         string message = args.NewState switch
         {
-            CacheState.Ready => $"Schema: Ready \u2014 {args.DatabaseName} ({args.ObjectCount:N0} objects)",
-            CacheState.Loading => $"Schema: Loading {args.DatabaseName}...",
-            CacheState.Error => $"Schema: Error loading {args.DatabaseName}",
-            CacheState.Stale => $"Schema: {args.DatabaseName} (stale)",
-            _ => "Schema: Not loaded"
+            CacheState.Ready => Loc.Instance.Format("L_Schema_Ready_0_1_N0_objects_fdda8b7a", args.DatabaseName, args.ObjectCount),
+            CacheState.Loading => Loc.Instance.Format("L_Schema_Loading_0_c7a4ac4a", args.DatabaseName),
+            CacheState.Error => Loc.Instance.Format("L_Schema_Error_loading_0_ab2f3ed5", args.DatabaseName),
+            CacheState.Stale => Loc.Instance.Format("L_Schema_0_stale_477800a3", args.DatabaseName),
+            _ => Loc.Instance["L_Schema_Not_loaded_4627b855"]
         };
 
         SetText(message);

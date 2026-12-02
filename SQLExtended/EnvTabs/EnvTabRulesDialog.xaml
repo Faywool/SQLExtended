@@ -97,10 +97,10 @@
                           AlternatingRowBackground="{DynamicResource SqlxDivider}" BorderBrush="{DynamicResource SqlxBorder}"
                           HorizontalGridLinesBrush="{DynamicResource SqlxBorder}" SelectionMode="Single">
                     <DataGrid.Columns>
-                        <DataGridCheckBoxColumn Header="On" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="40"/>
+                        <DataGridCheckBoxColumn Header="{loc:Loc L_On_e0049a66}" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="40"/>
                         <DataGridTextColumn Header="{loc:Loc L_Name_709a2322}" Binding="{Binding Label, UpdateSourceTrigger=PropertyChanged}" Width="140"/>
                         <DataGridTextColumn Header="{loc:Loc L_Server_cb0cb170}" Binding="{Binding ServerPattern, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
-                        <DataGridTextColumn Header="Database" Binding="{Binding DatabasePattern, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabasePattern, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
                         <DataGridComboBoxColumn x:Name="ModeColumn" Header="{loc:Loc L_Match_0335207f}" Width="90"
                                                 SelectedItemBinding="{Binding MatchMode, UpdateSourceTrigger=PropertyChanged}"/>
                         <DataGridTemplateColumn Header="{loc:Loc L_Colour_f28563a4}" Width="130">

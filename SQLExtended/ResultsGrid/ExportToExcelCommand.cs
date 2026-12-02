@@ -169,7 +169,7 @@ internal sealed class ExportToExcelCommand
         int numCols = grid.ColumnsNumber;
         if (storage == null || blocks == null || blocks.Count == 0 || numRows <= 0 || numCols <= 1)
         {
-            refusal = "select the cells, rows or columns to export first (Ctrl+A for the whole grid).";
+            refusal = Loc.Instance["L_select_the_cells_rows_or_columns_to_export_9f851949"];
             return false;
         }
 
@@ -186,14 +186,14 @@ internal sealed class ExportToExcelCommand
         }
         if (columnSet.Count == 0 || rowUpperBound <= 0)
         {
-            refusal = "select the cells, rows or columns to export first (Ctrl+A for the whole grid).";
+            refusal = Loc.Instance["L_select_the_cells_rows_or_columns_to_export_9f851949"];
             return false;
         }
 
         // Sized before anything is read. Overlapping blocks make the row count an upper bound, the safe side for a cap.
         if (rowUpperBound * columnSet.Count > MaxCells)
         {
-            refusal = $"{rowUpperBound * columnSet.Count:N0} cells are selected, over the {MaxCells:N0}-cell limit. Nothing was exported — use Save Results As for a grid this size.";
+            refusal = Loc.Instance.Format("L_0_N0_cells_are_selected_over_the_1_N0_cell_9b876001", rowUpperBound * columnSet.Count, MaxCells);
             return false;
         }
 
@@ -203,7 +203,7 @@ internal sealed class ExportToExcelCommand
                 seen.Add(r);
         if (seen.Count + 1L > XlsxWriter.MaxRows)
         {
-            refusal = $"{seen.Count:N0} rows are selected; an Excel sheet holds {XlsxWriter.MaxRows - 1:N0} below the header. Nothing was exported.";
+            refusal = Loc.Instance.Format("L_0_N0_rows_are_selected_an_Excel_sheet_hold_9f1e949e", seen.Count, XlsxWriter.MaxRows - 1);
             return false;
         }
 

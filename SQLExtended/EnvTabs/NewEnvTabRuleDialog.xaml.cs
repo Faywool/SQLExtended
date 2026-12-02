@@ -51,10 +51,10 @@ public sealed partial class NewEnvTabRuleDialog : Window
     {
         InitializeComponent();
 
-        HeadingText.Text = "No tab colour rule for this connection";
+        HeadingText.Text = Loc.Instance["L_No_tab_colour_rule_for_this_connection_cc300af1"];
         SubheadingText.Text = string.IsNullOrWhiteSpace(database)
-            ? $"Connected to {server}."
-            : $"Connected to {server}, database {database}.";
+            ? Loc.Instance.Format("L_Connected_to_0_263ea2fa", server)
+            : Loc.Instance.Format("L_Connected_to_0_database_1_3a2ea2a8", server, database);
 
         LabelBox.Text = proposed.Label ?? "";
         ServerBox.Text = proposed.ServerPattern ?? "";

@@ -1051,7 +1051,7 @@ public partial class SqlSearchControl : UserControl
                 }
                 else
                 {
-                    string dbInfo = !string.IsNullOrEmpty(databaseName) ? $" in [{databaseName}]" : "";
+                    string dbInfo = !string.IsNullOrEmpty(databaseName) ? Loc.Instance.Format("L_in_0_2751b539", databaseName) : "";
                     StatusText.Text = Loc.Instance.Format("Search_ObjectNotFound", objectName, dbInfo);
                 }
             });

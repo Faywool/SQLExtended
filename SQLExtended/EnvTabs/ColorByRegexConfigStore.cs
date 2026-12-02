@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using SQLExtended.Localization;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 
@@ -89,7 +90,7 @@ internal static class ColorByRegexConfigStore
         }
         catch (Exception ex)
         {
-            EnvTabsDiagnostics.Note("Could not resolve the tab-colour config path: " + ex.Message);
+            EnvTabsDiagnostics.Note(Loc.Instance.Format("L_Could_not_resolve_the_tab_colour_config_pa_2f9ef9ae", ex.Message));
             return null;
         }
         finally
@@ -153,7 +154,7 @@ internal static class ColorByRegexConfigStore
         {
             // The shell holds this file open to watch it and reads it on its own schedule. A clash here
             // costs one refresh, not the feature — the next poll writes the same content again.
-            EnvTabsDiagnostics.Note("Could not write the tab-colour config: " + ex.Message);
+            EnvTabsDiagnostics.Note(Loc.Instance.Format("L_Could_not_write_the_tab_colour_config_0_3c15673f", ex.Message));
             return false;
         }
     }
@@ -174,7 +175,7 @@ internal static class ColorByRegexConfigStore
         }
         catch (Exception ex)
         {
-            EnvTabsDiagnostics.Note("Could not clear the tab-colour config: " + ex.Message);
+            EnvTabsDiagnostics.Note(Loc.Instance.Format("L_Could_not_clear_the_tab_colour_config_0_b1edf21e", ex.Message));
         }
     }
 }

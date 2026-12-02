@@ -130,9 +130,9 @@
                         <MenuItem Header="{loc:Loc L_Run_b1b39260}" Click="Run_Click"/>
                         <MenuItem Header="{loc:Loc L_Copy_to_Clipboard_f9c15aed}" Click="Copy_Click"/>
                         <Separator/>
-                        <MenuItem Header="Edit..." Click="Edit_Click"/>
+                        <MenuItem Header="{loc:Loc L_Edit_59c4425f}" Click="Edit_Click"/>
                         <MenuItem Header="{loc:Loc L_Duplicate_as_User_Script_ac7c17d9}" Click="Duplicate_Click"/>
-                        <MenuItem Header="Delete" Click="Delete_Click"/>
+                        <MenuItem Header="{loc:Loc History_Delete}" Click="Delete_Click"/>
                     </ContextMenu>
                 </ListBox.ContextMenu>
                 <ListBox.GroupStyle>
@@ -208,7 +208,7 @@
                     <Border Width="1" Background="{DynamicResource SqlxControlHover}" Margin="4,2,8,2"/>
                     <Button x:Name="EditButton" Content="{loc:Loc L_Edit_5301648d}" Style="{StaticResource ToolButton}"
                             Click="Edit_Click" ToolTip="{loc:Loc L_Edit_this_user_script_af97f013}"/>
-                    <Button x:Name="DeleteButton" Content="Delete" Style="{StaticResource ToolButton}"
+                    <Button x:Name="DeleteButton" Content="{loc:Loc History_Delete}" Style="{StaticResource ToolButton}"
                             Click="Delete_Click" ToolTip="{loc:Loc L_Delete_this_user_script_627c0ffb}"/>
                 </WrapPanel>
             </Grid>

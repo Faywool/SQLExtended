@@ -1,3 +1,5 @@
+using SQLExtended.Localization;
+
 namespace SQLExtended.Validation.Models;
 
 /// <summary>How severe a validation finding is.</summary>
@@ -74,24 +76,24 @@ internal sealed class ValidationIssue
 
     // --- Display helpers (bound by the grid) ---
 
-    public string SeverityText => Severity == IssueSeverity.Error ? "Error" : "Info";
+    public string SeverityText => Severity == IssueSeverity.Error ? Loc.Instance["L_Error_7f2f6a15"] : Loc.Instance["L_Info_4b631f69"];
 
     public string ReferencingTypeLabel => ReferencingType?.Trim() switch
     {
-        "V" => "View",
-        "P" => "Procedure",
-        "FN" => "Scalar Function",
-        "IF" => "Inline Function",
-        "TF" => "Table Function",
-        "TR" => "Trigger",
+        "V" => Loc.Instance["L_View_69bd4ef9"],
+        "P" => Loc.Instance["L_Procedure_a4ea781e"],
+        "FN" => Loc.Instance["L_Scalar_Function_93f32643"],
+        "IF" => Loc.Instance["L_Inline_Function_0a3cc4e5"],
+        "TF" => Loc.Instance["L_Table_Function_5c2e259a"],
+        "TR" => Loc.Instance["L_Trigger_d3f06a58"],
         _ => ReferencingType
     };
 
     public string KindLabel => Kind switch
     {
-        ReferenceKind.Local => "Local",
-        ReferenceKind.CrossDatabase => "Cross-database",
-        ReferenceKind.LinkedServer => "Linked server",
+        ReferenceKind.Local => Loc.Instance["L_Local_dc99d54d"],
+        ReferenceKind.CrossDatabase => Loc.Instance["L_Cross_database_31947050"],
+        ReferenceKind.LinkedServer => Loc.Instance["L_Linked_server_1cb84ede"],
         _ => ""
     };
 

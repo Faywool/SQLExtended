@@ -10,6 +10,7 @@ using System.Windows.Media;
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Editing;
 using ICSharpCode.AvalonEdit.Rendering;
+using SQLExtended.Localization;
 using SQLExtended.SchemaCompare.Engine;
 
 namespace SQLExtended.SchemaCompare.UI;
@@ -359,7 +360,7 @@ internal sealed class DiffView : Grid
         {
             _owner = owner;
             Cursor = Cursors.Hand;
-            ToolTip = "Differences in the whole text. Click to jump.";
+            ToolTip = Loc.Instance["L_Differences_in_the_whole_text_Click_to_jum_75a465a0"];
         }
 
         protected override void OnRender(DrawingContext dc)

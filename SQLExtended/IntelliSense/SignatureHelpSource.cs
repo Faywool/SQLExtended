@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using SQLExtended.Cache;
 using SQLExtended.Cache.Models;
+using SQLExtended.Localization;
 using Microsoft.VisualStudio.Language.Intellisense;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Text;
@@ -187,7 +188,7 @@ internal sealed class SqlSignature : ISignature
 
     private static string FormatParameter(CachedParameter p)
     {
-        string type = p.DataType ?? "unknown";
+        string type = p.DataType ?? Loc.Instance["L_unknown_50d8b4a9"];
         string output = p.IsOutput ? " OUTPUT" : "";
         string def = p.HasDefault ? " = default" : "";
         return $"{p.ParameterName} {type}{output}{def}";
@@ -195,10 +196,10 @@ internal sealed class SqlSignature : ISignature
 
     private static string FormatParameterDoc(CachedParameter p)
     {
-        string type = p.DataType ?? "unknown";
+        string type = p.DataType ?? Loc.Instance["L_unknown_50d8b4a9"];
         var parts = new List<string> { type };
         if (p.IsOutput) parts.Add("OUTPUT");
-        if (p.HasDefault) parts.Add("has default value");
+        if (p.HasDefault) parts.Add(Loc.Instance["L_has_default_value_ca9c3fe7"]);
         return string.Join(", ", parts);
     }
 }
@@ -218,7 +219,7 @@ internal sealed class BuiltInFunctionSignature : ISignature
 
         var paramParts = fn.Parameters.Select(p => p.Display).ToList();
         Content = $"{fn.Name}({string.Join(", ", paramParts)})";
-        Documentation = $"{fn.Category} function · returns {fn.ReturnType}\n{fn.Description}";
+        Documentation = $"{Loc.Instance.Format("L_0_function_returns_1_c5715f63", fn.Category, fn.ReturnType)}\n{fn.Description}";
         PrettyPrintedContent = Content;
 
         var vsParams = new List<IParameter>();
@@ -226,7 +227,7 @@ internal sealed class BuiltInFunctionSignature : ISignature
         for (int i = 0; i < paramParts.Count; i++)
         {
             var locus = new Span(offset, paramParts[i].Length);
-            string doc = fn.Parameters[i].IsOptional ? "Optional parameter." : "Parameter.";
+            string doc = fn.Parameters[i].IsOptional ? Loc.Instance["L_Optional_parameter_7a539ed8"] : Loc.Instance["L_Parameter_78b17095"];
             vsParams.Add(new SqlParameter(paramParts[i], doc, locus, locus, this));
             offset += paramParts[i].Length + 2; // +2 for ", "
         }

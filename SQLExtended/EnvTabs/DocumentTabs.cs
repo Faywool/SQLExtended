@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 
 namespace SQLExtended.EnvTabs;
 
@@ -70,7 +71,7 @@ internal static class DocumentTabs
         }
         catch (Exception ex)
         {
-            EnvTabsDiagnostics.Note("Could not enumerate document tabs: " + ex.Message);
+            EnvTabsDiagnostics.Note(Loc.Instance.Format("L_Could_not_enumerate_document_tabs_0_0de23f6c", ex.Message));
         }
 
         return tabs;

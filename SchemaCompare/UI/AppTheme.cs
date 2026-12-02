@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using SQLExtended.Localization;
 using SQLExtended.SchemaCompare.UI;
 using SQLExtended.Theme;
 
@@ -98,22 +99,22 @@ internal static class AppTheme
         {
             case AppThemeMode.Dark:
                 dark = true;
-                Source = "Dark";
+                Source = Loc.Instance["L_Dark_ae1ef014"];
                 break;
             case AppThemeMode.Light:
                 dark = false;
-                Source = "Light";
+                Source = Loc.Instance["L_Light_a36ef8ab"];
                 break;
             default:
                 if (ThemeSnapshot.TryRead(ThemeSnapshot.DefaultPath, out dark, out var hex))
                 {
                     shell = hex;
-                    Source = $"Matching SSMS ({(dark ? "dark" : "light")}), from {ThemeSnapshot.DefaultPath}";
+                    Source = Loc.Instance.Format("L_Matching_SSMS_0_from_1_be0564f4", dark ? Loc.Instance["L_Dark_ae1ef014"] : Loc.Instance["L_Light_a36ef8ab"], ThemeSnapshot.DefaultPath);
                 }
                 else
                 {
                     dark = WindowsAppsUseDark();
-                    Source = $"Matching the Windows app theme ({(dark ? "dark" : "light")}). Open SSMS once with SQLExtended installed to match its theme instead.";
+                    Source = Loc.Instance.Format("L_Matching_the_Windows_app_theme_0_Open_SSMS_00380713", dark ? Loc.Instance["L_Dark_ae1ef014"] : Loc.Instance["L_Light_a36ef8ab"]);
                 }
 
                 break;

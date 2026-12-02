@@ -7,6 +7,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using SQLExtended.Localization;
 
 namespace SQLExtended;
 
@@ -121,13 +122,13 @@ internal static class SchemaQueryService
 
         public string ObjectTypeDisplay => ObjectType switch
         {
-            "U" => "Table",
-            "V" => "View",
-            "P" => "Stored Procedure",
-            "FN" => "Scalar Function",
-            "IF" => "Inline Table Function",
-            "TF" => "Table Function",
-            _ => "Object"
+            "U" => Loc.Instance["L_Table_0424f6e7"],
+            "V" => Loc.Instance["L_View_69bd4ef9"],
+            "P" => Loc.Instance["L_Stored_Procedure_f5fb4804"],
+            "FN" => Loc.Instance["L_Scalar_Function_93f32643"],
+            "IF" => Loc.Instance["L_Inline_Table_Function_6cdaaa21"],
+            "TF" => Loc.Instance["L_Table_Function_5c2e259a"],
+            _ => Loc.Instance["L_Object_2883f191"]
         };
 
         public string QualifiedName => $"[{Schema}].[{ObjectName}]";

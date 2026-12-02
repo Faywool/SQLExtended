@@ -1,4 +1,5 @@
-﻿using Microsoft.Data.SqlClient;
+﻿using SQLExtended.Localization;
+using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -62,7 +63,7 @@ internal static class AgQueryService
 
         if (!caps.IsHadrEnabled)
         {
-            snapshot.UnavailableReason = "Always On Availability Groups is not enabled on this instance (SERVERPROPERTY('IsHadrEnabled') = 0).";
+            snapshot.UnavailableReason = Loc.Instance["L_Always_On_Availability_Groups_is_not_enabl_621ef098"];
             return snapshot;
         }
 
@@ -75,17 +76,17 @@ internal static class AgQueryService
             var catalog = new AgCatalog();
 
             var plan = new MonitorPlan(progress, snapshot.Warnings.Add)
-                .Add("availability group catalog", () => PrepareCatalogAsync(conn, caps, catalog, ct), primary: true)
-                .Add("availability groups", () => ReadGroupsAsync(conn, caps, catalog, snapshot, ct), primary: true)
-                .Add("replica states", () => ReadReplicasAsync(conn, caps, catalog, snapshot, ct), primary: true)
-                .Add("database replica states", () => ReadDatabasesAsync(conn, caps, catalog, snapshot, ct), primary: true)
-                .AddIf(caps.HasClusterView, "cluster and quorum", () => ReadClusterAsync(conn, caps, snapshot, ct))
-                .AddIf(caps.HasReplicaClusterNodes, "replica cluster nodes", () => ReadClusterNodesAsync(conn, caps, catalog, snapshot, ct))
-                .AddIf(caps.HasListeners, "listeners", () => ReadListenersAsync(conn, caps, catalog, snapshot, ct))
-                .AddIf(caps.HasReadOnlyRoutingLists, "read-only routing", () => ReadRoutingAsync(conn, caps, catalog, snapshot, ct))
-                .Add("throughput counters", () => ReadCountersAsync(conn, counters, thresholds, snapshot, ct))
-                .AddIf(caps.HasPhysicalSeedingStats, "physical seeding stats", () => ReadPhysicalSeedingAsync(conn, snapshot, ct))
-                .AddIf(caps.HasAutomaticSeeding, "automatic seeding", () => ReadAutomaticSeedingAsync(conn, catalog, snapshot, ct));
+                .Add(Loc.Instance["L_availability_group_catalog_1fe2efb6"], () => PrepareCatalogAsync(conn, caps, catalog, ct), primary: true)
+                .Add(Loc.Instance["L_availability_groups_a54e1f59"], () => ReadGroupsAsync(conn, caps, catalog, snapshot, ct), primary: true)
+                .Add(Loc.Instance["L_replica_states_c1ff4b74"], () => ReadReplicasAsync(conn, caps, catalog, snapshot, ct), primary: true)
+                .Add(Loc.Instance["L_database_replica_states_bc2d74bd"], () => ReadDatabasesAsync(conn, caps, catalog, snapshot, ct), primary: true)
+                .AddIf(caps.HasClusterView, Loc.Instance["L_cluster_and_quorum_5db62638"], () => ReadClusterAsync(conn, caps, snapshot, ct))
+                .AddIf(caps.HasReplicaClusterNodes, Loc.Instance["L_replica_cluster_nodes_f2e8e736"], () => ReadClusterNodesAsync(conn, caps, catalog, snapshot, ct))
+                .AddIf(caps.HasListeners, Loc.Instance["L_listeners_7884a993"], () => ReadListenersAsync(conn, caps, catalog, snapshot, ct))
+                .AddIf(caps.HasReadOnlyRoutingLists, Loc.Instance["L_read_only_routing_b05e585d"], () => ReadRoutingAsync(conn, caps, catalog, snapshot, ct))
+                .Add(Loc.Instance["L_throughput_counters_0a53cbd4"], () => ReadCountersAsync(conn, counters, thresholds, snapshot, ct))
+                .AddIf(caps.HasPhysicalSeedingStats, Loc.Instance["L_physical_seeding_stats_92fdeec1"], () => ReadPhysicalSeedingAsync(conn, snapshot, ct))
+                .AddIf(caps.HasAutomaticSeeding, Loc.Instance["L_automatic_seeding_abbc72c2"], () => ReadAutomaticSeedingAsync(conn, catalog, snapshot, ct));
 
             await plan.RunAsync(async () =>
             {
@@ -100,7 +101,7 @@ internal static class AgQueryService
         }
 
         if (snapshot.Groups.Count == 0 && snapshot.Warnings.Count == 0)
-            snapshot.UnavailableReason = "Always On is enabled but this instance hosts no availability group replicas.";
+            snapshot.UnavailableReason = Loc.Instance["L_Always_On_is_enabled_but_this_instance_hos_e8e628ef"];
 
         Summarise(snapshot);
         AgDiagnostics.Evaluate(snapshot, caps, thresholds);

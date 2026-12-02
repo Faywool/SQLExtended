@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Xml;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ResultsGrid;
 
@@ -62,8 +63,10 @@ public static class XlsxWriter
         if (data == null) throw new ArgumentNullException(nameof(data));
 
         int columns = data.ColumnNames?.Length ?? 0;
-        if (columns > MaxColumns) throw new ArgumentException($"Excel allows {MaxColumns:N0} columns; the data has {columns:N0}.");
-        if (data.Rows.Count + 1L > MaxRows) throw new ArgumentException($"Excel allows {MaxRows - 1:N0} rows below the header; the data has {data.Rows.Count:N0}.");
+        if (columns > MaxColumns)
+            throw new ArgumentException(Loc.Instance.Format("L_Excel_allows_0_N0_columns_the_data_has_1_N_247aad77", MaxColumns, columns));
+        if (data.Rows.Count + 1L > MaxRows)
+            throw new ArgumentException(Loc.Instance.Format("L_Excel_allows_0_N0_rows_below_the_header_th_036fca13", MaxRows - 1, data.Rows.Count));
 
         var kinds = new CellKind[columns];
         for (int c = 0; c < columns; c++)
@@ -138,7 +141,7 @@ public static class XlsxWriter
         for (int c = 0; c < columns; c++)
         {
             string name = data.ColumnNames[c];
-            WriteText(xml, ns, CellRef(c, 1), string.IsNullOrEmpty(name) ? "(No column name)" : name, StyleHeader, result);
+            WriteText(xml, ns, CellRef(c, 1), string.IsNullOrEmpty(name) ? Loc.Instance["L_No_column_name_96850a34"] : name, StyleHeader, result);
         }
         xml.WriteEndElement();
 

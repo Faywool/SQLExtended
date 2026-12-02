@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
+using SQLExtended.Localization;
 
 namespace SQLExtended.SchemaCompare.Engine;
 
@@ -52,7 +53,7 @@ public static class SourceLoader
             Kind = ExportFolders.Any(f => Directory.Exists(Path.Combine(path, f))) ? SourceKind.Export : SourceKind.Folder,
             Files = AllSqlFiles(path),
         };
-        if (projects.Length > 1) source.Warnings.Add($"{projects.Length} .sqlproj files in '{path}'; reading every .sql file. Choose the .sqlproj itself to read just one project.");
+        if (projects.Length > 1) source.Warnings.Add(Loc.Instance.Format("L_0_sqlproj_files_in_1_reading_every_sql_fil_c3289220", projects.Length, path));
         return source;
     }
 
@@ -74,7 +75,7 @@ public static class SourceLoader
         }
         catch (Exception ex)
         {
-            source.Warnings.Add($"Could not read {Path.GetFileName(projectPath)} ({ex.Message}); reading every .sql file.");
+            source.Warnings.Add(Loc.Instance.Format("L_Could_not_read_0_1_reading_every_sql_file_0bb9ad1e", Path.GetFileName(projectPath), ex.Message));
             source.Files = AllSqlFiles(root);
             return source;
         }
@@ -96,7 +97,7 @@ public static class SourceLoader
         if (sdkStyle || builds.Count == 0)
         {
             files = AllSqlFiles(root);
-            if (!sdkStyle) source.Warnings.Add($"{Path.GetFileName(projectPath)} lists no Build items; reading every .sql file in its folder.");
+            if (!sdkStyle) source.Warnings.Add(Loc.Instance.Format("L_0_lists_no_Build_items_reading_every_sql_f_728fc443", Path.GetFileName(projectPath)));
         }
         else
         {
@@ -105,7 +106,7 @@ public static class SourceLoader
             {
                 if (build.Contains("*")) files.AddRange(ExpandWildcard(build));
                 else if (File.Exists(build)) files.Add(build);
-                else source.Warnings.Add($"Build item not found: {MakeRelative(root, build)}");
+                else source.Warnings.Add(Loc.Instance.Format("L_Build_item_not_found_0_4ec4456d", MakeRelative(root, build)));
             }
         }
 

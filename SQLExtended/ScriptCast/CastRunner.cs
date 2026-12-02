@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ScriptCast;
 
@@ -85,22 +86,22 @@ internal sealed class DatabaseRun(CastTarget target) : INotifyPropertyChanged
 
     public string StatusText => Status switch
     {
-        CastStatus.Succeeded => "Succeeded",
-        CastStatus.Failed => "Failed",
-        CastStatus.Cancelled => "Cancelled",
-        CastStatus.Connecting => "Connecting…",
-        CastStatus.Running => "Running…",
-        _ => "Pending",
+        CastStatus.Succeeded => Loc.Instance["L_Succeeded_c8fbda90"],
+        CastStatus.Failed => Loc.Instance["L_Failed_09fef5d8"],
+        CastStatus.Cancelled => Loc.Instance["L_Cancelled_a1bf92ef"],
+        CastStatus.Connecting => Loc.Instance["L_Connecting_fd3e7969"],
+        CastStatus.Running => Loc.Instance["L_Running_7ef25a76"],
+        _ => Loc.Instance["L_Pending_96f608c1"],
     };
 
     public string TransactionText => Transaction switch
     {
-        TxOutcome.Open => "Open",
-        TxOutcome.Committed => "Committed",
-        TxOutcome.RolledBack => "Rolled back",
-        TxOutcome.CommitFailed => "Commit failed",
-        TxOutcome.CommitUnknown => "Commit unknown",
-        TxOutcome.Lost => "Ended early",
+        TxOutcome.Open => Loc.Instance["L_Open_cf9b7706"],
+        TxOutcome.Committed => Loc.Instance["L_Committed_82606b0c"],
+        TxOutcome.RolledBack => Loc.Instance["L_Rolled_back_71df6d38"],
+        TxOutcome.CommitFailed => Loc.Instance["L_Commit_failed_144692f6"],
+        TxOutcome.CommitUnknown => Loc.Instance["L_Commit_unknown_c7f41522"],
+        TxOutcome.Lost => Loc.Instance["L_Ended_early_ce9fec0a"],
         _ => "",
     };
 
@@ -141,7 +142,7 @@ internal static class CastRunner
             ? failed =>
             {
                 if (Interlocked.Exchange(ref autoRolledBack, 1) != 0) return;
-                Say(failed, onMessage, "Auto rollback: this database failed, so every database is being rolled back and the rest cancelled.", true);
+                Say(failed, onMessage, Loc.Instance["L_Auto_rollback_this_database_failed_so_ever_57b30d80"], true);
                 // Off this thread: a failure usually arrives in SqlClient's InfoMessage callback, mid-read, and the
                 // cancel runs every command's cmd.Cancel synchronously, this one's included.
                 _ = Task.Run(() => { try { stop.Cancel(); } catch (ObjectDisposedException) { } });
@@ -229,7 +230,7 @@ internal static class CastRunner
                     ct.ThrowIfCancellationRequested();
                     if (!ExecuteBatch(conn, batch, run, options, ref ordinal, Say, Fail, ct) && conn.State != System.Data.ConnectionState.Open)
                     {
-                        Fail("The connection was closed; the rest of the script was not run on this database.");
+                        Fail(Loc.Instance["L_The_connection_was_closed_the_rest_of_the_7568d094"]);
                         stopped = true;
                     }
                     else if (options.InTransaction && !CheckTransaction(conn, run, batch, Fail))
@@ -242,7 +243,7 @@ internal static class CastRunner
         }
         catch (Exception) when (ct.IsCancellationRequested)
         {
-            if (run.ErrorCount == 0) Say("Cancelled.", isError: false);
+            if (run.ErrorCount == 0) Say(Loc.Instance["L_Cancelled_d3e4142f"], isError: false);
         }
         catch (SqlException ex)
         {
@@ -264,7 +265,7 @@ internal static class CastRunner
         {
             run.Held = conn;
             if (run.Status == CastStatus.Succeeded && !ct.IsCancellationRequested)
-                Say("Succeeded. The transaction stays open until Commit All or Rollback All.", isError: false);
+                Say(Loc.Instance["L_Succeeded_The_transaction_stays_open_until_2be37c5c"], isError: false);
             else
                 await Task.Run(() => Rollback(run, onMessage, TxOutcome.RolledBack)).ConfigureAwait(false);
             return;
@@ -284,13 +285,12 @@ internal static class CastRunner
         if (tranCount == 0)
         {
             run.Transaction = TxOutcome.Lost;
-            fail($"The transaction was no longer open after the batch at line {batch.StartLine}: the script committed or rolled it back, or an error "
-                 + "(XACT_ABORT, a severe error) rolled it back. Work from that batch may already be committed. The rest of the script was not run.");
+            fail(Loc.Instance.Format("L_The_transaction_was_no_longer_open_after_t_9fcb582d", batch.StartLine));
             return false;
         }
         if (xactState == -1)
         {
-            fail($"The transaction can't be committed after the batch at line {batch.StartLine} (XACT_STATE() = -1), so it is rolled back. The rest of the script was not run.");
+            fail(Loc.Instance.Format("L_The_transaction_can_t_be_committed_after_t_765b22f5", batch.StartLine));
             return false;
         }
         return true;
@@ -329,13 +329,13 @@ internal static class CastRunner
             {
                 var (tranCount, xactState) = ReadTransactionState(run.Held);
                 if (tranCount == 1 && xactState == 1) return true;
-                Say(run, onMessage, $"Not committable at Commit All (@@TRANCOUNT {tranCount}, XACT_STATE() {xactState}); rolled back.", true);
+                Say(run, onMessage, Loc.Instance.Format("L_Not_committable_at_Commit_All_TRANCOUNT_0_097ce285", tranCount, xactState), true);
                 Rollback(run, onMessage, TxOutcome.Lost);
                 return false;
             }
             catch (Exception ex)
             {
-                Say(run, onMessage, $"The transaction's connection is gone ({ex.Message}). The server rolls back the open transaction of a session that ends.", true);
+                Say(run, onMessage, Loc.Instance.Format("L_The_transaction_s_connection_is_gone_0_The_c9ce21cf", ex.Message), true);
                 Release(run, TxOutcome.Lost);
                 return false;
             }
@@ -357,11 +357,11 @@ internal static class CastRunner
             int left = Convert.ToInt32(ExecuteScalar(conn, "IF @@TRANCOUNT = 1 COMMIT TRANSACTION; SELECT @@TRANCOUNT;"));
             if (left == 0)
             {
-                Say(run, onMessage, "Committed.", false);
+                Say(run, onMessage, Loc.Instance["L_Committed_f44feeaf"], false);
                 Release(run, TxOutcome.Committed);
                 return;
             }
-            Say(run, onMessage, $"Not committed: {left} transactions were open where one was expected (a procedure left one open). Rolled back.", true);
+            Say(run, onMessage, Loc.Instance.Format("L_Not_committed_0_transactions_were_open_whe_2aa37735", left), true);
             Rollback(run, onMessage, TxOutcome.CommitFailed);
         }
         catch (Exception ex)
@@ -370,12 +370,12 @@ internal static class CastRunner
             try { stillOpen = conn.State == System.Data.ConnectionState.Open && ReadTransactionState(conn).TranCount == 1; } catch { }
             if (stillOpen)
             {
-                Say(run, onMessage, $"Commit failed: {ex.Message} Rolled back.", true);
+                Say(run, onMessage, Loc.Instance.Format("L_Commit_failed_0_Rolled_back_9bf53bc1", ex.Message), true);
                 Rollback(run, onMessage, TxOutcome.CommitFailed);
             }
             else
             {
-                Say(run, onMessage, $"Commit outcome unknown: the connection failed during COMMIT ({ex.Message}). Check this database by hand.", true);
+                Say(run, onMessage, Loc.Instance.Format("L_Commit_outcome_unknown_the_connection_fail_5a6c1bff", ex.Message), true);
                 Release(run, TxOutcome.CommitUnknown);
             }
         }
@@ -395,11 +395,11 @@ internal static class CastRunner
         try
         {
             if (conn.State == System.Data.ConnectionState.Open) ExecuteScalar(conn, "IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION");
-            if (outcome == TxOutcome.RolledBack) Say(run, onMessage, "Rolled back.", false);
+            if (outcome == TxOutcome.RolledBack) Say(run, onMessage, Loc.Instance["L_Rolled_back_130ebdb8"], false);
         }
         catch (Exception ex)
         {
-            Say(run, onMessage, $"ROLLBACK failed ({ex.Message}); the connection was closed instead, which ends the session and rolls the transaction back.", true);
+            Say(run, onMessage, Loc.Instance.Format("L_ROLLBACK_failed_0_the_connection_was_close_44fb7669", ex.Message), true);
         }
         Release(run, outcome);
     }
@@ -423,7 +423,7 @@ internal static class CastRunner
         using var cmd = conn.CreateCommand();
         cmd.CommandText = batch.Text;
         cmd.CommandTimeout = Math.Max(0, options.CommandTimeoutSeconds);
-        cmd.StatementCompleted += (_, e) => say($"({e.RecordCount} row{(e.RecordCount == 1 ? "" : "s")} affected)", false);
+        cmd.StatementCompleted += (_, e) => say(Loc.Instance.Format("L_0_row_s_affected_5f21c25e", e.RecordCount), false);
 
         using var cancel = ct.Register(() => { try { cmd.Cancel(); } catch { } });
         try
@@ -436,7 +436,7 @@ internal static class CastRunner
                 lock (run.ResultSets) run.ResultSets.Add(capture);
                 run.RowsReturned += capture.Rows.Count;
                 if (truncated)
-                    say($"Result set {capture.Ordinal + 1} stopped at {options.MaxRowsPerResultSet:N0} rows (Settings > ScriptCast).", false);
+                    say(Loc.Instance.Format("L_Result_set_0_stopped_at_1_N0_rows_Settings_2772d13f", capture.Ordinal + 1, options.MaxRowsPerResultSet), false);
             }
             while (reader.NextResult());
 
@@ -462,7 +462,7 @@ internal static class CastRunner
             try { type = reader.GetFieldType(i); } catch { type = typeof(object); }
             try { sqlType = reader.GetDataTypeName(i); } catch { sqlType = ""; }
             if (type == typeof(byte[])) type = typeof(string);   // shown as 0x… like SSMS
-            columns.Add(new ResultColumn(string.IsNullOrEmpty(name) ? "(No column name)" : name, type, sqlType));
+            columns.Add(new ResultColumn(string.IsNullOrEmpty(name) ? Loc.Instance["L_No_column_name_96850a34"] : name, type, sqlType));
         }
 
         var capture = new ResultSetCapture(ordinal, columns);
@@ -491,7 +491,7 @@ internal static class CastRunner
         catch (Exception ex)
         {
             try { return reader.GetSqlValue(i)?.ToString() ?? ""; }
-            catch { return "(unreadable: " + ex.Message + ")"; }
+            catch { return Loc.Instance.Format("L_unreadable_0_2ccb325f", ex.Message); }
         }
     }
 
@@ -510,7 +510,8 @@ internal static class CastRunner
         int line = error.LineNumber > 0 ? batchStartLine + error.LineNumber - 1 : 0;
         string header = error.Number == 0 && error.Class == 0
             ? ""
-            : $"Msg {error.Number}, Level {error.Class}, State {error.State}{(line > 0 ? $", Line {line}" : "")}\r\n";
+            : Loc.Instance.Format("L_Msg_0_Level_1_State_2_30e61f1d", error.Number, error.Class, error.State)
+              + (line > 0 ? Loc.Instance.Format("L_Line_0_b8c058db", line) : "") + "\r\n";
         return header + error.Message;
     }
 

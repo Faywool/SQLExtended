@@ -48,11 +48,13 @@ Settings live under **SQLExtended Settings…**, where most features can be swit
 Diagnostics tab with an in-session log, since almost every failure in an SSMS extension has to be
 swallowed rather than thrown.
 
-The interface is available in English and Simplified Chinese. It follows the language SSMS is running in;
-set `SQLEXTENDED_LANG=zh-CN` (or `en`) to choose the window text independently of a shell that has no
-Chinese version — the menu bar itself is chosen by SSMS and stays in the shell's own language. See
-[`SoluitionDocs/Localization.md`](SoluitionDocs/Localization.md) for what is translated, what is
-deliberately left alone, and how to add a language.
+The interface is available in English and Simplified Chinese, and the Chinese one is complete: every window,
+dialog, menu entry, tool window, status line, grid header and message — including the compare engine's warnings
+and the diagnostics dashboards' row text. It follows the language SSMS is running in; set
+`SQLEXTENDED_LANG=zh-CN` (or `en`) to choose the window text independently of a shell that has no Chinese
+version — the menu bar itself is chosen by SSMS and stays in the shell's own language. See
+[`SoluitionDocs/Localization.md`](SoluitionDocs/Localization.md) for what is translated, which text stays
+English because it is data, and how to add a language.
 
 ## Install
 

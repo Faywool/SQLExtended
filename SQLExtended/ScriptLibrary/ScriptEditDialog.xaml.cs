@@ -25,7 +25,7 @@ public partial class ScriptEditDialog : Window
         DescriptionBox.Text = _source.Description ?? "";
         BodyEditor.Text = _source.Body ?? "";
 
-        Title = string.IsNullOrEmpty(_source.Id) ? "New Script" : "Edit Script";
+        Title = string.IsNullOrEmpty(_source.Id) ? Loc.Instance["L_New_Script_03e075be"] : Loc.Instance["L_Edit_Script_0951b495"];
         Loaded += (s, e) => NameBox.Focus();
     }
 

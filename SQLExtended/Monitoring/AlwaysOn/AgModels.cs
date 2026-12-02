@@ -1,3 +1,4 @@
+using SQLExtended.Localization;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -558,7 +559,8 @@ internal sealed class AgIssueRow
     /// <summary>What to do about it, or what it means if nothing needs doing.</summary>
     public string Recommendation { get; set; }
 
-    public string SeverityText => Severity == AgIssueSeverity.Critical ? "CRITICAL" : Severity == AgIssueSeverity.Warning ? "WARNING" : "INFO";
+    public string SeverityText => Severity == AgIssueSeverity.Critical ? Loc.Instance["L_CRITICAL_307df92f"]
+                                 : Severity == AgIssueSeverity.Warning ? Loc.Instance["L_WARNING_fd3edc64"] : Loc.Instance["L_INFO_9c9cf999"];
 
     // Row tinting: the shared grid style keys off these two names.
     public bool IsUnhealthy => Severity == AgIssueSeverity.Critical;

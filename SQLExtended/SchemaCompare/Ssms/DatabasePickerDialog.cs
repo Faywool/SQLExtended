@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using SQLExtended.Localization;
 using SQLExtended.SchemaCompare.UI;
 
 namespace SQLExtended.SchemaCompare.Ssms;
@@ -23,7 +24,7 @@ internal sealed class DatabasePickerDialog : Window
     public DatabasePickerDialog(IReadOnlyDictionary<string, string> servers, string currentServer, string currentDatabase)
     {
         _servers = servers;
-        Title = "Choose a database — Schema Compare";
+        Title = Loc.Instance["Connect_Title"];
         Width = 460;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
@@ -41,8 +42,8 @@ internal sealed class DatabasePickerDialog : Window
         _databaseBox = new ComboBox { IsEditable = true, Margin = new Thickness(0, 4, 0, 12) };
         _status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) };
         _status.SetResourceReference(TextBlock.ForegroundProperty, "SqlxTextMuted");
-        _ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80 };
+        _ok = new Button { Content = Loc.Instance["L_OK_9ce3bd42"], IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = Loc.Instance["L_Cancel_77dfd213"], IsCancel = true, MinWidth = 80 };
         _ok.Click += OnOk;
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -50,9 +51,9 @@ internal sealed class DatabasePickerDialog : Window
         buttons.Children.Add(cancel);
 
         var panel = new StackPanel { Margin = new Thickness(16) };
-        panel.Children.Add(Label("SERVER"));
+        panel.Children.Add(Label(Loc.Instance["Connect_Server"]));
         panel.Children.Add(_serverBox);
-        panel.Children.Add(Label("DATABASE"));
+        panel.Children.Add(Label(Loc.Instance["Connect_Database"]));
         panel.Children.Add(_databaseBox);
         panel.Children.Add(_status);
         panel.Children.Add(buttons);
@@ -62,7 +63,7 @@ internal sealed class DatabasePickerDialog : Window
 
         if (servers.Count == 0)
         {
-            _status.Text = "SSMS has no connections this extension can see yet. Connect a query window or Object Explorer to a server, then try again.";
+            _status.Text = Loc.Instance["L_SSMS_has_no_connections_this_extension_can_d83bd1bd"];
             _ok.IsEnabled = false;
         }
         else
@@ -92,20 +93,22 @@ internal sealed class DatabasePickerDialog : Window
         if (_serverBox.SelectedItem is not string server) return;
         int listing = ++_listing; // A newer pick wins over a slow answer for the last one.
         string connection = _servers[server];
-        _status.Text = $"Reading the databases on {server}…";
+        _status.Text = Loc.Instance.Format("L_Reading_the_databases_on_0_7e243032", server);
         try
         {
             var names = await Task.Run(() => ListDatabases(connection));
             if (listing != _listing) return;
             _databaseBox.ItemsSource = names;
             _databaseBox.Text = select ?? names.FirstOrDefault() ?? "";
-            _status.Text = names.Count == 0 ? "No user databases this login can open." : $"{names.Count} database{(names.Count == 1 ? "" : "s")} on {server}.";
+            _status.Text = names.Count == 0
+                ? Loc.Instance["L_No_user_databases_this_login_can_open_5230a1c5"]
+                : Loc.Instance.Format(names.Count == 1 ? "L_0_database_on_1_afad5a3d" : "L_0_databases_on_1_b9f6208d", names.Count, server);
         }
         catch (Exception ex)
         {
             if (listing != _listing) return;
             _databaseBox.ItemsSource = null;
-            _status.Text = "Couldn't read the databases: " + ex.Message;
+            _status.Text = Loc.Instance.Format("L_Couldn_t_read_the_databases_0_08c6e2d7", ex.Message);
         }
     }
 
@@ -128,13 +131,13 @@ internal sealed class DatabasePickerDialog : Window
         string database = _databaseBox.Text?.Trim();
         if (_serverBox.SelectedItem is not string server)
         {
-            _status.Text = "Choose a server.";
+            _status.Text = Loc.Instance["L_Choose_a_server_5a97579e"];
             return;
         }
 
         if (string.IsNullOrEmpty(database))
         {
-            _status.Text = "Choose a database.";
+            _status.Text = Loc.Instance["Connect_ChooseDatabase"];
             return;
         }
 

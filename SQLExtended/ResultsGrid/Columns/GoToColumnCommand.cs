@@ -102,7 +102,7 @@ internal sealed class GoToColumnCommand
             try { columns = names?.Count ?? Math.Max(0, grid.ColumnsNumber - 1); } catch { continue; }
 
             int resultIndex = inResultOrder.IndexOf(grid);
-            string label = grids.Count > 1 ? $"Result {(resultIndex >= 0 ? resultIndex + 1 : g + 1)}" : null;
+            string label = grids.Count > 1 ? Loc.Instance.Format("L_Result_0_ef9b9f96", resultIndex >= 0 ? resultIndex + 1 : g + 1) : null;
 
             for (int c = 0; c < columns; c++)
             {
@@ -129,7 +129,7 @@ internal sealed class GoToColumnCommand
                     GridLabel = label,
                     StorageColumn = storageColumn,
                     Position = position,
-                    Name = string.IsNullOrEmpty(name) ? $"Column {storageColumn}" : name,
+                    Name = string.IsNullOrEmpty(name) ? Loc.Instance.Format("L_Column_0_9d9f12d0", storageColumn) : name,
                     DataType = type,
                     Grid = grid
                 });

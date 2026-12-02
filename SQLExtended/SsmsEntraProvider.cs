@@ -1,4 +1,5 @@
 using Microsoft.Data.SqlClient;
+using SQLExtended.Localization;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -37,9 +38,9 @@ internal static class SsmsEntraProvider
         cancellationToken.ThrowIfCancellationRequested();
 
         object provider = FindProvider()
-            ?? throw new InvalidOperationException("SSMS's Microsoft Entra MFA sign-in provider was not found in this SSMS build, so this connection cannot reuse its sign-in.");
+            ?? throw new InvalidOperationException(Loc.Instance["L_SSMS_s_Microsoft_Entra_MFA_sign_in_provide_c6b6136e"]);
 
-        Assembly theirs = provider.GetType().BaseType?.Assembly ?? throw new InvalidOperationException("SSMS's Entra provider has no SqlClient base type.");
+        Assembly theirs = provider.GetType().BaseType?.Assembly ?? throw new InvalidOperationException(Loc.Instance["L_SSMS_s_Entra_provider_has_no_SqlClient_bas_b5d7f9a5"]);
         Type parametersType = theirs.GetType("Microsoft.Data.SqlClient.SqlAuthenticationParameters", throwOnError: true);
         object method = Enum.Parse(theirs.GetType("Microsoft.Data.SqlClient.SqlAuthenticationMethod", throwOnError: true), "ActiveDirectoryInteractive");
 
@@ -55,7 +56,7 @@ internal static class SsmsEntraProvider
             null
         );
 
-        MethodInfo acquire = provider.GetType().GetMethod("AcquireTokenAsync", [parametersType]) ?? throw new InvalidOperationException("SSMS's Entra provider has no AcquireTokenAsync.");
+        MethodInfo acquire = provider.GetType().GetMethod("AcquireTokenAsync", [parametersType]) ?? throw new InvalidOperationException(Loc.Instance["L_SSMS_s_Entra_provider_has_no_AcquireTokenA_0dfd0c2e"]);
 
         // Run without our caller's synchronization context: the provider awaits without ConfigureAwait(false), so a
         // connection opened synchronously on the UI thread would otherwise wait on a continuation queued behind itself.

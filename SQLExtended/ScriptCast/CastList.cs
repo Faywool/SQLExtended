@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ScriptCast;
 
@@ -47,11 +48,11 @@ internal static class CastListSerializer
         }
         catch (JsonReaderException ex)
         {
-            throw new CastListFormatException($"Not valid JSON: {ex.Message}");
+            throw new CastListFormatException(Loc.Instance.Format("L_Not_valid_JSON_0_f93893f6", ex.Message));
         }
 
         if (root is not JObject obj)
-            throw new CastListFormatException("A Cast List must be a JSON object with a \"servers\" array.");
+            throw new CastListFormatException(Loc.Instance["L_A_Cast_List_must_be_a_JSON_object_with_a_s_bba8f5f3"]);
 
         var list = new CastList
         {
@@ -61,7 +62,7 @@ internal static class CastListSerializer
         if (string.IsNullOrWhiteSpace(list.Name)) list.Name = fallbackName ?? "";
 
         if (Property(obj, "servers")?.Value is not JArray servers)
-            throw new CastListFormatException("A Cast List must have a \"servers\" array.");
+            throw new CastListFormatException(Loc.Instance["L_A_Cast_List_must_have_a_servers_array_2ec070fd"]);
 
         var byServer = new Dictionary<string, CastListServer>(StringComparer.Ordinal);
 
@@ -70,21 +71,21 @@ internal static class CastListSerializer
             string where = $"servers[{i}]";
             if (servers[i] is not JObject entry)
             {
-                list.Issues.Add($"{where}: not an object; skipped.");
+                list.Issues.Add(Loc.Instance.Format("L_0_not_an_object_skipped_989d9a0d", where));
                 continue;
             }
 
             string server = StringValue(entry, "server")?.Trim();
             if (string.IsNullOrEmpty(server))
             {
-                list.Issues.Add($"{where}: no \"server\" name; skipped.");
+                list.Issues.Add(Loc.Instance.Format("L_0_no_server_name_skipped_e278ed58", where));
                 continue;
             }
             where = $"{where} ({server})";
 
             foreach (var p in entry.Properties())
                 if (CredentialKeys.Contains(p.Name.Trim().ToLowerInvariant()))
-                    list.Issues.Add($"{where}: \"{p.Name}\" ignored. Cast Lists never carry credentials; the server's Object Explorer connection is used.");
+                    list.Issues.Add(Loc.Instance.Format("L_0_1_ignored_Cast_Lists_never_carry_credent_234e9f1c", where, p.Name));
 
             string key = CastServerName.Normalize(server);
             if (!byServer.TryGetValue(key, out var target))
@@ -95,18 +96,18 @@ internal static class CastListSerializer
             }
             else
             {
-                list.Issues.Add($"{where}: server listed more than once; its databases were merged.");
+                list.Issues.Add(Loc.Instance.Format("L_0_server_listed_more_than_once_its_databas_330e496b", where));
             }
 
             var dbProp = Property(entry, "databases");
             if (dbProp == null)
             {
-                list.Issues.Add($"{where}: no \"databases\" array; nothing selected on it.");
+                list.Issues.Add(Loc.Instance.Format("L_0_no_databases_array_nothing_selected_on_i_26cfbf29", where));
                 continue;
             }
             if (dbProp.Value is not JArray dbs)
             {
-                list.Issues.Add($"{where}: \"databases\" is not an array; skipped.");
+                list.Issues.Add(Loc.Instance.Format("L_0_databases_is_not_an_array_skipped_f3e483f5", where));
                 continue;
             }
 
@@ -114,14 +115,14 @@ internal static class CastListSerializer
             {
                 if (dbs[d].Type != JTokenType.String || string.IsNullOrWhiteSpace((string)dbs[d]))
                 {
-                    list.Issues.Add($"{where}: databases[{d}] is not a database name; skipped.");
+                    list.Issues.Add(Loc.Instance.Format("L_0_databases_1_is_not_a_database_name_skipp_797988c5", where, d));
                     continue;
                 }
 
                 string db = ((string)dbs[d]).Trim();
                 if (target.Databases.Any(x => string.Equals(x, db, StringComparison.OrdinalIgnoreCase)))
                 {
-                    list.Issues.Add($"{where}: database \"{db}\" listed more than once.");
+                    list.Issues.Add(Loc.Instance.Format("L_0_database_1_listed_more_than_once_f4b2ad81", where, db));
                     continue;
                 }
                 target.Databases.Add(db);

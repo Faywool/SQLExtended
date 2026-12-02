@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 using System.Xml;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Monitoring.Jobs;
 
@@ -70,8 +71,8 @@ internal static class JobDialogLauncher
     public static void ShowJobProperties(IServiceProvider provider, string serverName, Guid jobId, string jobName, string connectionString, IntPtr ownerHwnd)
     {
         if (provider == null) throw new ArgumentNullException(nameof(provider));
-        if (string.IsNullOrWhiteSpace(serverName)) throw new InvalidOperationException("The server name is not known yet — refresh first.");
-        if (string.IsNullOrWhiteSpace(jobName)) throw new InvalidOperationException("No job selected.");
+        if (string.IsNullOrWhiteSpace(serverName)) throw new InvalidOperationException(Loc.Instance["L_The_server_name_is_not_known_yet_refresh_f_1f1bafd0"]);
+        if (string.IsNullOrWhiteSpace(jobName)) throw new InvalidOperationException(Loc.Instance["L_No_job_selected_67a0dde8"]);
 
         var sqlMgmt = ResolveAssembly(SqlMgmtAssembly);
         var sqlManagerUI = ResolveAssembly(SqlManagerUIAssembly);
@@ -81,18 +82,18 @@ internal static class JobDialogLauncher
         var controlCollection = RequireType(sqlMgmt, ControlCollectionType);
         var sheetType = RequireType(sqlManagerUI, JobSheetType);
 
-        object container = Step("building the data container", () => CreateDataContainer(containerType, serverName, jobId, jobName, connectionString));
+        object container = Step(Loc.Instance["L_building_the_data_container_23b6b3fb"], () => CreateDataContainer(containerType, serverName, jobId, jobName, connectionString));
 
         // JobPropertySheet(CDataContainer). The parameterless ctor exists too but produces an unbound sheet.
         var sheetCtor = sheetType.GetConstructor(new[] { containerType })
-            ?? throw new InvalidOperationException("JobPropertySheet has no CDataContainer constructor in this SSMS build.");
-        object sheet = Step("constructing JobPropertySheet", () => sheetCtor.Invoke(new[] { container }));
+            ?? throw new InvalidOperationException(Loc.Instance["L_JobPropertySheet_has_no_CDataContainer_con_8f70aec8"]);
+        object sheet = Step(Loc.Instance["L_constructing_JobPropertySheet_0476e01d"], () => sheetCtor.Invoke(new[] { container }));
 
         if (!controlCollection.IsInstanceOfType(sheet))
-            throw new InvalidOperationException("JobPropertySheet is not an ISqlControlCollection in this SSMS build.");
+            throw new InvalidOperationException(Loc.Instance["L_JobPropertySheet_is_not_an_ISqlControlColl_914bceef"]);
 
         var formCtor = launchFormType.GetConstructor(new[] { controlCollection, typeof(IServiceProvider) })
-            ?? throw new InvalidOperationException("LaunchForm has no (ISqlControlCollection, IServiceProvider) constructor in this SSMS build.");
+            ?? throw new InvalidOperationException(Loc.Instance["L_LaunchForm_has_no_ISqlControlCollection_IS_ad5f0e3d"]);
 
         // LaunchForm demands an ILaunchFormHost, and — verified the hard way — passing SSMS's LaunchFormHost
         // directly is still rejected even though it implements that interface. The check is a service *query*
@@ -100,20 +101,20 @@ internal static class JobDialogLauncher
         // provider rather than be the provider. HostServiceProvider below does that.
         var hostType = RequireType(sqlMgmt, LaunchFormHostType);
         var hostCtor = hostType.GetConstructor(new[] { typeof(IServiceProvider) })
-            ?? throw new InvalidOperationException("LaunchFormHost has no (IServiceProvider) constructor in this SSMS build.");
-        object host = Step("constructing LaunchFormHost", () => hostCtor.Invoke(new object[] { provider }));
+            ?? throw new InvalidOperationException(Loc.Instance["L_LaunchFormHost_has_no_IServiceProvider_con_684c9bd1"]);
+        object host = Step(Loc.Instance["L_constructing_LaunchFormHost_6a30c918"], () => hostCtor.Invoke(new object[] { provider }));
 
-        var form = (Form)Step("constructing LaunchForm", () => formCtor.Invoke(new[] { sheet, new HostServiceProvider(host, provider) }));
+        var form = (Form)Step(Loc.Instance["L_constructing_LaunchForm_28cb48cf"], () => formCtor.Invoke(new[] { sheet, new HostServiceProvider(host, provider) }));
 
         // LaunchForm never copies a caption off the hosted control in its constructor — the sheet pushes one
         // through ILaunchForm.Caption during InitializeUI — so set it explicitly rather than rely on that
         // ordering. (The "New Job" caption this used to show was JobPropertySheet.Init doing
         // Text = JobSR.NewJob because JobData had fallen into DialogMode.Create; see BuildFormDescription.)
-        form.Text = "Job Properties - " + jobName;
+        form.Text = Loc.Instance.Format("L_Job_Properties_0_516e26a3", jobName);
 
         using (form)
         {
-            Step("showing the dialog", () =>
+            Step(Loc.Instance["L_showing_the_dialog_28cf8bad"], () =>
             {
                 if (ownerHwnd != IntPtr.Zero)
                     form.ShowDialog(new ShellOwner(ownerHwnd));
@@ -140,11 +141,11 @@ internal static class JobDialogLauncher
         }
         catch (TargetInvocationException ex) when (ex.InnerException != null)
         {
-            throw new InvalidOperationException($"{Innermost(ex.InnerException).Message} (while {what})", ex.InnerException);
+            throw new InvalidOperationException(Loc.Instance.Format("L_0_while_1_074877b1", Innermost(ex.InnerException).Message, what), ex.InnerException);
         }
         catch (Exception ex)
         {
-            throw new InvalidOperationException($"{Innermost(ex).Message} (while {what})", ex);
+            throw new InvalidOperationException(Loc.Instance.Format("L_0_while_1_074877b1", Innermost(ex).Message, what), ex);
         }
     }
 
@@ -194,26 +195,24 @@ internal static class JobDialogLauncher
         // connection that cannot log in.
         if (EntraTokenBroker.HasToken(builder.DataSource))
         {
-            throw new NotSupportedException("Opening the Job Properties dialog is not supported for Entra (Azure AD) authentication. "
-                                          + "Use Object Explorer for this connection.");
+            throw new NotSupportedException(Loc.Instance["L_Opening_the_Job_Properties_dialog_is_not_s_ac1f2b2a"]);
         }
 
         if (builder.Authentication != SqlAuthenticationMethod.NotSpecified && builder.Authentication != SqlAuthenticationMethod.SqlPassword)
         {
-            throw new NotSupportedException($"Opening the Job Properties dialog is not supported for {builder.Authentication} authentication. "
-                                          + "Use Object Explorer for this connection.");
+            throw new NotSupportedException(Loc.Instance.Format("L_Opening_the_Job_Properties_dialog_is_not_s_1ad5c02f", builder.Authentication));
         }
 
         object connectionInfo = CreateConnectionInfo(builder, serverName);
 
         var serverTypeEnum = containerType.GetNestedType("ServerType")
-            ?? throw new InvalidOperationException("CDataContainer.ServerType is missing in this SSMS build.");
+            ?? throw new InvalidOperationException(Loc.Instance["L_CDataContainer_ServerType_is_missing_in_th_39778a0d"]);
         object sqlServerType = Enum.Parse(serverTypeEnum, "SQL");
 
         // ownConnection: true — a plain SqlConnectionInfo describes a connection rather than being a live one
         // (that is SqlConnectionInfoWithConnection's job), so the container has to open its own.
         var ctor = containerType.GetConstructor(new[] { serverTypeEnum, typeof(object), typeof(bool) })
-            ?? throw new InvalidOperationException("CDataContainer has no (ServerType, object, bool) constructor in this SSMS build.");
+            ?? throw new InvalidOperationException(Loc.Instance["L_CDataContainer_has_no_ServerType_object_bo_2ed5019b"]);
 
         object container = ctor.Invoke(new[] { sqlServerType, connectionInfo, true });
 
@@ -223,7 +222,7 @@ internal static class JobDialogLauncher
         document.LoadXml(BuildFormDescription(serverName, urn, jobId, jobName));
 
         var documentProperty = containerType.GetProperty("Document")
-            ?? throw new InvalidOperationException("CDataContainer.Document is missing in this SSMS build.");
+            ?? throw new InvalidOperationException(Loc.Instance["L_CDataContainer_Document_is_missing_in_this_cf6b62b2"]);
         documentProperty.SetValue(container, document);
 
         // Neither ServerName nor ObjectName is derived from the document — both read back empty after Document is
@@ -355,12 +354,12 @@ internal static class JobDialogLauncher
                 return Assembly.LoadFrom(candidate);
         }
 
-        throw new FileNotFoundException($"SSMS assembly {simpleName}.dll not found. Probed: {string.Join("; ", probed)}");
+        throw new FileNotFoundException(Loc.Instance.Format("L_SSMS_assembly_0_dll_not_found_Probed_1_d97e906f", simpleName, string.Join("; ", probed)));
     }
 
     private static Type RequireType(Assembly assembly, string fullName) =>
         assembly.GetType(fullName, throwOnError: false)
-        ?? throw new InvalidOperationException($"{fullName} not found in {assembly.GetName().Name} (this SSMS version may have moved it).");
+        ?? throw new InvalidOperationException(Loc.Instance.Format("L_0_not_found_in_1_this_SSMS_version_may_hav_0bfa01a2", fullName, assembly.GetName().Name));
 
     /// <summary>Adapts the shell's owner HWND for <see cref="Form.ShowDialog(IWin32Window)"/>.</summary>
     private sealed class ShellOwner : IWin32Window

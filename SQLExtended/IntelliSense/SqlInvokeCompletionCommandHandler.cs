@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.Language.Intellisense.AsyncCompletion;
 using Microsoft.VisualStudio.Language.Intellisense.AsyncCompletion.Data;
 using Microsoft.VisualStudio.Text.Editor.Commanding.Commands;
 using Microsoft.VisualStudio.Utilities;
+using SQLExtended.Localization;
 using System;
 using System.ComponentModel.Composition;
 
@@ -24,7 +25,7 @@ internal sealed class SqlInvokeCompletionCommandHandler :
     [Import]
     internal IAsyncCompletionBroker Broker { get; set; }
 
-    public string DisplayName => "SQLExtended SQL Invoke Completion";
+    public string DisplayName => Loc.Instance["L_SQLExtended_SQL_Invoke_Completion_596d545c"];
 
     public CommandState GetCommandState(InvokeCompletionListCommandArgs args)
         => CommandState.Available;

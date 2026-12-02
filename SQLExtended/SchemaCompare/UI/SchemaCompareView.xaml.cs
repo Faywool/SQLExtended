@@ -250,10 +250,10 @@ public partial class SchemaCompareView : UserControl
     private void RefreshList(string selectedKey)
     {
         int Count(CompareStatus s) => _items.Count(i => i.Status == s);
-        CountDifferent.Text = $"Different ({Count(CompareStatus.Different)})";
-        CountLeftOnly.Text = $"Left only ({Count(CompareStatus.LeftOnly)})";
-        CountRightOnly.Text = $"Right only ({Count(CompareStatus.RightOnly)})";
-        CountIdentical.Text = $"Identical ({Count(CompareStatus.Identical)})";
+        CountDifferent.Text = Loc.Instance.Format("L_Different_0_5b919aa9", Count(CompareStatus.Different));
+        CountLeftOnly.Text = Loc.Instance.Format("L_Left_only_0_d6c1af4d", Count(CompareStatus.LeftOnly));
+        CountRightOnly.Text = Loc.Instance.Format("L_Right_only_0_1367400a", Count(CompareStatus.RightOnly));
+        CountIdentical.Text = Loc.Instance.Format("L_Identical_0_49f55803", Count(CompareStatus.Identical));
 
         string search = SearchBox.Text?.Trim() ?? "";
         var visible = _items.Where(i => i.Status switch
@@ -300,7 +300,7 @@ public partial class SchemaCompareView : UserControl
 
         var item = view.Item;
         ScriptObjectButton.IsEnabled = item.Status != CompareStatus.Identical;
-        ObjectType.Text = item.Type.ToString();
+        ObjectType.Text = TypeLabel(item.Type);
         ObjectTitle.Text = item.DisplayName;
 
         // The chip: the status colour as text on a faint wash of itself, readable in either theme.
@@ -309,8 +309,8 @@ public partial class SchemaCompareView : UserControl
         StatusChipText.Foreground = view.StatusBrush;
         StatusChipText.Text = view.StatusText;
         StatusChip.Visibility = Visibility.Visible;
-        LeftFiles.Text = Files(item.Left, _left) ?? "(not on the left)";
-        RightFiles.Text = Files(item.Right, _right) ?? "(not on the right)";
+        LeftFiles.Text = Files(item.Left, _left) ?? Loc.Instance["L_not_on_the_left_631d6f0c"];
+        RightFiles.Text = Files(item.Right, _right) ?? Loc.Instance["L_not_on_the_right_48b99890"];
         LeftFiles.ToolTip = item.Left == null ? null : string.Join(Environment.NewLine, item.Left.Files);
         RightFiles.ToolTip = item.Right == null ? null : string.Join(Environment.NewLine, item.Right.Files);
 
@@ -330,13 +330,13 @@ public partial class SchemaCompareView : UserControl
     {
         if (obj == null) return null;
         var files = obj.Statements.Select(s => s.RelativePath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        return files.Count == 1 ? files[0] : $"{files[0]} (+{files.Count - 1} more)";
+        return files.Count == 1 ? files[0] : Loc.Instance.Format("L_0_1_more_aa4796d2", files[0], files.Count - 1);
     }
 
     private void UpdateHunkText()
     {
         int count = Diff.HunkCount;
-        HunkText.Text = Diff.Diff == null ? "" : count == 0 ? Loc.Instance["{L_No_differences_shown_9b08376b}"] : Loc.Instance.Format("L_Difference_0_of_1_a8b2520e", Math.Max(Diff.CurrentHunk + 1, 1), count);
+        HunkText.Text = Diff.Diff == null ? "" : count == 0 ? Loc.Instance["L_No_differences_shown_9b08376b"] : Loc.Instance.Format("L_Difference_0_of_1_a8b2520e", Math.Max(Diff.CurrentHunk + 1, 1), count);
     }
 
     private void OnNextDifference(object sender, RoutedEventArgs e)
@@ -402,7 +402,7 @@ public partial class SchemaCompareView : UserControl
 
     private void Browse(ComboBox target)
     {
-        using var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = "Choose an export folder, a database project folder, or a folder of .sql files", ShowNewFolderButton = false };
+        using var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = Loc.Instance["L_Choose_an_export_folder_a_database_project_bfa3e6dd"], ShowNewFolderButton = false };
         string current = target.Text?.Trim().Trim('"');
         try
         {
@@ -474,7 +474,7 @@ public partial class SchemaCompareView : UserControl
             return;
         }
 
-        string scope = shown.Count == all ? $"all {all} differences" : $"the {shown.Count} differences shown in the list (of {all})";
+        string scope = shown.Count == all ? Loc.Instance.Format("L_all_0_differences_c13f39d2", all) : Loc.Instance.Format("L_the_0_differences_shown_in_the_list_of_1_8950a502", shown.Count, all);
         OpenScript(shown, scope);
     }
 
@@ -487,7 +487,7 @@ public partial class SchemaCompareView : UserControl
             return;
         }
 
-        OpenScript(new List<CompareItem> { view.Item }, $"{view.Item.Type} {view.Item.DisplayName} only");
+        OpenScript(new List<CompareItem> { view.Item }, Loc.Instance.Format("L_0_1_only_850884af", view.Item.Type, view.Item.DisplayName));
     }
 
     private void OpenScript(List<CompareItem> items, string scope)
@@ -513,6 +513,29 @@ public partial class SchemaCompareView : UserControl
         await RecompareAsync();
     }
 
+    /// <summary>The type name a user reads. The enum name stays the key `CompareOptions` matches on.</summary>
+    private static string TypeLabel(SchemaObjectType type) => type switch
+    {
+        SchemaObjectType.Schema => Loc.Instance["L_Type_Schema_cf3ba5d2"],
+        SchemaObjectType.Table => Loc.Instance["L_Type_Table_9af4f9e1"],
+        SchemaObjectType.View => Loc.Instance["L_Type_View_dd09ab5e"],
+        SchemaObjectType.Procedure => Loc.Instance["L_Type_Procedure_915857ac"],
+        SchemaObjectType.Function => Loc.Instance["L_Type_Function_bde2a69d"],
+        SchemaObjectType.Trigger => Loc.Instance["L_Type_Trigger_5efc16d2"],
+        SchemaObjectType.DatabaseTrigger => Loc.Instance["L_Type_DatabaseTrigger_14c59b0e"],
+        SchemaObjectType.TableType => Loc.Instance["L_Type_TableType_2930be6e"],
+        SchemaObjectType.UserDefinedType => Loc.Instance["L_Type_UserDefinedType_eca1d1aa"],
+        SchemaObjectType.Sequence => Loc.Instance["L_Type_Sequence_4ed9a3b9"],
+        SchemaObjectType.Synonym => Loc.Instance["L_Type_Synonym_1e23c1fe"],
+        SchemaObjectType.User => Loc.Instance["L_Type_User_999b4d0d"],
+        SchemaObjectType.Role => Loc.Instance["L_Type_Role_42a565ce"],
+        SchemaObjectType.Login => Loc.Instance["L_Type_Login_165f26b4"],
+        SchemaObjectType.Permissions => Loc.Instance["L_Type_Permissions_d5a9fe6a"],
+        SchemaObjectType.ExtendedProperties => Loc.Instance["L_Type_ExtendedProperties_f2940124"],
+        SchemaObjectType.Other => Loc.Instance["L_Type_Other_90b919e9"],
+        _ => type.ToString()
+    };
+
     /// <summary>A row of the object list.</summary>
     private sealed class ItemView
     {
@@ -524,7 +547,7 @@ public partial class SchemaCompareView : UserControl
 
         public string Name => Item.DisplayName;
 
-        public string TypeText => Item.Type.ToString();
+        public string TypeText => TypeLabel(Item.Type);
 
         public string Glyph => Item.Status switch
         {
@@ -536,10 +559,10 @@ public partial class SchemaCompareView : UserControl
 
         public string StatusText => Item.Status switch
         {
-            CompareStatus.Different => "different",
-            CompareStatus.LeftOnly => "only on the left",
-            CompareStatus.RightOnly => "only on the right",
-            _ => "identical",
+            CompareStatus.Different => Loc.Instance["L_different_517d5a72"],
+            CompareStatus.LeftOnly => Loc.Instance["L_only_on_the_left_c11113ed"],
+            CompareStatus.RightOnly => Loc.Instance["L_only_on_the_right_53530331"],
+            _ => Loc.Instance["L_identical_d3f23119"],
         };
 
         public Brush StatusBrush => CompareHost.Current.GetBrush(Item.Status switch

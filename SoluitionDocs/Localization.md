@@ -1,7 +1,8 @@
 # Localization
 
-SQLExtended ships in English and Simplified Chinese. This is how a string gets into the interface, how to
-add one, and what is deliberately still English.
+SQLExtended ships in English and Simplified Chinese, and the Chinese interface is complete — every window,
+menu, status line, grid header and message, including the compare engine's warnings. This is how a string gets
+into the interface, how to add one, and which text stays English because it is data rather than interface.
 
 ## Where the strings live
 
@@ -113,23 +114,56 @@ the configuration the translation targets.
   the undo step the user sees.
 - **The `SQLExtended` message-box title**: the brand, not a sentence.
 
-## What is still English
+## Text that is data, not interface
 
-Recorded here so the next sweep starts from the truth rather than from "localised" in a commit message:
+The whole interface is Chinese: every window, dialog, menu, tool window, status line, grid header, row text and
+message box, including the compare engine's warnings and progress lines. What stays English below stays English
+*because translating it would break something*, not because nobody got to it.
 
-- **Schema Compare's engine messages**: progress lines and `SchemaSet.Warnings` are composed inside
-  `SQLExtended/SchemaCompare/Engine/` and shown verbatim in the status line and the source tooltips. The view
-  around them is localised; the messages are not.
-- **The statistics parser** (`SQLExtended/Statistics/`, vendored from Brent Ozar's extension — do not edit) and
-  its table headers.
-- **VSIX manifest display name / description** (English in Add/Remove Programs and the VSIX installer).
-- **Agent job step warnings read back from the server**, e.g. msdb's own error text.
-- **Text composed outside the seven shapes below** — the sweep covered status lines, message boxes, tool
-  windows, menus and the schema search window; a wider audit still finds English in object-type labels
-  (`SchemaQueryService`, `CachedObject`, `SqlCompletionSource`), the cache status bar's own verbs
-  (`CacheStatusBar`), the replication detail pane and diagnostics rows (`ReplMonitorControl.Detail.cs`,
-  `ReplDiagnostics.cs`), compare counters (`SchemaCompareView`) and the formatter and settings dialogs.
-  `SoluitionDocs/Roadmap.md` carries that as its own item with the numbers.
+- **SQL and anything the server reads back**: keywords, identifiers, generated DDL, the temp-table script, the
+  `--` comments inside a generated script (that script is meant to be pasted into a migration), `ex.Message`,
+  msdb's own job-step error text, and the replication states the DMVs return (`NOT_JOINED`, `RESOLVING`,
+  `SYNCHRONIZED`) — the dashboards translate the *labels around* those values, not the values.
+- **Identity strings that code compares**: VS classification type names (`SQLExtended Comment (alert)`,
+  `SQLExtended Rainbow Parenthesis 1`), MEF `[Name(...)]` and content-type names, the Object Explorer folder
+  names matched against SSMS's tree (`System Databases`, `Stored Procedures`), `SchemaCache`'s `ObjectName`/
+  `ColumnName` match locations, the replication diagnostics' `Area` values (sort key and test fixture), and the
+  tab-colour marker comments written into a query file.
+- **Data catalogues**: the SQL Server build list (`Monitoring/Performance/SqlBuildData.cs`), the
+  `sys.configurations` option names and DMV column names shown in the performance cards, the SQL
+  keyword/function/hint catalogues' syntax templates and argument names, and `sysjobsteps`-style identifiers.
+- **The statistics parser** (`SQLExtended/Statistics/`, vendored — do not edit) and its table headers.
+- **The VSIX manifest's display name and description** (Add/Remove Programs and the installer).
+- **Logs and developer output**: `SQLExtendedLog`, `ActivityLog`, `Debug.WriteLine`, the server-grouping probe
+  file, and the SchemaExporter console output.
+- **Paths, URLs, file filters, registry keys, and the `Documents\SQLExtended\Cast Lists` folder** — the folder
+  is on disk, so it keeps its English name even though every label around it says 转换列表.
+- **Undo-context names** (`Format SQL (SQLExtended)`): translating them renames the undo step the user sees —
+  and the Settings dialog's examples (`UPPER`, `lower`, `CREATE`, `ALTER`), which show what an option does.
+
+### Traps found while doing it
+
+Each of these was an English string used as an *identity*, where translating it would have silently changed
+behaviour rather than appearance. They are why the sweep had to read the code, not just grep it.
+
+- **Replication subscription health** compared `Status == "Inactive"` on a *display* string, so a translated
+  label would have stopped the "inactive subscription" rule from ever firing. The row now carries a
+  `ReplSubscriptionStatus StatusKind` enum: the enum drives the rule and the brush converter, `Status` is display
+  text only, and `ReplMonitorControl.xaml` binds `StatusKind` for colour.
+- **The completion list's Snippets filter** was found by `item.Filters[0].DisplayText == "Snippets"`, and a
+  duplicate `CompletionFilter` instance gave one concept two filter buttons. The filter is now a singleton
+  compared by `ReferenceEquals`, which is what the VS SDK documents.
+- **Formatter presets**: a *saved* preset's name is data (persisted and compared by name), so it stays as typed;
+  only the two built-in, never-saved defaults (`Casing only`, `Full format`) and the command menu entries are
+  translated.
+- **Schema Compare's object-type filter** excludes objects by `Type + ":" + DisplayName` using the enum name, so
+  the type *label* (`TypeLabel`) was translated without touching the key.
+
+### One term, one translation
+
+`Cast List` (the file) is 转换列表; the `Cast` button is “执行”; `ScriptCast` (the feature) keeps its name, as do
+SQLExtended, SSMS and SQL Server. `Snippets` is 代码片段, `Environment Tabs` is 选项卡颜色, `Qualify Columns` is
+列名限定, `Align On` is 对齐. A product name inside a sentence is left alone: `SQLExtended → ScriptCast 会在…`.
 
 ## Tests
 
@@ -138,9 +172,18 @@ named in XAML (`{loc:Loc …}`) and in code (`Loc.Instance[…]` / `Loc.Instance
 Chinese command table carries the same number of text elements as the English one, none of them empty, none of
 them still English except the product names that are meant to stay.
 
-`No_user_visible_text_is_left_handed_in_code` is the other half: it fails on an English literal assigned or
-passed to one of the members that put text on screen. Its shapes are deliberately the ones the sweep covered —
-`SetStatus`/`SetStatusBar`/`SetStatusBarText`, `CacheStatusBar.SetText`, `ShowNotice`, `StatusText.Text =`,
-`PreviewHeader.Text =`, `MessageBox.Show` and `VsShellUtilities.ShowMessageBox` (plain and interpolated).
-**A literal outside those shapes is not caught**, which is why the gap above is written down rather than
-assumed empty: widen the shape list and the test starts covering that surface.
+Two sweeps keep the interface from drifting back to English, and they are written against *shapes*, so a new
+feature that copies an existing one is caught:
+
+- `No_user_visible_text_is_left_handed_in_code` fails on an English literal assigned or passed to
+  `SetStatus`/`SetStatusBar`/`SetStatusBarText`, `CacheStatusBar.SetText`, `ShowNotice`, `StatusText.Text`,
+  `PreviewHeader.Text`, `MessageBox.Show`, `VsShellUtilities.ShowMessageBox` (plain and interpolated), and on
+  `Text`/`Caption`/`Header`/`ToolTip`/`Title`/`Content`/`Watermark`/`Label`/`Message` assignments in C#.
+- `No_english_is_left_in_xaml_display_attributes` fails on an English sentence in `Text`/`Content`/`Header`/
+  `ToolTip`/`Title`/`Watermark`/`Label` in any `.xaml`.
+
+A shape neither test knows is still possible — `Detail`, `Area`, `Subject` or a `Verdict` property composed in a
+model, for instance — so a new member that puts text on screen should get a shape here at the same time it gets
+its strings. `SQLExtended.Tests/TestCulture.cs` pins the tests to `SQLEXTENDED_LANG=en`, so assertions written
+against English output (the formatter, the compare engine, the diagnostics) do not depend on the machine's
+culture.

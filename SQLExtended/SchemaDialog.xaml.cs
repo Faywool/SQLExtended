@@ -30,7 +30,7 @@ public partial class SchemaDialog : Window
         _highlightTerm = highlightTerm;
 
         ObjectNameHeader.Text = objectName;
-        Title = $"Schema: {objectName}";
+        Title = Loc.Instance.Format("L_Schema_0_f0fef098", objectName);
 
         RestoreSize();
 
@@ -258,7 +258,7 @@ public partial class SchemaDialog : Window
             Clipboard.SetText(activeEditor.Text);
 
             string originalTitle = Title;
-            Title = $"Schema: {_objectName} \u2014 Copied!";
+            Title = Loc.Instance.Format("L_Schema_0_Copied_199145bc", _objectName);
 
             var timer = new System.Windows.Threading.DispatcherTimer
             {

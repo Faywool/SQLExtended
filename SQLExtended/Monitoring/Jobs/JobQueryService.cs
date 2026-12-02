@@ -1,3 +1,4 @@
+using SQLExtended.Localization;
 using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
@@ -82,9 +83,9 @@ internal static class JobQueryService
             // exactly what the per-section try/catch is supposed to prevent. Four commands on an already-open
             // connection cost nothing worth measuring.
             var plan = new MonitorPlan(progress, snapshot.Warnings.Add)
-                .Add("jobs", () => ReadJobsAsync(conn, byId, hiddenCategories, ct), primary: true)
-                .Add("job activity", () => ReadActivityAsync(conn, byId, snapshot, ct), primary: true)
-                .Add("run history", () => ReadHistorySummaryAsync(conn, byId, averageSampleRuns, ct));
+                .Add(Loc.Instance["L_jobs_69669221"], () => ReadJobsAsync(conn, byId, hiddenCategories, ct), primary: true)
+                .Add(Loc.Instance["L_job_activity_e9658d89"], () => ReadActivityAsync(conn, byId, snapshot, ct), primary: true)
+                .Add(Loc.Instance["L_run_history_6094a867"], () => ReadHistorySummaryAsync(conn, byId, averageSampleRuns, ct));
 
             await plan.RunAsync(async () =>
             {
@@ -124,7 +125,7 @@ internal static class JobQueryService
         {
             if (!await reader.ReadAsync(ct).ConfigureAwait(false))
             {
-                snapshot.UnavailableReason = "The server did not respond to the Agent probe.";
+                snapshot.UnavailableReason = Loc.Instance["L_The_server_did_not_respond_to_the_Agent_pr_4ead3947"];
                 return false;
             }
 
@@ -133,8 +134,7 @@ internal static class JobQueryService
 
             if (Convert.ToInt32(reader["has_agent_tables"], CultureInfo.InvariantCulture) == 0)
             {
-                snapshot.UnavailableReason = "SQL Server Agent is not installed on this instance (msdb.dbo.sysjobs does not exist). "
-                                           + "Azure SQL Database and some editions do not provide Agent.";
+                snapshot.UnavailableReason = Loc.Instance["L_SQL_Server_Agent_is_not_installed_on_this_1ad12008"];
                 return false;
             }
 
@@ -146,8 +146,7 @@ internal static class JobQueryService
             // complete is the worst outcome here, so say so rather than letting it pass as "few jobs on this box".
             if (!sysadmin && !agentReader && !agentOperator)
             {
-                snapshot.Warnings.Add("this login is not sysadmin and not a member of SQLAgentReaderRole or SQLAgentOperatorRole in msdb, "
-                                    + "so only jobs it owns are visible");
+                snapshot.Warnings.Add(Loc.Instance["L_this_login_is_not_sysadmin_and_not_a_membe_d608d83c"]);
             }
         }
 
@@ -211,7 +210,7 @@ internal static class JobQueryService
         // jobs exist means it has never run here. Without saying that, the blank Status and Next run columns
         // look like a bug in the dashboard rather than a stopped service.
         if (rows == 0 && byId.Count > 0)
-            snapshot.Warnings.Add("SQL Server Agent has no session recorded on this instance — Status, Current step and Next run stay blank until it starts");
+            snapshot.Warnings.Add(Loc.Instance["L_SQL_Server_Agent_has_no_session_recorded_o_21655901"]);
     }
 
     private static async Task ReadHistorySummaryAsync(SqlConnection conn, Dictionary<Guid, JobRow> byId, int averageSampleRuns, CancellationToken ct)
@@ -301,10 +300,10 @@ internal static class JobQueryService
     {
         switch (action)
         {
-            case 1: return "Quit with success";
-            case 2: return "Quit with failure";
-            case 3: return "Go to next step";
-            case 4: return "Go to step " + AsInt(targetStepId).ToString(CultureInfo.CurrentCulture);
+            case 1: return Loc.Instance["L_Quit_with_success_29daacd9"];
+            case 2: return Loc.Instance["L_Quit_with_failure_f913ffaf"];
+            case 3: return Loc.Instance["L_Go_to_next_step_193a6d58"];
+            case 4: return Loc.Instance.Format("L_Go_to_step_0_48ad5fc1", AsInt(targetStepId).ToString(CultureInfo.CurrentCulture));
             default: return action.ToString(CultureInfo.CurrentCulture);
         }
     }

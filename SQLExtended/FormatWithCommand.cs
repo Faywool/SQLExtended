@@ -26,14 +26,14 @@ internal sealed class FormatWithCommand
     public const int RemoveBracketsCommandId = 0x0271;
     public const int InsertSemicolonsCommandId = 0x0272;
 
-    private static readonly (int Id, string Title, FormatPreset Rules)[] SingleRules =
+    private static readonly (int Id, string TitleKey, FormatPreset Rules)[] SingleRules =
     {
-        (UppercaseKeywordsCommandId, "Uppercase Keywords", new FormatPreset { KeywordCase = CasingOption.Upper, FunctionCase = CasingOption.Upper }),
-        (RemoveBracketsCommandId, "Remove Brackets", new FormatPreset { RemoveBrackets = true }),
-        (InsertSemicolonsCommandId, "Insert Semicolons", new FormatPreset { AddSemicolons = true }),
+        (UppercaseKeywordsCommandId, "Menu_UppercaseKeywords", new FormatPreset { KeywordCase = CasingOption.Upper, FunctionCase = CasingOption.Upper }),
+        (RemoveBracketsCommandId, "Menu_RemoveBrackets", new FormatPreset { RemoveBrackets = true }),
+        (InsertSemicolonsCommandId, "Menu_InsertSemicolons", new FormatPreset { AddSemicolons = true }),
     };
 
-    private const string Title = "Format With";
+    private static string Title => Loc.Instance["L_Format_With_b1894a4c"];
 
     private readonly AsyncPackage _package;
 
@@ -46,8 +46,8 @@ internal sealed class FormatWithCommand
             int index = slot;
             commandService.AddCommand(new MenuCommand((s, e) => ExecutePreset(index), new CommandID(FormatCommand.CommandSet, FormatPreset1CommandId + slot)));
         }
-        foreach (var (id, title, rules) in SingleRules)
-            commandService.AddCommand(new MenuCommand((s, e) => Apply(rules, title), new CommandID(FormatCommand.CommandSet, id)));
+        foreach (var (id, titleKey, rules) in SingleRules)
+            commandService.AddCommand(new MenuCommand((s, e) => Apply(rules, Loc.Instance[titleKey]), new CommandID(FormatCommand.CommandSet, id)));
     }
 
     public static async Task InitializeAsync(AsyncPackage package)
@@ -80,7 +80,7 @@ internal sealed class FormatWithCommand
             return;
         }
 
-        Apply(presets[index], $"Format Preset {index + 1} \"{presets[index].Name}\"");
+        Apply(presets[index], Loc.Instance.Format("Menu_FormatPreset", index + 1, presets[index].Name));
     }
 
     private void Apply(FormatPreset preset, string title) =>

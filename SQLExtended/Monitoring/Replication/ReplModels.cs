@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Monitoring.Replication;
 
@@ -39,6 +40,19 @@ internal enum ReplRunStatus
     Failed = 6
 }
 
+/// <summary>
+/// MSsubscriptions.status, decoded once and kept as a value rather than compared as text. "Inactive" is the one
+/// that matters — the expiry job deactivates a subscription that has gone past the distribution retention period,
+/// and it then needs reinitializing rather than restarting.
+/// </summary>
+internal enum ReplSubscriptionStatus
+{
+    Unknown = 0,
+    Inactive = 1,
+    Subscribed = 2,
+    Active = 3
+}
+
 /// <summary>Which agent produced a row. Each type reads from its own pair of tables but is presented as one list.</summary>
 internal enum ReplAgentType
 {
@@ -74,12 +88,12 @@ internal static class ReplValueParser
     {
         switch (status)
         {
-            case ReplRunStatus.Starting: return "Starting";
-            case ReplRunStatus.Succeeded: return "Succeeded";
-            case ReplRunStatus.InProgress: return "Running";
-            case ReplRunStatus.Idle: return "Idle";
-            case ReplRunStatus.Retrying: return "Retrying";
-            case ReplRunStatus.Failed: return "Failed";
+            case ReplRunStatus.Starting: return Loc.Instance["L_Starting_7725e054"];
+            case ReplRunStatus.Succeeded: return Loc.Instance["L_Succeeded_c8fbda90"];
+            case ReplRunStatus.InProgress: return Loc.Instance["L_Running_73989d9c"];
+            case ReplRunStatus.Idle: return Loc.Instance["L_Idle_cc1ebdd0"];
+            case ReplRunStatus.Retrying: return Loc.Instance["L_Retrying_fabe33d8"];
+            case ReplRunStatus.Failed: return Loc.Instance["L_Failed_09fef5d8"];
             default: return null;
         }
     }
@@ -89,9 +103,9 @@ internal static class ReplValueParser
     {
         switch (type)
         {
-            case 0: return "Transactional";
-            case 1: return "Snapshot";
-            case 2: return "Merge";
+            case 0: return Loc.Instance["L_Transactional_09f7e4f1"];
+            case 1: return Loc.Instance["L_Snapshot_b08ae37e"];
+            case 2: return Loc.Instance["L_Merge_ea8f0d02"];
             default: return null;
         }
     }
@@ -101,25 +115,32 @@ internal static class ReplValueParser
     {
         switch (type)
         {
-            case 0: return "Push";
-            case 1: return "Pull";
-            case 2: return "Anonymous";
+            case 0: return Loc.Instance["L_Push_8f7f57b5"];
+            case 1: return Loc.Instance["L_Pull_5219eb9a"];
+            case 2: return Loc.Instance["L_Anonymous_9bed5104"];
             default: return null;
         }
     }
 
-    /// <summary>
-    /// MSsubscriptions.status: 0 inactive, 1 subscribed, 2 active. "Inactive" is the one that matters — the
-    /// expiry job deactivates a subscription that has gone past the distribution retention period, and it then
-    /// needs reinitializing rather than restarting.
-    /// </summary>
-    public static string DescribeSubscriptionStatus(int? status)
+    /// <summary>MSsubscriptions.status: 0 inactive, 1 subscribed, 2 active.</summary>
+    public static ReplSubscriptionStatus ParseSubscriptionStatus(int? status)
     {
         switch (status)
         {
-            case 0: return "Inactive";
-            case 1: return "Subscribed";
-            case 2: return "Active";
+            case 0: return ReplSubscriptionStatus.Inactive;
+            case 1: return ReplSubscriptionStatus.Subscribed;
+            case 2: return ReplSubscriptionStatus.Active;
+            default: return ReplSubscriptionStatus.Unknown;
+        }
+    }
+
+    public static string SubscriptionStatusText(ReplSubscriptionStatus status)
+    {
+        switch (status)
+        {
+            case ReplSubscriptionStatus.Inactive: return Loc.Instance["L_Inactive_09af574c"];
+            case ReplSubscriptionStatus.Subscribed: return Loc.Instance["L_Subscribed_dd1242a8"];
+            case ReplSubscriptionStatus.Active: return Loc.Instance["L_Active_a733b809"];
             default: return null;
         }
     }
@@ -129,11 +150,11 @@ internal static class ReplValueParser
     {
         switch (type)
         {
-            case 1: return "Automatic";
-            case 2: return "None";
-            case 3: return "Support only";
-            case 4: return "Initialize with backup";
-            case 5: return "Initialize from LSN";
+            case 1: return Loc.Instance["L_Automatic_ac9041e7"];
+            case 2: return Loc.Instance["L_None_6eef6648"];
+            case 3: return Loc.Instance["L_Support_only_da5b89e0"];
+            case 4: return Loc.Instance["L_Initialize_with_backup_202eda66"];
+            case 5: return Loc.Instance["L_Initialize_from_LSN_06f829d4"];
             default: return null;
         }
     }
@@ -231,7 +252,9 @@ internal sealed class ReplSubscriptionRow : ReplRowBase
     private int _articleCount; public int ArticleCount { get => _articleCount; set => Set(ref _articleCount, value); }
     private string _subscriptionSeqno; public string SubscriptionSeqno { get => _subscriptionSeqno; set => Set(ref _subscriptionSeqno, value); }
 
-    private string _status; public string Status { get => _status; set { Set(ref _status, value); Raise(nameof(IsUnhealthy)); } }
+    private ReplSubscriptionStatus _statusKind; public ReplSubscriptionStatus StatusKind { get => _statusKind; set { Set(ref _statusKind, value); Raise(nameof(IsUnhealthy)); } }
+
+    private string _status; public string Status { get => _status; set => Set(ref _status, value); }
 
     private ReplRunStatus _runStatus; public ReplRunStatus RunStatus { get => _runStatus; set { Set(ref _runStatus, value); Raise(nameof(RunStatusText)); Raise(nameof(IsUnhealthy)); Raise(nameof(IsWarning)); } }
     private string _lastComment; public string LastComment { get => _lastComment; set => Set(ref _lastComment, value); }
@@ -283,7 +306,7 @@ internal sealed class ReplSubscriptionRow : ReplRowBase
         RetentionHours.GetValueOrDefault() > 0 && HoursSinceActivity != null ? HoursSinceActivity / RetentionHours : null;
 
     public bool IsUnhealthy => RunStatus == ReplRunStatus.Failed
-                            || string.Equals(Status, "Inactive", StringComparison.OrdinalIgnoreCase)
+                            || StatusKind == ReplSubscriptionStatus.Inactive
                             || TotalLatencySeconds.GetValueOrDefault() > (Thresholds?.LatencyCriticalSeconds ?? double.MaxValue)
                             || RetentionUsedFraction.GetValueOrDefault() >= 1d;
 
@@ -335,11 +358,11 @@ internal sealed class ReplAgentRow : ReplRowBase
         {
             switch (AgentType)
             {
-                case ReplAgentType.LogReader: return "Log Reader";
-                case ReplAgentType.Distribution: return "Distribution";
-                case ReplAgentType.Snapshot: return "Snapshot";
-                case ReplAgentType.Merge: return "Merge";
-                default: return "Queue Reader";
+                case ReplAgentType.LogReader: return Loc.Instance["L_Log_Reader_9a46f12b"];
+                case ReplAgentType.Distribution: return Loc.Instance["L_Distribution_1d3c457c"];
+                case ReplAgentType.Snapshot: return Loc.Instance["L_Snapshot_b08ae37e"];
+                case ReplAgentType.Merge: return Loc.Instance["L_Merge_ea8f0d02"];
+                default: return Loc.Instance["L_Queue_Reader_9ba544b2"];
             }
         }
     }
@@ -590,7 +613,7 @@ internal sealed class ReplIssueRow
     public string Detail { get; set; }
     public string Recommendation { get; set; }
 
-    public string SeverityText => Severity == ReplIssueSeverity.Critical ? "CRITICAL" : Severity == ReplIssueSeverity.Warning ? "WARNING" : "INFO";
+    public string SeverityText => Severity == ReplIssueSeverity.Critical ? Loc.Instance["L_CRITICAL_307df92f"] : Severity == ReplIssueSeverity.Warning ? Loc.Instance["L_WARNING_fd3edc64"] : Loc.Instance["L_INFO_9c9cf999"];
 
     public bool IsUnhealthy => Severity == ReplIssueSeverity.Critical;
     public bool IsWarning => Severity == ReplIssueSeverity.Warning;

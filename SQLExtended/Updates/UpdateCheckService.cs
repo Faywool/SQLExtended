@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using Newtonsoft.Json;
 using SQLExtended.Diagnostics;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.Diagnostics;
@@ -148,18 +149,16 @@ internal static class UpdateInfoBar
         shell.GetProperty((int)__VSSPROPID7.VSSPROPID_MainWindowInfoBarHost, out object hostObj);
         if (!(hostObj is IVsInfoBarHost host)) return;
 
-        var label = isRequired
-            ? $"SQLExtended for SSMS {manifest.Version} is required (you have {current}). Close SSMS before installing the download."
-            : $"SQLExtended for SSMS {manifest.Version} is available (you have {current}). Close SSMS before installing the download.";
+        var label = Loc.Instance.Format(isRequired ? "L_SQLExtended_for_SSMS_0_is_required_you_hav_795887d3" : "L_SQLExtended_for_SSMS_0_is_available_you_ha_6cfe81c9", manifest.Version, current);
 
         var actions = new System.Collections.Generic.List<IVsInfoBarActionItem>
         {
-            new InfoBarHyperlink("Download and install", ActionDownload),
+            new InfoBarHyperlink(Loc.Instance["L_Download_and_install_0388ee8f"], ActionDownload),
         };
         if (!string.IsNullOrWhiteSpace(manifest.Notes))
-            actions.Add(new InfoBarHyperlink("Release notes", ActionNotes));
+            actions.Add(new InfoBarHyperlink(Loc.Instance["L_Release_notes_cd5af734"], ActionNotes));
         if (!isRequired)
-            actions.Add(new InfoBarHyperlink("Skip this version", ActionSkip));
+            actions.Add(new InfoBarHyperlink(Loc.Instance["L_Skip_this_version_31996a8b"], ActionSkip));
 
         var model = new InfoBarModel(
             textSpans: new[] { new InfoBarTextSpan(label) },

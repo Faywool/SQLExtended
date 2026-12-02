@@ -1,3 +1,4 @@
+using SQLExtended.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -91,9 +92,10 @@ internal static class AgDiagnostics
         var cluster = snapshot.Cluster;
         if (cluster != null && !string.IsNullOrWhiteSpace(cluster.QuorumState) && !cluster.IsQuorumHealthy)
         {
-            Add(issues, AgIssueSeverity.Critical, "Cluster", cluster.ClusterName ?? "(cluster)",
-                $"Quorum state is {cluster.QuorumState} (quorum type {cluster.QuorumType ?? "unknown"}).",
-                "Every group on this cluster goes offline if quorum is lost. Restore the down members or adjust the quorum configuration (witness / node votes) before doing anything else.");
+            string quorumType = cluster.QuorumType ?? Loc.Instance["L_unknown_50d8b4a9"];
+            Add(issues, AgIssueSeverity.Critical, "Cluster", cluster.ClusterName ?? Loc.Instance["L_cluster_20933b0a"],
+                Loc.Instance.Format("L_Quorum_state_is_0_quorum_type_1_f91ff3f7", cluster.QuorumState, quorumType),
+                Loc.Instance["L_Every_group_on_this_cluster_goes_offline_i_44ed6d2e"]);
         }
 
         foreach (var member in snapshot.ClusterMembers)
@@ -102,10 +104,10 @@ internal static class AgDiagnostics
 
             bool votes = member.QuorumVotes.GetValueOrDefault() > 0;
             Add(issues, votes ? AgIssueSeverity.Critical : AgIssueSeverity.Warning, "Cluster", member.MemberName,
-                $"Cluster member is {member.MemberState} and holds {member.QuorumVotes.GetValueOrDefault()} quorum vote(s).",
+                Loc.Instance.Format("L_Cluster_member_is_0_and_holds_1_quorum_vot_a6a785d2", member.MemberState, member.QuorumVotes.GetValueOrDefault()),
                 votes
-                    ? "A voting member that is down brings the cluster closer to losing quorum. Bring the node or witness back, or remove its vote until it returns."
-                    : "The member is down but holds no vote, so quorum is unaffected. It still cannot host a replica.");
+                    ? Loc.Instance["L_A_voting_member_that_is_down_brings_the_cl_4f614447"]
+                    : Loc.Instance["L_The_member_is_down_but_holds_no_vote_so_qu_4e73fff2"]);
         }
     }
 
@@ -118,14 +120,14 @@ internal static class AgDiagnostics
             if (node.IsUnhealthy)
             {
                 Add(issues, AgIssueSeverity.Critical, "Cluster", subject,
-                    $"Replica is NOT_JOINED to the cluster group (node {node.NodeName}).",
-                    "The replica is configured but is not participating. Check that the SQL Server service is running with Always On enabled on that node and that the cluster group is online.");
+                    Loc.Instance.Format("L_Replica_is_NOT_JOINED_to_the_cluster_group_3f9c0cd0", node.NodeName),
+                    Loc.Instance["L_The_replica_is_configured_but_is_not_parti_18e26bce"]);
             }
             else if (node.IsWarning)
             {
                 Add(issues, AgIssueSeverity.Warning, "Cluster", subject,
-                    $"Join state is {node.JoinState} (node {node.NodeName}).",
-                    "The replica is joined but cannot take part in a failover in this state. It is protecting data, not availability.");
+                    Loc.Instance.Format("L_Join_state_is_0_node_1_f135a167", node.JoinState, node.NodeName),
+                    Loc.Instance["L_The_replica_is_joined_but_cannot_take_part_83b44608"]);
             }
         }
     }
@@ -147,8 +149,8 @@ internal static class AgDiagnostics
             if (anyRoleKnown && !anyPrimary && string.IsNullOrEmpty(group.PrimaryReplica))
             {
                 Add(issues, AgIssueSeverity.Critical, "Replica", group.Name,
-                    "The group has no primary replica — every replica reports RESOLVING.",
-                    "The group is offline to clients. This normally means quorum was lost or a failover is stuck; check the cluster first, then the Errors tab for the lease and role-change events.");
+                    Loc.Instance["L_The_group_has_no_primary_replica_every_rep_30bf9eb9"],
+                    Loc.Instance["L_The_group_is_offline_to_clients_This_norma_eb3574a7"]);
             }
         }
 
@@ -158,46 +160,46 @@ internal static class AgDiagnostics
 
             if (AgReplicaRow.IsBadState(replica.ConnectedState, "CONNECTED"))
             {
-                string error = string.IsNullOrWhiteSpace(replica.LastConnectErrorDescription)
-                    ? ""
-                    : $" Last connect error: {replica.LastConnectErrorDescription.Trim()}";
+                string detail = string.IsNullOrWhiteSpace(replica.LastConnectErrorDescription)
+                    ? Loc.Instance.Format("L_Replica_is_0_3141ee5d", replica.ConnectedState)
+                    : Loc.Instance.Format("L_Replica_is_0_Last_connect_error_1_51f39e37", replica.ConnectedState, replica.LastConnectErrorDescription.Trim());
+                string endpoint = replica.EndpointUrl ?? Loc.Instance["L_endpoint_url_not_reported_9b45375b"];
 
-                Add(issues, AgIssueSeverity.Critical, "Replica", subject,
-                    $"Replica is {replica.ConnectedState}.{error}",
-                    "Nothing is being sent to this replica, so its data loss grows for as long as it stays down. Check the SQL Server service, the endpoint (" + (replica.EndpointUrl ?? "endpoint_url not reported") + ") and the firewall between the nodes.");
+                Add(issues, AgIssueSeverity.Critical, "Replica", subject, detail,
+                    Loc.Instance.Format("L_Nothing_is_being_sent_to_this_replica_so_i_6cab5490", endpoint));
             }
 
             if (AgReplicaRow.IsState(replica.SynchronizationHealth, "NOT_HEALTHY"))
             {
                 Add(issues, AgIssueSeverity.Critical, "Replica", subject,
-                    "Synchronization health is NOT_HEALTHY.",
-                    "At least one database on this replica is not synchronizing. The Databases tab shows which, and the suspend reason if it was suspended.");
+                    Loc.Instance["L_Synchronization_health_is_NOT_HEALTHY_41c8e5c7"],
+                    Loc.Instance["L_At_least_one_database_on_this_replica_is_n_bc4b2ea5"]);
             }
             else if (AgReplicaRow.IsState(replica.SynchronizationHealth, "PARTIALLY_HEALTHY"))
             {
                 Add(issues, AgIssueSeverity.Warning, "Replica", subject,
-                    "Synchronization health is PARTIALLY_HEALTHY.",
-                    "Some databases are behind their target synchronization state — usually a synchronous replica sitting in SYNCHRONIZING. Check the Databases tab.");
+                    Loc.Instance["L_Synchronization_health_is_PARTIALLY_HEALTH_b6dd1fbe"],
+                    Loc.Instance["L_Some_databases_are_behind_their_target_syn_fa96598d"]);
             }
 
             if (AgReplicaRow.IsState(replica.OperationalState, "FAILED", "FAILED_NO_QUORUM"))
             {
                 Add(issues, AgIssueSeverity.Critical, "Replica", subject,
-                    $"Operational state is {replica.OperationalState}.",
-                    "The replica has failed rather than being merely disconnected. FAILED_NO_QUORUM means the node cannot see the cluster.");
+                    Loc.Instance.Format("L_Operational_state_is_0_bef78e2f", replica.OperationalState),
+                    Loc.Instance["L_The_replica_has_failed_rather_than_being_m_22a16ea7"]);
             }
             else if (AgReplicaRow.IsState(replica.OperationalState, "PENDING", "PENDING_FAILOVER", "ONLINE_IN_PROGRESS"))
             {
                 Add(issues, AgIssueSeverity.Warning, "Replica", subject,
-                    $"Operational state is {replica.OperationalState} — the replica is mid-transition.",
-                    "Transitional on its own. If it stays here across several polls, treat it as stuck and check the Errors tab.");
+                    Loc.Instance.Format("L_Operational_state_is_0_the_replica_is_mid_2803cc3d", replica.OperationalState),
+                    Loc.Instance["L_Transitional_on_its_own_If_it_stays_here_a_54a31e65"]);
             }
 
             if (AgReplicaRow.IsBadState(replica.RecoveryHealth, "ONLINE"))
             {
                 Add(issues, AgIssueSeverity.Warning, "Replica", subject,
-                    $"Recovery health is {replica.RecoveryHealth}.",
-                    "One or more databases on the replica are not ONLINE — recovering, restoring, or in a non-ONLINE database state.");
+                    Loc.Instance.Format("L_Recovery_health_is_0_4fe9aff9", replica.RecoveryHealth),
+                    Loc.Instance["L_One_or_more_databases_on_the_replica_are_n_11314fec"]);
             }
         }
     }
@@ -210,41 +212,43 @@ internal static class AgDiagnostics
     {
         foreach (var db in snapshot.Databases)
         {
-            string subject = $"{db.AgName} / {db.DatabaseName} on {db.ReplicaServerName}";
+            string subject = Loc.Instance.Format("L_0_1_on_2_a5ac9b12", db.AgName, db.DatabaseName, db.ReplicaServerName);
             bool isSynchronous = AgReplicaRow.IsState(db.AvailabilityMode, "SYNCHRONOUS_COMMIT");
 
             if (db.IsSuspended == true)
             {
-                Add(issues, AgIssueSeverity.Critical, "Database", subject,
-                    $"Data movement is suspended{(string.IsNullOrWhiteSpace(db.SuspendReason) ? "" : $" ({db.SuspendReason})")}.",
-                    "Nothing is being sent or redone for this database, and the primary's log cannot be truncated while it stays suspended. Resume it once the underlying cause is fixed: ALTER DATABASE … SET HADR RESUME.");
+                string detail = string.IsNullOrWhiteSpace(db.SuspendReason)
+                    ? Loc.Instance["L_Data_movement_is_suspended_5e717809"]
+                    : Loc.Instance.Format("L_Data_movement_is_suspended_0_fb0cf88d", db.SuspendReason);
+                Add(issues, AgIssueSeverity.Critical, "Database", subject, detail,
+                    Loc.Instance["L_Nothing_is_being_sent_or_redone_for_this_d_abf8153d"]);
             }
 
             if (db.IsDatabaseJoined == false)
             {
                 Add(issues, AgIssueSeverity.Warning, "Database", subject,
-                    "The database is in the availability group's configuration but is not joined on this replica.",
-                    "It is not being protected here at all. Join it (ALTER DATABASE … SET HADR AVAILABILITY GROUP) or reseed it.");
+                    Loc.Instance["L_The_database_is_in_the_availability_group_71199983"],
+                    Loc.Instance["L_It_is_not_being_protected_here_at_all_Join_d6f36738"]);
             }
 
             if (AgReplicaRow.IsState(db.SynchronizationState, "NOT_SYNCHRONIZING"))
             {
                 Add(issues, AgIssueSeverity.Critical, "Database", subject,
-                    "Synchronization state is NOT_SYNCHRONIZING.",
-                    "The database is not receiving log. Check the replica's connected state first; if the replica is connected, the Errors tab usually names the reason.");
+                    Loc.Instance["L_Synchronization_state_is_NOT_SYNCHRONIZING_6ef572b4"],
+                    Loc.Instance["L_The_database_is_not_receiving_log_Check_th_e7967a73"]);
             }
             else if (isSynchronous && AgReplicaRow.IsState(db.SynchronizationState, "SYNCHRONIZING") && !db.IsPrimaryReplica)
             {
                 Add(issues, AgIssueSeverity.Warning, "Database", subject,
-                    "A synchronous-commit secondary is SYNCHRONIZING rather than SYNCHRONIZED.",
-                    "Until it catches up there is no zero-data-loss failover target for this database, and the primary is paying commit latency for a replica that cannot honour it.");
+                    Loc.Instance["L_A_synchronous_commit_secondary_is_SYNCHRON_b62862d6"],
+                    Loc.Instance["L_Until_it_catches_up_there_is_no_zero_data_25115579"]);
             }
 
             if (AgReplicaRow.IsBadState(db.DatabaseState, "ONLINE"))
             {
                 Add(issues, AgIssueSeverity.Critical, "Database", subject,
-                    $"Database state is {db.DatabaseState}.",
-                    "The database itself is not online on this replica, which is a different problem from replication being behind.");
+                    Loc.Instance.Format("L_Database_state_is_0_f879e32d", db.DatabaseState),
+                    Loc.Instance["L_The_database_itself_is_not_online_on_this_5bb5b34d"]);
             }
 
             // RPO. Est. data loss is the send queue drained at the current send rate — what an unplanned
@@ -255,22 +259,22 @@ internal static class AgDiagnostics
                 if (rpo > thresholds.RpoCriticalSeconds)
                 {
                     Add(issues, AgIssueSeverity.Critical, "Data loss", subject,
-                        $"Estimated data loss is {Describe(rpo.Value)} ({FormatKb(db.LogSendQueueKb)} of send queue at {FormatKb(db.LogSendRateKbSec)}/s).",
-                        $"Past the {Describe(thresholds.RpoCriticalSeconds)} threshold. Failing over now would lose roughly that much work. Look at network throughput to this replica and at whether the primary is generating log faster than the link can carry.");
+                        Loc.Instance.Format("L_Estimated_data_loss_is_0_1_of_send_queue_a_3162030f", Describe(rpo.Value), FormatKb(db.LogSendQueueKb), FormatKb(db.LogSendRateKbSec)),
+                        Loc.Instance.Format("L_Past_the_0_threshold_Failing_over_now_woul_0d51890e", Describe(thresholds.RpoCriticalSeconds)));
                 }
                 else if (rpo > thresholds.RpoWarningSeconds)
                 {
                     Add(issues, AgIssueSeverity.Warning, "Data loss", subject,
-                        $"Estimated data loss is {Describe(rpo.Value)}.",
-                        $"Above the {Describe(thresholds.RpoWarningSeconds)} warning threshold but still moving. Worth watching the send-queue trend on the Databases tab.");
+                        Loc.Instance.Format("L_Estimated_data_loss_is_0_547195ee", Describe(rpo.Value)),
+                        Loc.Instance.Format("L_Above_the_0_warning_threshold_but_still_mo_6d6fc156", Describe(thresholds.RpoWarningSeconds)));
                 }
             }
 
             if (db.SecondaryLagSeconds.GetValueOrDefault() > thresholds.SecondaryLagWarningSeconds && !db.IsPrimaryReplica)
             {
                 Add(issues, AgIssueSeverity.Warning, "Data loss", subject,
-                    $"Secondary lag is {Describe(db.SecondaryLagSeconds.Value)} behind the primary.",
-                    "This is the server's own measure of how far behind the secondary is, and it is what a read-intent workload on this replica is seeing.");
+                    Loc.Instance.Format("L_Secondary_lag_is_0_behind_the_primary_43ea3822", Describe(db.SecondaryLagSeconds.Value)),
+                    Loc.Instance["L_This_is_the_server_s_own_measure_of_how_fa_d54a6e0a"]);
             }
 
             // A queue that is not draining. Rate zero with a non-empty queue is the interesting shape — a big
@@ -278,21 +282,21 @@ internal static class AgDiagnostics
             if (db.LogSendQueueKb.GetValueOrDefault() > thresholds.SendQueueWarningKb && db.LogSendRateKbSec.GetValueOrDefault() <= 0 && !db.IsPrimaryReplica)
             {
                 Add(issues, AgIssueSeverity.Warning, "Queue", subject,
-                    $"Send queue is {FormatKb(db.LogSendQueueKb)} and the send rate is zero.",
-                    "Log is queued on the primary and nothing is going out. Check the replica's connected state and the transport counters on the Throughput tab (flow control, resent messages).");
+                    Loc.Instance.Format("L_Send_queue_is_0_and_the_send_rate_is_zero_6d45ca7b", FormatKb(db.LogSendQueueKb)),
+                    Loc.Instance["L_Log_is_queued_on_the_primary_and_nothing_i_ce5edb3b"]);
             }
 
             if (db.RedoQueueKb.GetValueOrDefault() > thresholds.RedoQueueWarningKb && db.RedoRateKbSec.GetValueOrDefault() <= 0 && !db.IsPrimaryReplica)
             {
                 Add(issues, AgIssueSeverity.Warning, "Queue", subject,
-                    $"Redo queue is {FormatKb(db.RedoQueueKb)} and the redo rate is zero.",
-                    "Log has arrived but is not being applied. The classic cause is a long-running read query on this readable secondary blocking the redo thread; look for a session holding a schema stability lock there.");
+                    Loc.Instance.Format("L_Redo_queue_is_0_and_the_redo_rate_is_zero_18b1424a", FormatKb(db.RedoQueueKb)),
+                    Loc.Instance["L_Log_has_arrived_but_is_not_being_applied_T_d7d1344e"]);
             }
             else if (db.RedoQueueKb.GetValueOrDefault() > thresholds.RedoQueueWarningKb && !db.IsPrimaryReplica)
             {
                 Add(issues, AgIssueSeverity.Warning, "Queue", subject,
-                    $"Redo queue is {FormatKb(db.RedoQueueKb)}, draining at {FormatKb(db.RedoRateKbSec)}/s ({Describe(db.EstimatedRecoverySeconds)} to catch up).",
-                    "The data is safe — it has been hardened here — but a failover would have to finish this redo before the database comes online, so this is recovery time, not data loss.");
+                    Loc.Instance.Format("L_Redo_queue_is_0_draining_at_1_s_2_to_catch_7e836bf0", FormatKb(db.RedoQueueKb), FormatKb(db.RedoRateKbSec), Describe(db.EstimatedRecoverySeconds)),
+                    Loc.Instance["L_The_data_is_safe_it_has_been_hardened_here_57ec04d6"]);
             }
         }
     }
@@ -339,14 +343,14 @@ internal static class AgDiagnostics
             if (ready.Count == 0)
             {
                 Add(issues, AgIssueSeverity.Critical, "Failover", group.Name,
-                    $"No automatic-failover partner is ready: {string.Join(", ", notReady)}.",
-                    "The group is configured for automatic failover but could not complete one right now — a primary failure would need a manual, potentially data-losing failover. Get the synchronous secondaries back to SYNCHRONIZED.");
+                    Loc.Instance.Format("L_No_automatic_failover_partner_is_ready_0_84798674", string.Join(", ", notReady)),
+                    Loc.Instance["L_The_group_is_configured_for_automatic_fail_a8860f23"]);
             }
             else
             {
                 Add(issues, AgIssueSeverity.Warning, "Failover", group.Name,
-                    $"Automatic failover is possible ({string.Join(", ", ready)} ready) but {string.Join(", ", notReady)} is not.",
-                    "One partner is still ready, so automatic failover would work. The unready replica is not currently protecting anything.");
+                    Loc.Instance.Format("L_Automatic_failover_is_possible_0_ready_but_25ada0f4", string.Join(", ", ready), string.Join(", ", notReady)),
+                    Loc.Instance["L_One_partner_is_still_ready_so_automatic_fa_d0f67bea"]);
             }
         }
     }
@@ -394,14 +398,14 @@ internal static class AgDiagnostics
             if (available < required)
             {
                 Add(issues, AgIssueSeverity.Critical, "Commit quorum", group.Name,
-                    $"The group requires {required} synchronized secondary replica(s) to commit and {available} is available.",
-                    "The primary refuses commits while this is true — writes fail even though the replicas look healthy. Either restore the synchronized secondaries or lower REQUIRED_SYNCHRONIZED_SECONDARIES_TO_COMMIT.");
+                    Loc.Instance.Format("L_The_group_requires_0_synchronized_secondar_4978cdee", required, available),
+                    Loc.Instance["L_The_primary_refuses_commits_while_this_is_4b1662a1"]);
             }
             else if (available == required)
             {
                 Add(issues, AgIssueSeverity.Information, "Commit quorum", group.Name,
-                    $"Exactly {required} synchronized secondary replica(s) available, the minimum required to commit.",
-                    "Working, with no margin: losing one more synchronized secondary stops writes on the primary.");
+                    Loc.Instance.Format("L_Exactly_0_synchronized_secondary_replica_s_1fa5adcb", required),
+                    Loc.Instance["L_Working_with_no_margin_losing_one_more_syn_5f7b560b"]);
             }
         }
     }
@@ -419,14 +423,15 @@ internal static class AgDiagnostics
             if (listener.IsUnhealthy)
             {
                 Add(issues, AgIssueSeverity.Critical, "Listener", subject,
-                    $"Listener IP {listener.IpAddress ?? "(unknown)"} is {listener.StateDescription}.",
-                    "Clients connecting through the listener fail even though replication is fine. Bring the cluster IP resource online; in a multi-subnet listener only the IP for the current primary's subnet should be online, so check that this is not the expected offline one.");
+                    Loc.Instance.Format("L_Listener_IP_0_is_1_52feaa32", listener.IpAddress ?? Loc.Instance["L_unknown_d4bdf564"], listener.StateDescription),
+                    Loc.Instance["L_Clients_connecting_through_the_listener_fa_a469ff8c"]);
             }
             else if (listener.IsConformant == false)
             {
                 Add(issues, AgIssueSeverity.Warning, "Listener", subject,
-                    "The listener is not conformant with the cluster's IP configuration.",
-                    $"SQL Server and the cluster disagree about this listener's IPs (cluster reports: {listener.IpConfigurationFromCluster ?? "not reported"}). Recreate the listener from SQL Server rather than editing the cluster resource directly.");
+                    Loc.Instance["L_The_listener_is_not_conformant_with_the_cl_342a9e11"],
+                    Loc.Instance.Format("L_SQL_Server_and_the_cluster_disagree_about_7c3dd23f", listener.IpConfigurationFromCluster ?? Loc.Instance["L_not_reported_4b71ecf8"])
+                        + " " + Loc.Instance["L_Recreate_the_listener_from_SQL_Server_rath_b7150764"]);
             }
         }
 
@@ -438,8 +443,8 @@ internal static class AgDiagnostics
             // Information, not a warning: a listener is normal but not required, and plenty of groups are
             // reached by node name on purpose. Nothing is broken right now, so it does not earn amber.
             Add(issues, AgIssueSeverity.Information, "Listener", group.Name,
-                "The group has no listener.",
-                "Clients have to connect to a node name directly, so a failover breaks them until they are reconfigured. Read-intent routing also needs a listener to work.");
+                Loc.Instance["L_The_group_has_no_listener_2491ae1a"],
+                Loc.Instance["L_Clients_have_to_connect_to_a_node_name_dir_616f8a06"]);
         }
     }
 
@@ -452,14 +457,14 @@ internal static class AgDiagnostics
             if (string.IsNullOrWhiteSpace(route.ReadOnlyRoutingUrl))
             {
                 Add(issues, AgIssueSeverity.Warning, "Routing", subject,
-                    $"Routing target {route.TargetReplica} has no read_only_routing_url.",
-                    "The routing list looks configured but this entry can never receive a routed connection. Set READ_ONLY_ROUTING_URL on that replica.");
+                    Loc.Instance.Format("L_Routing_target_0_has_no_read_only_routing_d20efebe", route.TargetReplica),
+                    Loc.Instance["L_The_routing_list_looks_configured_but_this_de276f76"]);
             }
             else if (AgReplicaRow.IsState(route.TargetReadableSecondary, "NO"))
             {
                 Add(issues, AgIssueSeverity.Warning, "Routing", subject,
-                    $"Routing target {route.TargetReplica} does not allow read-only connections in the secondary role.",
-                    "Read-intent connections routed here are refused. Set ALLOW_CONNECTIONS = READ_ONLY (or ALL) on that replica.");
+                    Loc.Instance.Format("L_Routing_target_0_does_not_allow_read_only_1a2c2c9e", route.TargetReplica),
+                    Loc.Instance["L_Read_intent_connections_routed_here_are_re_e135b5cb"]);
             }
         }
 
@@ -475,8 +480,8 @@ internal static class AgDiagnostics
             if (isRoutingTarget) continue;
 
             Add(issues, AgIssueSeverity.Information, "Routing", $"{replica.AgName} / {replica.ReplicaServerName}",
-                "Replica accepts read-only connections but is not in any read-only routing list.",
-                "ApplicationIntent=ReadOnly connections through the listener will not be sent here — they stay on the primary. Add it to the primary's READ_ONLY_ROUTING_LIST if that was the intent.");
+                Loc.Instance["L_Replica_accepts_read_only_connections_but_5905cfae"],
+                Loc.Instance["L_ApplicationIntent_ReadOnly_connections_thr_e31abe7b"]);
         }
     }
 
@@ -505,24 +510,24 @@ internal static class AgDiagnostics
             if (!attempt.IsFailed) continue;
 
             string subject = $"{attempt.AgName} / {attempt.DatabaseName}";
-            string failure = attempt.FailureState ?? "unknown";
-            if (attempt.ErrorCode.GetValueOrDefault() != 0) failure += $" (error {attempt.ErrorCode})";
-            string started = attempt.StartTime != null ? $", started {attempt.StartTime:yyyy-MM-dd HH:mm}" : "";
+            string failure = attempt.FailureState ?? Loc.Instance["L_unknown_50d8b4a9"];
+            if (attempt.ErrorCode.GetValueOrDefault() != 0) failure = Loc.Instance.Format("L_0_error_1_6990bf94", failure, attempt.ErrorCode);
+            string started = attempt.StartTime != null ? Loc.Instance.Format("L_started_0_yyyy_MM_dd_HH_mm_ceb45e9c", attempt.StartTime) : "";
 
             bool? joined = IsJoinedOnEverySecondary(snapshot, attempt);
 
             if (attempt.IsCompleted || joined == true)
             {
                 Add(issues, AgIssueSeverity.Information, "Seeding", subject,
-                    $"A seeding attempt failed ({failure}) after {attempt.NumberOfAttempts} attempt(s){started}, but the database is seeded and joined now.",
-                    "Nothing to do — this is history, not a current problem. sys.dm_hadr_automatic_seeding keeps every attempt until the instance restarts, so a failure a later attempt fixed stays listed on the Seeding tab. The database being joined on every secondary is the proof the seed landed; the Databases tab shows it.");
+                    Loc.Instance.Format("L_A_seeding_attempt_failed_0_after_1_attempt_27d4e629", failure, attempt.NumberOfAttempts, started),
+                    Loc.Instance["L_Nothing_to_do_this_is_history_not_a_curren_e83bc1d3"]);
                 continue;
             }
 
+            string key = joined == null ? "L_The_most_recent_seeding_attempt_failed_0_a_9fd0b7e2" : "L_The_most_recent_seeding_attempt_failed_0_a_3c04b6f9";
             Add(issues, AgIssueSeverity.Warning, "Seeding", subject,
-                $"The most recent seeding attempt failed: {failure} after {attempt.NumberOfAttempts} attempt(s){started}."
-                    + (joined == null ? " Whether the database is joined on the secondaries could not be seen from this connection." : ""),
-                "The database is not seeded to that replica. Check, in order: it already exists on the target; the primary's data and log directories have no counterpart there; free disk space; the replica is not SEEDING_MODE = AUTOMATIC; the group has not been granted CREATE ANY DATABASE on the secondary (ALTER AVAILABILITY GROUP … GRANT CREATE ANY DATABASE, run there, not on the primary); or the database uses something seeding cannot carry — TDE without the certificate restored, or memory-optimized or FILESTREAM filegroups.");
+                Loc.Instance.Format(key, failure, attempt.NumberOfAttempts, started),
+                Loc.Instance["L_The_database_is_not_seeded_to_that_replica_1c371d71"]);
         }
 
         // dm_hadr_physical_seeding_stats keeps recent transfers too, and end_time_utc is what separates one still
@@ -535,14 +540,14 @@ internal static class AgDiagnostics
             if (seed.EndTimeUtc != null)
             {
                 Add(issues, AgIssueSeverity.Information, "Seeding", subject,
-                    $"A seeding transfer that has since finished reported: {seed.FailureMessage.Trim()}",
-                    "The transfer is no longer running, so this is the record of a completed attempt rather than a live failure. Confirm the database is joined on that replica from the Databases tab; if it is, there is nothing to do.");
+                    Loc.Instance.Format("L_A_seeding_transfer_that_has_since_finished_bc75da31", seed.FailureMessage.Trim()),
+                    Loc.Instance["L_The_transfer_is_no_longer_running_so_this_bbdcd337"]);
                 continue;
             }
 
             Add(issues, AgIssueSeverity.Warning, "Seeding", subject,
-                "In-flight seeding reported: " + seed.FailureMessage.Trim(),
-                "The transfer is still running and has reported a failure. Watch the percentage on the Seeding tab; if it stops advancing the seed has stalled.");
+                Loc.Instance.Format("L_In_flight_seeding_reported_0_66b013c6", seed.FailureMessage.Trim()),
+                Loc.Instance["L_The_transfer_is_still_running_and_has_repo_20dd3e94"]);
         }
     }
 
@@ -583,19 +588,23 @@ internal static class AgDiagnostics
             if (delay == null || delay <= thresholds.CommitDelayWarningMs) continue;
 
             Add(issues, AgIssueSeverity.Warning, "Commit latency", row.DatabaseName,
-                $"Synchronous commit is adding about {delay.Value:N1} ms per transaction ({row.MirroredWriteTransactionsPerSec:N0} mirrored commits/s).",
-                $"Above the {thresholds.CommitDelayWarningMs:N0} ms threshold. Every write on the primary waits for the synchronous secondary to harden its log, so this is network round-trip plus that replica's log-write latency — check both before blaming the workload.");
+                Loc.Instance.Format("L_Synchronous_commit_is_adding_about_0_N1_ms_ff1c2683", delay.Value, row.MirroredWriteTransactionsPerSec),
+                Loc.Instance.Format("L_Above_the_0_N0_ms_threshold_Every_write_on_50b63b94", thresholds.CommitDelayWarningMs));
         }
 
         foreach (var row in snapshot.Transport.Where(t => t.IsWarning))
         {
-            var parts = new List<string>();
-            if (row.FlowControlTimeMsPerSec.GetValueOrDefault() > 0) parts.Add($"{row.FlowControlTimeMsPerSec:N0} ms/s in flow control");
-            if (row.ResentMessagesPerSec.GetValueOrDefault() > 0) parts.Add($"{row.ResentMessagesPerSec:N1} resent messages/s");
+            bool flow = row.FlowControlTimeMsPerSec.GetValueOrDefault() > 0;
+            bool resent = row.ResentMessagesPerSec.GetValueOrDefault() > 0;
 
-            Add(issues, AgIssueSeverity.Warning, "Transport", row.Instance,
-                "Transport is throttling: " + string.Join(", ", parts) + ".",
-                "The link, not the workload, is setting the pace — log sends are being held back or retried. Look at network bandwidth and packet loss between the replicas before tuning anything on the server.");
+            string detail = flow && resent
+                ? Loc.Instance.Format("L_Transport_is_throttling_0_N0_ms_s_in_flow_4f41d0b6", row.FlowControlTimeMsPerSec, row.ResentMessagesPerSec)
+                : flow
+                    ? Loc.Instance.Format("L_Transport_is_throttling_0_N0_ms_s_in_flow_3e9f8f1e", row.FlowControlTimeMsPerSec)
+                    : Loc.Instance.Format("L_Transport_is_throttling_0_N1_resent_messag_e7e89c55", row.ResentMessagesPerSec);
+
+            Add(issues, AgIssueSeverity.Warning, "Transport", row.Instance, detail,
+                Loc.Instance["L_The_link_not_the_workload_is_setting_the_p_7dd08bda"]);
         }
     }
 
@@ -603,9 +612,9 @@ internal static class AgDiagnostics
     {
         if (caps != null && !caps.IsHealthSessionRunning)
         {
-            Add(issues, AgIssueSeverity.Information, "Diagnostics", caps.ServerName ?? "(server)",
-                "The AlwaysOn_health extended-event session is not running.",
-                "The Errors tab has nothing to read, and the history that explains a past failover is not being recorded. Start it in Object Explorer under Management > Extended Events, and set it to start automatically.");
+            Add(issues, AgIssueSeverity.Information, "Diagnostics", caps.ServerName ?? Loc.Instance["L_server_a8441eb3"],
+                Loc.Instance["L_The_AlwaysOn_health_extended_event_session_1c831eeb"],
+                Loc.Instance["L_The_Errors_tab_has_nothing_to_read_and_the_4b9f2071"]);
         }
 
         // Backup preference that cannot be honoured: SECONDARY_ONLY with no eligible secondary means the
@@ -621,8 +630,8 @@ internal static class AgDiagnostics
             if (secondaries.Count == 0 || secondaries.All(r => r.BackupPriority.GetValueOrDefault() == 0))
             {
                 Add(issues, AgIssueSeverity.Warning, "Backups", group.Name,
-                    "Automated backup preference is SECONDARY_ONLY but no secondary is an eligible backup target.",
-                    "sys.fn_hadr_backup_is_preferred_replica returns 0 everywhere, so a backup job that honours the preference skips every replica and the databases go unbacked-up. Give a secondary a non-zero backup priority, or change the preference.");
+                    Loc.Instance["L_Automated_backup_preference_is_SECONDARY_O_43dd8eb2"],
+                    Loc.Instance["L_sys_fn_hadr_backup_is_preferred_replica_re_d2f0fff0"]);
             }
         }
     }
@@ -638,19 +647,19 @@ internal static class AgDiagnostics
     {
         if (issues.Any(i => i.Severity != AgIssueSeverity.Information)) return;
 
-        string scope = $"{snapshot.Groups.Count} group(s), {snapshot.Replicas.Count} replica(s), {snapshot.Databases.Count} database replica(s)";
-        string detail = $"No problems found across {scope}.";
+        string scope = Loc.Instance.Format("L_0_group_s_1_replica_s_2_database_replica_s_345674c3", snapshot.Groups.Count, snapshot.Replicas.Count, snapshot.Databases.Count);
+        string detail = Loc.Instance.Format("L_No_problems_found_across_0_07537413", scope);
 
         bool onSecondary = !string.IsNullOrEmpty(snapshot.LocalRole) && !AgReplicaRow.IsState(snapshot.LocalRole, "PRIMARY");
         string recommendation = onSecondary
-            ? "Checked: quorum, replica connection and health, database synchronization, data loss and queue estimates, failover readiness, commit quorum, listeners, routing, seeding and commit latency. This connection is to a secondary, so the states only the primary reports were not visible — connect to the primary for the complete picture."
-            : "Checked: quorum, replica connection and health, database synchronization, data loss and queue estimates, failover readiness, commit quorum, listeners, routing, seeding and commit latency.";
+            ? Loc.Instance["L_Checked_quorum_replica_connection_and_heal_c289f573"]
+            : Loc.Instance["L_Checked_quorum_replica_connection_and_heal_e864e6c9"];
 
         issues.Insert(0, new AgIssueRow
         {
             Severity = AgIssueSeverity.Information,
             Area = "Summary",
-            Subject = snapshot.ServerName ?? "(server)",
+            Subject = snapshot.ServerName ?? Loc.Instance["L_server_a8441eb3"],
             Detail = detail,
             Recommendation = recommendation
         });
@@ -662,8 +671,8 @@ internal static class AgDiagnostics
 
     private static string Describe(double? seconds)
     {
-        if (seconds == null || double.IsNaN(seconds.Value) || double.IsInfinity(seconds.Value) || seconds < 0) return "an unknown time";
-        if (seconds < 1) return "under a second";
+        if (seconds == null || double.IsNaN(seconds.Value) || double.IsInfinity(seconds.Value) || seconds < 0) return Loc.Instance["L_an_unknown_time_e5d8e78c"];
+        if (seconds < 1) return Loc.Instance["L_under_a_second_85e04037"];
         if (seconds < 60) return $"{seconds.Value:N0}s";
         if (seconds < 3600) return TimeSpan.FromSeconds(seconds.Value).ToString(@"m\m\ ss\s");
         if (seconds < 86400) return TimeSpan.FromSeconds(seconds.Value).ToString(@"h\h\ mm\m");
@@ -672,7 +681,7 @@ internal static class AgDiagnostics
 
     private static string FormatKb(long? kb)
     {
-        if (kb == null) return "unknown";
+        if (kb == null) return Loc.Instance["L_unknown_50d8b4a9"];
         double value = kb.Value;
         if (value >= 1024d * 1024d) return (value / (1024d * 1024d)).ToString("N2") + " GB";
         if (value >= 1024d) return (value / 1024d).ToString("N1") + " MB";

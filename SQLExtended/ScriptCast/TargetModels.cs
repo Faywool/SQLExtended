@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ScriptCast;
 
@@ -42,7 +43,14 @@ internal sealed class TargetDatabase(TargetServer server, string name, bool isSy
 
     public bool IsVisible { get => _isVisible; set { if (_isVisible == value) return; _isVisible = value; Raise(); } }
 
-    public string Note => IsMissing ? (Server.IsConnected ? "not on this server" : "") : IsSystem ? "system" : "";
+    public string Note
+    {
+        get
+        {
+            if (IsMissing) return Server.IsConnected ? Loc.Instance["L_not_on_this_server_ca29bcef"] : "";
+            return IsSystem ? Loc.Instance["L_system_317f1e76"] : "";
+        }
+    }
 }
 
 /// <summary>A server row: connected in Object Explorer, or named by the loaded Cast List and not connected.</summary>
@@ -78,11 +86,11 @@ internal sealed class TargetServer : Notifier
     {
         get
         {
-            if (!IsConnected) return "not connected";
-            if (IsLoading) return "loading…";
-            if (HasError) return "could not list databases";
+            if (!IsConnected) return Loc.Instance["L_not_connected_394b08fe"];
+            if (IsLoading) return Loc.Instance["L_loading_fd3e3d92"];
+            if (HasError) return Loc.Instance["L_could_not_list_databases_147c31d4"];
             int total = Databases.Count(d => !d.IsMissing), ticked = Databases.Count(d => d.IsChecked);
-            return ticked == 0 ? $"{total}" : $"{ticked} of {total}";
+            return ticked == 0 ? $"{total}" : Loc.Instance.Format("L_Selected_0_of_1_4cc8e086", ticked, total);
         }
     }
 

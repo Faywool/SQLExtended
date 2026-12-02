@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
+using SQLExtended.Localization;
 using SQLExtended.SchemaCompare.UI;
 
 namespace SQLExtended.SchemaCompare.Shell;
@@ -58,9 +59,9 @@ internal sealed class ShellCompareHost : ICompareHost
         message = null;
         if (!_settings.LoginFor(server).NeedsPassword) return true;
 
-        var dialog = new ConnectWindow(_settings, source, $"Enter the password for {server}.") { Owner = owner };
+        var dialog = new ConnectWindow(_settings, source, Loc.Instance.Format("L_Enter_the_password_for_0_4699a9f6", server)) { Owner = owner };
         if (dialog.ShowDialog() == true) return true;
-        message = "Compare cancelled: no password given.";
+        message = Loc.Instance["L_Compare_cancelled_no_password_given_4395beb6"];
         return false;
     }
 

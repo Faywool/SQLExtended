@@ -5,6 +5,7 @@ using System.Windows.Media;
 using Microsoft.Data.SqlClient;
 using Microsoft.VisualStudio.Shell;
 using SQLExtended.Cache;
+using SQLExtended.Localization;
 using SQLExtended.SchemaCompare.UI;
 using SQLExtended.Theme;
 
@@ -76,7 +77,7 @@ internal sealed class SsmsCompareHost : ICompareHost
             return true;
         }
 
-        message = $"No connection to {server} in SSMS yet. Connect a query window (or Object Explorer) to it, then compare again.";
+        message = Loc.Instance.Format("L_No_connection_to_0_in_SSMS_yet_Connect_a_q_c4481f35", server);
         return false;
     }
 

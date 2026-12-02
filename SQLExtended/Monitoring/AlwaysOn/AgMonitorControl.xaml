@@ -241,7 +241,7 @@
                                   Visibility="Collapsed">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="{loc:Loc L_Availability_group_d9bc9980}" Binding="{Binding AgName}" Width="140"/>
-                                <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="150"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabaseName}" Width="150"/>
                                 <DataGridTextColumn Header="{loc:Loc L_Replica_7a1b287d}" Binding="{Binding ReplicaServerName}" Width="150"/>
                                 <DataGridTemplateColumn Header="{loc:Loc L_Sync_state_2fbdf701}" Width="130" SortMemberPath="SynchronizationState">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -378,7 +378,7 @@
                 <DataGrid x:Name="DatabaseGrid" Style="{StaticResource MonitorGrid}" RowHeight="26">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="{loc:Loc L_Availability_group_d9bc9980}" Binding="{Binding AgName}" Width="125"/>
-                        <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="145"/>
+                        <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabaseName}" Width="145"/>
                         <DataGridTextColumn Header="{loc:Loc L_Replica_7a1b287d}" Binding="{Binding ReplicaServerName}" Width="145"/>
                         <DataGridTextColumn Header="{loc:Loc L_Primary_a9a96ec0}" Binding="{Binding IsPrimaryReplica, Converter={StaticResource Glyph}}" Width="60"/>
                         <!-- Availability mode is what decides whether SYNCHRONIZING is a warning or the norm. -->
@@ -432,7 +432,7 @@
                         <DataGridTextColumn Header="{loc:Loc L_Est_recovery_ac0636dd}" Binding="{Binding EstimatedRecoverySeconds, Converter={StaticResource Secs}}"
                                             Width="100" ElementStyle="{StaticResource NumCell}"/>
 
-                        <DataGridTextColumn Header="Lag" Binding="{Binding SecondaryLagSeconds, Converter={StaticResource Secs}}" Width="75"
+                        <DataGridTextColumn Header="{loc:Loc L_Lag_215953ae}" Binding="{Binding SecondaryLagSeconds, Converter={StaticResource Secs}}" Width="75"
                                             ElementStyle="{StaticResource NumCell}"/>
                         <DataGridTextColumn Header="{loc:Loc L_Last_commit_d0cac73d}" Binding="{Binding LastCommitTime, Converter={StaticResource Ts}}" Width="135"/>
                         <DataGridTextColumn Header="{loc:Loc L_DB_state_a04f372b}" Binding="{Binding DatabaseState, Converter={StaticResource Dash}}" Width="105"/>
@@ -471,7 +471,7 @@
 
                     <DataGrid x:Name="ThroughputGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="170"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabaseName}" Width="170"/>
                             <DataGridTextColumn Header="{loc:Loc L_Commit_delay_txn_872f52b5}" Binding="{Binding AvgCommitDelayMs, Converter={StaticResource Ms}}" Width="125"
                                                 ElementStyle="{StaticResource NumCell}"/>
                             <DataGridTextColumn Header="{loc:Loc L_Mirrored_commits_4fd354cb}" Binding="{Binding MirroredWriteTransactionsPerSec, Converter={StaticResource PerSec}}" Width="120"
@@ -768,7 +768,7 @@
                         <DataGrid x:Name="AutoSeedGrid" Style="{StaticResource MonitorGrid}" MaxHeight="320">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="{loc:Loc L_Availability_group_d9bc9980}" Binding="{Binding AgName, Converter={StaticResource Dash}}" Width="140"/>
-                                <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="160"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabaseName}" Width="160"/>
                                 <DataGridTextColumn Header="{loc:Loc L_Source_6da13add}" Binding="{Binding IsSource, Converter={StaticResource Glyph}}" Width="60"/>
                                 <DataGridTemplateColumn Header="{loc:Loc L_State_a7250206}" Width="150" SortMemberPath="CurrentState">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -814,14 +814,14 @@
 
                     <DataGrid x:Name="EventGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="When" Binding="{Binding EventTimeLocal, Converter={StaticResource Ts}}" Width="145"/>
+                            <DataGridTextColumn Header="{loc:Loc L_When_769bb19e}" Binding="{Binding EventTimeLocal, Converter={StaticResource Ts}}" Width="145"/>
                             <DataGridTextColumn Header="{loc:Loc L_Event_ad8919ac}" Binding="{Binding EventName}" Width="230"/>
                             <DataGridTextColumn Header="{loc:Loc L_Error_7f2f6a15}" Binding="{Binding ErrorNumber, Converter={StaticResource Dash}}" Width="70"
                                                 ElementStyle="{StaticResource NumCell}"/>
                             <DataGridTextColumn Header="{loc:Loc L_Sev_485402a3}" Binding="{Binding Severity, Converter={StaticResource Dash}}" Width="55"
                                                 ElementStyle="{StaticResource NumCell}"/>
                             <DataGridTextColumn Header="{loc:Loc L_Availability_group_d9bc9980}" Binding="{Binding AgName, Converter={StaticResource Dash}}" Width="130"/>
-                            <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="140"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="140"/>
                             <DataGridTextColumn Header="{loc:Loc L_Replica_7a1b287d}" Binding="{Binding ReplicaServerName, Converter={StaticResource Dash}}" Width="140"/>
                             <DataGridTextColumn Header="{loc:Loc L_Message_68f4145f}" Binding="{Binding Message, Converter={StaticResource Dash}}" Width="*"/>
                         </DataGrid.Columns>

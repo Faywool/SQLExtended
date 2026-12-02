@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Monitoring.Replication;
 
@@ -217,12 +218,12 @@ CROSS APPLY (SELECT name FROM sys.all_columns WHERE object_id = OBJECT_ID(N'dbo.
     /// <summary>A one-line description of the roles found, for the Overview and the status bar.</summary>
     public string DescribeRoles()
     {
-        if (!HasAnyRole) return "no replication role";
+        if (!HasAnyRole) return Loc.Instance["L_No_replication_role_8f42b08d"];
 
         var parts = new System.Collections.Generic.List<string>();
-        if (IsDistributor) parts.Add("distributor (" + DistributionDatabase + ")");
-        if (IsPublisher) parts.Add($"publisher ({PublishedDatabaseCount + MergePublishedDatabaseCount} database(s))");
-        if (IsSubscriber) parts.Add($"subscriber ({SubscribedDatabaseCount} database(s))");
+        if (IsDistributor) parts.Add(Loc.Instance.Format("L_Distributor_0_c7b07f30", DistributionDatabase));
+        if (IsPublisher) parts.Add(Loc.Instance.Format("L_Publisher_0_database_s_88459d51", PublishedDatabaseCount + MergePublishedDatabaseCount));
+        if (IsSubscriber) parts.Add(Loc.Instance.Format("L_Subscriber_0_database_s_4e49bb9b", SubscribedDatabaseCount));
         return string.Join(", ", parts);
     }
 

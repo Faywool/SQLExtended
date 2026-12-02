@@ -1,4 +1,5 @@
 using Microsoft.Data.SqlClient;
+using SQLExtended.Localization;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -110,19 +111,19 @@ internal static partial class ReplQueryService
             if (agentId != null)
             {
                 try { await ReadAgentIdentityAsync(conn, type, agentId.Value, detail, ct).ConfigureAwait(false); }
-                catch (Exception ex) when (ex is not OperationCanceledException) { detail.Warnings.Add("agent: " + ex.Message); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { detail.Warnings.Add(Loc.Instance.Format("L_agent_0_2af9ac89", ex.Message)); }
             }
 
             if (historyTable != null)
             {
                 try { await ReadAgentHistoryAsync(conn, caps, historyTable, agentId.Value, detail, ct).ConfigureAwait(false); }
-                catch (Exception ex) when (ex is not OperationCanceledException) { detail.Warnings.Add("history: " + ex.Message); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { detail.Warnings.Add(Loc.Instance.Format("L_history_0_bdbc6a71", ex.Message)); }
             }
 
             if (caps.HasReplErrors)
             {
                 try { await ReadErrorChainAsync(conn, caps, historyTable, agentId, extraErrorId, detail, ct).ConfigureAwait(false); }
-                catch (Exception ex) when (ex is not OperationCanceledException) { detail.Warnings.Add("errors: " + ex.Message); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { detail.Warnings.Add(Loc.Instance.Format("L_errors_0_84be6ba7", ex.Message)); }
             }
         }
 
@@ -293,13 +294,13 @@ EXEC sys.sp_browsereplcmds
 
         if (!IsMeaningfulSeqno(seqno))
         {
-            result.Problem = "The error has no transaction sequence number — the agent failed before it reached a command (a login, path or snapshot problem rather than a data one).";
+            result.Problem = Loc.Instance["L_The_error_has_no_transaction_sequence_numb_f2accdd6"];
             return result;
         }
 
         if (detail.PublisherDatabaseId == null)
         {
-            result.Problem = "Could not work out the publisher database id, which sp_browsereplcmds needs to find the command without scanning MSrepl_commands.";
+            result.Problem = Loc.Instance["L_Could_not_work_out_the_publisher_database_2b70361d"];
             return result;
         }
 
@@ -382,8 +383,8 @@ WHERE a.article_id = @article_id AND a.publisher_db = @publisher_db AND (@publis
         result.CommandText = text.Length == 0 ? null : text.ToString();
         if (result.CommandText == null)
             result.Problem = result.CommandsInTransaction == 0
-                ? "The transaction is no longer in MSrepl_commands — distribution cleanup has removed it, or the subscription was reinitialized since."
-                : $"Command {commandId} was not among the {result.CommandsInTransaction} command(s) of that transaction.";
+                ? Loc.Instance["L_The_transaction_is_no_longer_in_MSrepl_com_5668f9e3"]
+                : Loc.Instance.Format("L_Command_0_was_not_among_the_1_command_s_of_665480d6", commandId, result.CommandsInTransaction);
 
         return result;
     }

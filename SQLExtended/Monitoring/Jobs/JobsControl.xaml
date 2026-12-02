@@ -229,7 +229,7 @@
                             <DataGridTextColumn Header="#" Binding="{Binding StepId}" Width="45" ElementStyle="{StaticResource NumCell}"/>
                             <DataGridTextColumn Header="{loc:Loc L_Step_dc416e10}" Binding="{Binding StepName}" Width="240"/>
                             <DataGridTextColumn Header="{loc:Loc L_Subsystem_b1a08168}" Binding="{Binding Subsystem, Converter={StaticResource Dash}}" Width="110"/>
-                            <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="130"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="130"/>
                             <DataGridTextColumn Header="{loc:Loc L_Run_as_dcbff7a7}" Binding="{Binding ProxyName, Converter={StaticResource Dash}}" Width="120"/>
                             <DataGridTextColumn Header="{loc:Loc L_On_success_587fdc7f}" Binding="{Binding OnSuccessAction}" Width="130"/>
                             <DataGridTextColumn Header="{loc:Loc L_On_failure_a4960115}" Binding="{Binding OnFailAction}" Width="130"/>
@@ -273,7 +273,7 @@
 
                     <DataGrid x:Name="HistoryGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="When" Binding="{Binding RunDate, Converter={StaticResource Ts}}" Width="150"/>
+                            <DataGridTextColumn Header="{loc:Loc L_When_769bb19e}" Binding="{Binding RunDate, Converter={StaticResource Ts}}" Width="150"/>
                             <DataGridTextColumn Header="{loc:Loc L_Step_dc416e10}" Binding="{Binding StepLabel}" Width="240"/>
 
                             <DataGridTemplateColumn Header="{loc:Loc L_Outcome_d3f06106}" Width="110" SortMemberPath="RunStatusText">

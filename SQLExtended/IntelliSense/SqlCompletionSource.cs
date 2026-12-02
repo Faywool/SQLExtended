@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.Threading;
 using SQLExtended.Cache;
 using SQLExtended.Cache.Models;
 using SQLExtended.Formatting;
+using SQLExtended.Localization;
 using SQLExtended.Snippets;
 using System;
 using System.Collections.Generic;
@@ -27,27 +28,29 @@ namespace SQLExtended.IntelliSense;
 internal sealed class SqlCompletionSource : IAsyncCompletionSource
 {
     private static readonly ImmutableArray<CompletionFilter> TableFilter =
-        ImmutableArray.Create(new CompletionFilter("Tables", "T", new ImageElement(CompletionIcons.Table.ToImageId())));
+        ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Tables_193daf13"], "T", new ImageElement(CompletionIcons.Table.ToImageId())));
     private static readonly ImmutableArray<CompletionFilter> ViewFilter =
-        ImmutableArray.Create(new CompletionFilter("Views", "V", new ImageElement(CompletionIcons.View.ToImageId())));
+        ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Views_24be6128"], "V", new ImageElement(CompletionIcons.View.ToImageId())));
     private static readonly ImmutableArray<CompletionFilter> LinkedServerFilter =
-        ImmutableArray.Create(new CompletionFilter("Linked servers", "L", new ImageElement(CompletionIcons.LinkedServer.ToImageId())));
+        ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Linked_servers_30b21d47"], "L", new ImageElement(CompletionIcons.LinkedServer.ToImageId())));
     private static readonly ImmutableArray<CompletionFilter> SynonymFilter =
-        ImmutableArray.Create(new CompletionFilter("Synonyms", "Y", new ImageElement(CompletionIcons.Synonym.ToImageId())));
+        ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Synonyms_275759b4"], "Y", new ImageElement(CompletionIcons.Synonym.ToImageId())));
     private static readonly ImmutableArray<CompletionFilter> ColumnFilter =
-        ImmutableArray.Create(new CompletionFilter("Columns", "C", new ImageElement(CompletionIcons.Column.ToImageId())));
+        ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Columns_cf723c59"], "C", new ImageElement(CompletionIcons.Column.ToImageId())));
     private static readonly ImmutableArray<CompletionFilter> ProcFilter =
-        ImmutableArray.Create(new CompletionFilter("Procedures", "P", new ImageElement(CompletionIcons.StoredProcedure.ToImageId())));
+        ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Procedures_d682fc9d"], "P", new ImageElement(CompletionIcons.StoredProcedure.ToImageId())));
     private static readonly ImmutableArray<CompletionFilter> FunctionFilter =
-        ImmutableArray.Create(new CompletionFilter("Functions", "F", new ImageElement(CompletionIcons.ScalarFunction.ToImageId())));
+        ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Functions_2b961dea"], "F", new ImageElement(CompletionIcons.ScalarFunction.ToImageId())));
     private static readonly ImmutableArray<CompletionFilter> KeywordFilter =
-        ImmutableArray.Create(new CompletionFilter("Keywords", "K", new ImageElement(CompletionIcons.Keyword.ToImageId())));
+        ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Keywords_f530db58"], "K", new ImageElement(CompletionIcons.Keyword.ToImageId())));
+    private static readonly CompletionFilter SnippetFilterItem =
+        new CompletionFilter(Loc.Instance["L_Snippets_ae05fb5b"], "S", new ImageElement(CompletionIcons.Snippet.ToImageId()));
     private static readonly ImmutableArray<CompletionFilter> SnippetFilter =
-        ImmutableArray.Create(new CompletionFilter("Snippets", "S", new ImageElement(CompletionIcons.Snippet.ToImageId())));
+        ImmutableArray.Create(SnippetFilterItem);
     private static readonly ImmutableArray<CompletionFilter> DatabaseFilter =
-        ImmutableArray.Create(new CompletionFilter("Databases", "D", new ImageElement(CompletionIcons.Database.ToImageId())));
+        ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Databases_d9df769b"], "D", new ImageElement(CompletionIcons.Database.ToImageId())));
     private static readonly ImmutableArray<CompletionFilter> SchemaFilter =
-        ImmutableArray.Create(new CompletionFilter("Schemas", "H", new ImageElement(CompletionIcons.Schema.ToImageId())));
+        ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Schemas_db77ed06"], "H", new ImageElement(CompletionIcons.Schema.ToImageId())));
     private static readonly ImmutableArray<CompletionFilter> EmptyFilters = ImmutableArray<CompletionFilter>.Empty;
 
     // --- Current-window local tables (#temp, ##global, @tableVar) ---
@@ -238,21 +241,21 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
             // ALTER clauses need no connection
             if (analysis.Type == SqlContextAnalyzer.CompletionType.AlterTarget)
-                return BuildAlterClauseCompletion(SqlAlterCommands.Targets, "ALTER target");
+                return BuildAlterClauseCompletion(SqlAlterCommands.Targets, Loc.Instance["L_ALTER_target_670df612"]);
             if (analysis.Type == SqlContextAnalyzer.CompletionType.AlterTableAction)
-                return BuildAlterClauseCompletion(SqlAlterCommands.TableActions, "ALTER TABLE action");
+                return BuildAlterClauseCompletion(SqlAlterCommands.TableActions, Loc.Instance["L_ALTER_TABLE_action_801dc1a7"]);
             if (analysis.Type == SqlContextAnalyzer.CompletionType.AlterIndexAction)
-                return BuildAlterClauseCompletion(SqlAlterCommands.IndexActions, "ALTER INDEX action");
+                return BuildAlterClauseCompletion(SqlAlterCommands.IndexActions, Loc.Instance["L_ALTER_INDEX_action_9dc4f7cb"]);
             if (analysis.Type == SqlContextAnalyzer.CompletionType.AlterIndexName)
-                return BuildAlterClauseCompletion(SqlAlterCommands.IndexNameHints, "index");
+                return BuildAlterClauseCompletion(SqlAlterCommands.IndexNameHints, Loc.Instance["L_index_e540cdd1"]);
 
             // OPTION ( … ) query hints and USE HINT names need no connection either
             if (analysis.Type == SqlContextAnalyzer.CompletionType.QueryHint)
-                return BuildAlterClauseCompletion(SqlQueryHints.Hints, "query hint");
+                return BuildAlterClauseCompletion(SqlQueryHints.Hints, Loc.Instance["L_query_hint_5c37ffc5"]);
             if (analysis.Type == SqlContextAnalyzer.CompletionType.UseHintName)
                 return BuildUseHintNameCompletion();
             if (analysis.Type == SqlContextAnalyzer.CompletionType.TableHint)
-                return BuildAlterClauseCompletion(SqlQueryHints.TableHints, "table hint");
+                return BuildAlterClauseCompletion(SqlQueryHints.TableHints, Loc.Instance["L_table_hint_ebb04685"]);
 
             // All other completions need a connection + cache
             string connectionString = null;
@@ -379,7 +382,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
         {
             var fn = SqlBuiltInFunctions.Find(fnName);
             if (fn != null)
-                return Task.FromResult<object>($"{fn.Signature}\n{fn.Category} function, returns {fn.ReturnType}.\n\n{fn.Description}");
+                return Task.FromResult<object>($"{fn.Signature}\n{Loc.Instance.Format("L_0_function_returns_1_8b687f4e", fn.Category, fn.ReturnType)}\n\n{fn.Description}");
         }
 
         // Show syntax + description for DBCC command items
@@ -391,12 +394,12 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 string syntax = string.IsNullOrEmpty(cmd.Syntax)
                     ? $"DBCC {cmd.Name}"
                     : $"DBCC {cmd.Name} {cmd.Syntax}";
-                return Task.FromResult<object>($"{syntax}\n{cmd.Category} command.\n\n{cmd.Description}");
+                return Task.FromResult<object>($"{syntax}\n{Loc.Instance.Format("L_0_command_2e7541c4", cmd.Category)}\n\n{cmd.Description}");
             }
         }
 
         // Show snippet description and resolved body preview for snippet items
-        if (item.Filters.Length > 0 && item.Filters[0].DisplayText == "Snippets")
+        if (item.Filters.Length > 0 && ReferenceEquals(item.Filters[0], SnippetFilterItem))
         {
             var snippet = SnippetManager.Instance.FindByCode(item.DisplayText);
             if (snippet != null)
@@ -521,7 +524,9 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
     /// <summary>"Synonym → [db].[dbo].[Target]", or plain "Synonym" if the target was never read.</summary>
     private static string SynonymSuffix(CachedObject synonym) =>
-        string.IsNullOrEmpty(synonym.BaseObjectName) ? "Synonym" : $"Synonym \u2192 {synonym.BaseObjectName}";
+        string.IsNullOrEmpty(synonym.BaseObjectName)
+            ? Loc.Instance["L_Synonym_76ea3a6d"]
+            : Loc.Instance.Format("L_Synonym_0_597b95be", synonym.BaseObjectName);
 
     /// <summary>
     /// Appends table/view completion items for a database. When <paramref name="qualifyWithSchema"/>
@@ -563,10 +568,10 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             string suffix = type == "SN"
                 ? SynonymSuffix(obj)
                 : type != "U"
-                    ? "View"
+                    ? Loc.Instance["L_View_69bd4ef9"]
                     : _sessionSettings.ShowRowCounts
-                        ? $"Table \u00B7 {obj.RowCount:N0} rows"
-                        : "Table";
+                        ? Loc.Instance.Format("L_Table_0_N0_rows_bbb5035f", obj.RowCount)
+                        : Loc.Instance["L_Table_0424f6e7"];
 
             var icon = new ImageElement(CompletionIcons.ForObjectType(type).ToImageId());
             var filters = type == "U" ? TableFilter : type == "V" ? ViewFilter : SynonymFilter;
@@ -619,12 +624,12 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
             string typeLabel = type switch
             {
-                "U" => "System table",
+                "U" => Loc.Instance["L_System_table_18a8228c"],
                 "V" => obj.ObjectName.StartsWith("dm_", StringComparison.OrdinalIgnoreCase)
-                    ? "Dynamic management view"
-                    : "System view",
-                "IF" or "TF" => "Table-valued function",
-                _ => "System object"
+                    ? Loc.Instance["L_Dynamic_management_view_f7bf62d9"]
+                    : Loc.Instance["L_System_view_47b87ee4"],
+                "IF" or "TF" => Loc.Instance["L_Table_valued_function_78741224"],
+                _ => Loc.Instance["L_System_object_63f68876"]
             };
 
             var filters = type == "U" ? TableFilter
@@ -661,10 +666,10 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
         var icon = new ImageElement(CompletionIcons.Table.ToImageId());
         foreach (var lt in localTables)
         {
-            string kind = lt.IsTableVariable ? "Table variable"
-                        : lt.IsGlobal ? "Global temp table"
-                        : "Local temp table";
-            string suffix = lt.Columns.Count > 0 ? $"{kind} · {lt.Columns.Count} cols" : kind;
+            string kind = lt.IsTableVariable ? Loc.Instance["L_Table_variable_23f78454"]
+                        : lt.IsGlobal ? Loc.Instance["L_Global_temp_table_88ef3f6e"]
+                        : Loc.Instance["L_Local_temp_table_3def4d89"];
+            string suffix = lt.Columns.Count > 0 ? Loc.Instance.Format("L_0_1_cols_da561bd7", kind, lt.Columns.Count) : kind;
 
             items.Add(new CompletionItem(
                 displayText: lt.Name,
@@ -700,8 +705,8 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
         {
             string insertText = SqlIdentifierQuoting.QuoteIfNeeded(name);
             string suffix = string.Equals(name, currentDb, StringComparison.OrdinalIgnoreCase)
-                ? "Database (current)"
-                : "Database";
+                ? Loc.Instance["L_Database_current_be9e1971"]
+                : Loc.Instance["L_Database_61074f1c"];
 
             items.Add(new CompletionItem(
                 displayText: name,
@@ -750,7 +755,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 source: this,
                 icon: icon,
                 filters: SchemaFilter,
-                suffix: $"Schema \u00B7 {database}",
+                suffix: Loc.Instance.Format("L_Schema_0_97be3af0", database),
                 insertText: insertText,
                 sortText: $"schema_{schema}",
                 filterText: schema,
@@ -814,7 +819,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 source: this,
                 icon: icon,
                 filters: EmptyFilters,
-                suffix: "Database",
+                suffix: Loc.Instance["L_Database_61074f1c"],
                 insertText: insertText,
                 sortText: name,
                 filterText: name,
@@ -859,7 +864,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             // Reaching master is its own connect and its own permission, separate from every other read the
             // extension makes - on Azure SQL Database a contained user cannot get there at all. The fallback
             // means completion still offers something, which is exactly why the failure has to be recorded.
-            Diagnostics.SQLExtendedLog.Warning("Completion", $"Could not list databases on {key} (connecting to master)", ex);
+            Diagnostics.SQLExtendedLog.Warning("Completion", Loc.Instance.Format("L_Could_not_list_databases_on_0_connecting_t_2107de2b", key), ex);
 
             // Fall back to whatever the schema cache already knows.
             var cached = SchemaCache.Instance.GetDatabases(key);
@@ -913,7 +918,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 source: this,
                 icon: icon,
                 filters: KeywordFilter,
-                suffix: string.IsNullOrEmpty(desc) ? "Database default" : $"Database default · {desc}",
+                suffix: string.IsNullOrEmpty(desc) ? Loc.Instance["L_Database_default_375ecf7d"] : Loc.Instance.Format("L_Database_default_0_c203da98", desc),
                 insertText: defaultCollation,
                 sortText: " 0_default",
                 filterText: defaultCollation,
@@ -927,7 +932,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             source: this,
             icon: icon,
             filters: KeywordFilter,
-            suffix: "Use the collation of the current database",
+            suffix: Loc.Instance["L_Use_the_collation_of_the_current_database_721c5645"],
             insertText: dbDefaultKw,
             sortText: " 1_database_default",
             filterText: "DATABASE_DEFAULT",
@@ -943,7 +948,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 source: this,
                 icon: icon,
                 filters: KeywordFilter,
-                suffix: description ?? "Collation",
+                suffix: description ?? Loc.Instance["L_Collation_71fdd764"],
                 insertText: name,
                 sortText: name,
                 filterText: name,
@@ -1127,11 +1132,11 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
             string typeLabel = type switch
             {
-                "FN" => "Scalar Function",
-                "IF" => "Inline Table Function",
-                "TF" => "Table Function",
+                "FN" => Loc.Instance["L_Scalar_Function_93f32643"],
+                "IF" => Loc.Instance["L_Inline_Table_Function_6cdaaa21"],
+                "TF" => Loc.Instance["L_Table_Function_5c2e259a"],
                 "SN" => SynonymSuffix(obj),
-                _ => "Function"
+                _ => Loc.Instance["L_Type_Function_bde2a69d"]
             };
 
             var parameters = cache.GetParameters(connKey, currentDb, obj.SchemaName, obj.ObjectName);
@@ -1165,16 +1170,16 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
     private static string BuildParameterSummary(IReadOnlyList<CachedParameter> parameters)
     {
         if (parameters == null || parameters.Count == 0)
-            return "(no params)";
+            return Loc.Instance["L_no_params_95ad21fd"];
 
         if (parameters.Count > 3)
-            return $"({parameters.Count} params)";
+            return Loc.Instance.Format("L_0_params_d253fa01", parameters.Count);
 
         var parts = new List<string>();
         foreach (var p in parameters)
         {
             string name = p.ParameterName;
-            string type = p.DataType ?? "unknown";
+            string type = p.DataType ?? Loc.Instance["L_unknown_50d8b4a9"];
             parts.Add($"{name} {type}");
         }
         return $"({string.Join(", ", parts)})";
@@ -1200,7 +1205,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             if (!string.Equals(obj.SchemaName, schemaPrefix, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            string typeLabel = type == "FN" ? "System scalar function" : "System table-valued function";
+            string typeLabel = type == "FN" ? Loc.Instance["L_System_scalar_function_a6a6b9e8"] : Loc.Instance["L_System_table_valued_function_8b02e421"];
             string displayText = $"{obj.SchemaName}.{obj.ObjectName}";
 
             items.Add(new CompletionItem(
@@ -1366,7 +1371,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 filters: JoinFilter,
                 // The key's name is what tells two suggestions to the same table apart - BillToAddressId
                 // and ShipToAddressId both read as "dbo.Address a ON ..." until the suffix names the key.
-                suffix: string.IsNullOrEmpty(s.ForeignKeyName) ? "Join" : s.ForeignKeyName,
+                suffix: string.IsNullOrEmpty(s.ForeignKeyName) ? Loc.Instance["L_Join_e0d73143"] : s.ForeignKeyName,
                 insertText: s.InsertText,
                 sortText: $"!0_{order++:D3}",   // '!' sorts ahead of the alnum table sortTexts
                 // Filterable by the table name on its own, so typing "Cust" after JOIN narrows to the join
@@ -1379,7 +1384,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
     // --- JOIN ... ON condition completion (foreign-key-aware) ---
 
     private static readonly ImmutableArray<CompletionFilter> JoinFilter =
-        ImmutableArray.Create(new CompletionFilter("Joins", "J", new ImageElement(CompletionIcons.ForeignKey.ToImageId())));
+        ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Joins_36cb6826"], "J", new ImageElement(CompletionIcons.ForeignKey.ToImageId())));
 
     /// <summary>
     /// Builds completion for a JOIN's ON clause. Foreign-key relationships between the
@@ -1419,7 +1424,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                     source: this,
                     icon: icon,
                     filters: JoinFilter,
-                    suffix: "Foreign key",
+                    suffix: Loc.Instance["L_Foreign_key_ec49828d"],
                     insertText: predicate,
                     sortText: $"!0_{order++:D3}",   // '!' sorts ahead of the alnum column sortTexts
                     filterText: predicate,
@@ -1495,9 +1500,6 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
     // --- INSERT all-columns template ---
 
-    private static readonly ImmutableArray<CompletionFilter> SnippetFilterArr =
-        ImmutableArray.Create(new CompletionFilter("Snippets", "S", new ImageElement(CompletionIcons.Snippet.ToImageId())));
-
     /// <summary>
     /// Builds two completion items offering an "all columns" INSERT template
     /// when the cursor sits after "INSERT INTO [schema.]table ". Identity and
@@ -1537,18 +1539,18 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
         // Lower sortText wins; default style sorts first.
         var valuesItem = MakeItem(
-            display: "(all columns) VALUES",
-            suffix: $"INSERT template for {schema}.{table} · {insertable.Count} columns",
+            display: Loc.Instance["L_all_columns_VALUES_c1406c5e"],
+            suffix: Loc.Instance.Format("L_INSERT_template_for_0_1_2_columns_1d421bdb", schema, table, insertable.Count),
             body: valuesBody,
             sortText: selectIsDefault ? "~1_insert_values" : "~0_insert_values",
-            filterText: "all columns insert template values");
+            filterText: Loc.Instance["L_all_columns_insert_template_values_8586f965"]);
 
         var selectItem = MakeItem(
-            display: "(all columns) SELECT col = val",
-            suffix: $"INSERT … SELECT template for {schema}.{table} · {insertable.Count} columns",
+            display: Loc.Instance["L_all_columns_SELECT_col_val_76e36cb7"],
+            suffix: Loc.Instance.Format("L_INSERT_SELECT_template_for_0_1_2_columns_19fd9ef3", schema, table, insertable.Count),
             body: selectBody,
             sortText: selectIsDefault ? "~0_insert_select" : "~1_insert_select",
-            filterText: "all columns insert template select assign");
+            filterText: Loc.Instance["L_all_columns_insert_template_select_assign_c076cc6f"]);
 
         return new CompletionContext(ImmutableArray.Create(valuesItem, selectItem));
     }
@@ -1588,15 +1590,15 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
         int setCount = columns.Count(c => UpdateTemplateBuilder.IsSettable(c)
             && !(keyColumns?.Contains(c.ColumnName, StringComparer.OrdinalIgnoreCase) ?? false));
-        string where = keyColumns is { Count: > 0 } ? "WHERE on the primary key" : "no primary key: WHERE 1 = 0";
+        string where = keyColumns is { Count: > 0 } ? Loc.Instance["L_WHERE_on_the_primary_key_c9a4f4f4"] : Loc.Instance["L_no_primary_key_WHERE_1_0_48736f39"];
 
         // The filter text leaves out "set", so typing SET by hand narrows this away instead of committing the template.
         return new CompletionContext(ImmutableArray.Create(MakeItem(
-            display: "(all columns) SET col = val",
-            suffix: $"UPDATE template for {schema}.{table} · {setCount} columns · {where}",
+            display: Loc.Instance["L_all_columns_SET_col_val_0bd030d3"],
+            suffix: Loc.Instance.Format("L_UPDATE_template_for_0_1_2_columns_3_c46527a1", schema, table, setCount, where),
             body: body,
             sortText: "~0_update_set",
-            filterText: "all columns update template")));
+            filterText: Loc.Instance["L_all_columns_update_template_c5e702ff"])));
     }
 
     /// <summary>The given schema, or - when the reference left it out - the schema the cache finds the table or view in (default dbo).</summary>
@@ -1693,7 +1695,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 continue;
 
             string quoted = SqlIdentifierQuoting.QuoteIfNeeded(ix.IndexName);
-            string kind = ix.IsPrimaryKey ? $"{ix.IndexType} PK" : ix.IsUnique ? $"UNIQUE {ix.IndexType}" : ix.IndexType;
+            string kind = ix.IsPrimaryKey ? $"{ix.IndexType} PK" : ix.IsUnique ? Loc.Instance.Format("L_UNIQUE_0_27367b9f", ix.IndexType) : ix.IndexType;
             string suffix = string.IsNullOrEmpty(ix.KeyColumns) ? kind?.ToLowerInvariant() : $"{kind?.ToLowerInvariant()} ({ix.KeyColumns})";
             var icon = new ImageElement((ix.IsPrimaryKey ? CompletionIcons.PrimaryKey : CompletionIcons.Index).ToImageId());
 
@@ -1794,7 +1796,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             source: this,
             icon: new ImageElement(CompletionIcons.Column.ToImageId()),
             filters: ColumnFilter,
-            suffix: $"Expand to {parts.Count} columns",
+            suffix: Loc.Instance.Format("L_Expand_to_0_columns_bc52b7d5", parts.Count),
             insertText: expansion,
             sortText: sortText,
             filterText: label,
@@ -1811,7 +1813,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             displayText: display,
             source: this,
             icon: icon,
-            filters: SnippetFilterArr,
+            filters: SnippetFilter,
             suffix: suffix,
             insertText: body,
             sortText: sortText,
@@ -2137,7 +2139,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 source: this,
                 icon: icon,
                 filters: LinkedServerFilter,
-                suffix: string.IsNullOrEmpty(server.Description) ? "Linked server" : $"Linked server \u00B7 {server.Description}",
+                suffix: string.IsNullOrEmpty(server.Description) ? Loc.Instance["L_Linked_server_1cb84ede"] : Loc.Instance.Format("L_Linked_server_0_f9ce9d98", server.Description),
                 insertText: quoted,
                 sortText: $"~ls_{server.Name}",   // after the databases' "~db_"
                 filterText: quoted == server.Name ? server.Name : $"{server.Name} {quoted}",
@@ -2163,7 +2165,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 source: this,
                 icon: icon,
                 filters: DatabaseFilter,
-                suffix: $"Database \u00B7 {info.Name}",
+                suffix: Loc.Instance.Format("L_Database_0_e0d9b25a", info.Name),
                 insertText: quoted,
                 sortText: $"~lsdb_{db}",
                 filterText: quoted == db ? db : $"{db} {quoted}",
@@ -2187,7 +2189,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 source: this,
                 icon: icon,
                 filters: SchemaFilter,
-                suffix: $"Schema \u00B7 {serverName}.{database}",
+                suffix: Loc.Instance.Format("L_Schema_0_1_13c413f1", serverName, database),
                 insertText: quoted,
                 sortText: $"schema_{schema}",
                 filterText: quoted == schema ? schema : $"{schema} {quoted}",
@@ -2218,7 +2220,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 source: this,
                 icon: new ImageElement(CompletionIcons.ForObjectType(type).ToImageId()),
                 filters: type == "U" ? TableFilter : type == "V" ? ViewFilter : SynonymFilter,
-                suffix: $"{(type == "U" ? "Table" : type == "V" ? "View" : "Synonym")} \u00B7 {serverName}",
+                suffix: Loc.Instance.Format("L_0_1_78edd11d", (type == "U" ? Loc.Instance["L_Table_0424f6e7"] : type == "V" ? Loc.Instance["L_View_69bd4ef9"] : Loc.Instance["L_Synonym_76ea3a6d"]), serverName),
                 insertText: quotedName + AliasSuffix(obj.Name, aliasTaken),
                 sortText: displayText,
                 filterText: quotedName == obj.Name ? $"{displayText} {obj.Name}" : $"{displayText} {obj.Name} {quotedName}",
@@ -2328,7 +2330,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
     /// </summary>
     private static string BuildColumnSuffix(CachedColumn col, bool isPk, bool isFk, bool showTypeInfo)
     {
-        string typeStr = col.DataType ?? "unknown";
+        string typeStr = col.DataType ?? Loc.Instance["L_unknown_50d8b4a9"];
 
         // Add flags
         var flags = new List<string>();
@@ -2431,7 +2433,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 source: this,
                 icon: keywordIcon,
                 filters: KeywordFilter,
-                suffix: "Keyword",
+                suffix: Loc.Instance["L_Keyword_a3926e03"],
                 insertText: text,
                 sortText: $"~1_{kw.Text}",  // Sort after schema objects but before snippets
                 filterText: kw.Text,
@@ -2604,7 +2606,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 source: this,
                 icon: DbccIcon,
                 filters: KeywordFilter,
-                suffix: $"DBCC · {cmd.Category}",
+                suffix: Loc.Instance.Format("L_DBCC_0_5469ba20", cmd.Category),
                 insertText: name,
                 sortText: cmd.Name,
                 filterText: cmd.Name,

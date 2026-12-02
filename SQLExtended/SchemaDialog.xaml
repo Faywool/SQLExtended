@@ -102,7 +102,7 @@
                     Background="{DynamicResource SqlxSurface}"
                     BorderBrush="{DynamicResource SqlxBorderSubtle}"
                     Margin="4">
-            <TabItem Header="Schema" x:Name="SchemaTab">
+            <TabItem Header="{loc:Loc Search_SchemaTab}" x:Name="SchemaTab">
                 <avalonedit:TextEditor x:Name="SchemaTextBox"
                          IsReadOnly="True"
                          ShowLineNumbers="True"

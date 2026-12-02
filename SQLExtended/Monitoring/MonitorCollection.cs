@@ -1,3 +1,4 @@
+using SQLExtended.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,7 +42,9 @@ internal readonly struct MonitorStep
     /// question when one poll is slow), and the count says whether it is nearly done (which is the question when
     /// all of them are).
     /// </summary>
-    public string Text => Total > 1 ? $"Reading {Label}…  ({Number} of {Total})" : $"Reading {Label}…";
+    public string Text => Total > 1
+        ? Loc.Instance.Format("L_Reading_0_1_of_2_7825b62e", Label, Number, Total)
+        : Loc.Instance.Format("L_Reading_0_848689fa", Label);
 }
 
 /// <summary>
@@ -128,7 +131,7 @@ internal sealed class MonitorPlan
             catch (Exception ex)
             {
                 Failed++;
-                _warn?.Invoke($"{entry.Label}: {ex.Message}");
+                _warn?.Invoke(Loc.Instance.Format("L_0_1_4d3c418a", entry.Label, ex.Message));
             }
 
             Ran++;

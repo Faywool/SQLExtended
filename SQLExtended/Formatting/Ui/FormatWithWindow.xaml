@@ -80,7 +80,7 @@
                 <TextBlock DockPanel.Dock="Top" Text="{loc:Loc L_Presets_e709e76f}" FontWeight="SemiBold" Foreground="{DynamicResource SqlxHeading}" Margin="0,0,0,6"/>
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
                     <Button x:Name="MoveUpButton" Style="{StaticResource ActionButton}" Content="{loc:Loc L_Move_up_b4f57cd0}" Margin="0" MinWidth="0" Click="MoveUp_Click"/>
-                    <Button x:Name="DeleteButton" Style="{StaticResource ActionButton}" Content="Delete" MinWidth="0" Click="Delete_Click"/>
+                    <Button x:Name="DeleteButton" Style="{StaticResource ActionButton}" Content="{loc:Loc History_Delete}" MinWidth="0" Click="Delete_Click"/>
                 </StackPanel>
                 <ListBox x:Name="PresetList" Height="200" Background="{DynamicResource SqlxSurfaceAlt}" BorderBrush="{DynamicResource SqlxBorderStrong}"
                          ItemContainerStyle="{StaticResource PresetItemStyle}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -162,7 +162,7 @@
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button Style="{StaticResource ActionButton}" Content="{loc:Loc L_Close_bbfa773e}" Click="Close_Click" IsCancel="True"/>
-            <Button x:Name="ApplyButton" Style="{StaticResource ActionButton}" Content="Apply" Click="Apply_Click" IsDefault="True"/>
+            <Button x:Name="ApplyButton" Style="{StaticResource ActionButton}" Content="{loc:Loc L_Apply_cfea419c}" Click="Apply_Click" IsDefault="True"/>
         </StackPanel>
     </StackPanel>
 </Window>

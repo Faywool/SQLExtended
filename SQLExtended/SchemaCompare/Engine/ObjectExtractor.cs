@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
+using SQLExtended.Localization;
 
 namespace SQLExtended.SchemaCompare.Engine;
 
@@ -25,7 +26,7 @@ public static class ObjectExtractor
         var set = new SchemaSet(source.RootPath, source.Kind) { FileCount = source.Files.Count };
         set.Warnings.AddRange(source.Warnings);
 
-        progress?.Invoke($"Parsing {source.Files.Count} files in {source.RootPath}");
+        progress?.Invoke(Loc.Instance.Format("L_Parsing_0_files_in_1_46b69197", source.Files.Count, source.RootPath));
         var results = new List<Extracted>[source.Files.Count];
         var warnings = new List<string>[source.Files.Count];
         int done = 0;
@@ -36,7 +37,7 @@ public static class ObjectExtractor
             results[i] = ExtractFile(source.RootPath, source.Files[i], w);
             warnings[i] = w;
             int n = Interlocked.Increment(ref done);
-            if (n % 250 == 0) progress?.Invoke($"Parsed {n} of {source.Files.Count} files in {source.RootPath}");
+            if (n % 250 == 0) progress?.Invoke(Loc.Instance.Format("L_Parsed_0_of_1_files_in_2_ccaadb4e", n, source.Files.Count, source.RootPath));
         });
 
         foreach (var w in warnings) set.Warnings.AddRange(w);
@@ -115,7 +116,7 @@ public static class ObjectExtractor
             }
 
             var first = batchErrors[0];
-            warnings.Add($"{relative}: batch {index} didn't parse (line {first.Line}: {first.Message}); compared as text.");
+            warnings.Add($"{relative}: " + Loc.Instance.Format("L_batch_0_didn_t_parse_line_1_2_compared_as_2b368360", index, first.Line, first.Message));
             items.Add(Unparsed(file, relative, batch, index));
         }
 

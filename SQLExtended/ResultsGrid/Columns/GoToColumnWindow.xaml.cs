@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ResultsGrid.Columns;
 
@@ -68,13 +69,16 @@ public partial class GoToColumnWindow : Window
         }
 
         int grids = _all.Select(e => e.GridOrder).Distinct().Count();
-        string scope = grids > 1 ? $" across {grids} result sets" : "";
+        string scope = grids > 1 ? Loc.Instance.Format("L_across_0_result_set_1_aa0edccc", grids, Plural(grids)) : "";
         StatusText.Text = string.IsNullOrWhiteSpace(query)
-            ? $"{_all.Count:N0} column{(_all.Count == 1 ? "" : "s")}{scope}"
+            ? Loc.Instance.Format("L_0_N0_column_1_6bae4279", _all.Count, Plural(_all.Count)) + scope
             : matches.Count == 0
-                ? "No column matches"
-                : $"{matches.Count:N0} of {_all.Count:N0} column{(_all.Count == 1 ? "" : "s")}{scope}";
+                ? Loc.Instance["L_No_column_matches_6e684e70"]
+                : Loc.Instance.Format("L_0_N0_of_1_N0_column_2_478d61b4", matches.Count, _all.Count, Plural(_all.Count)) + scope;
     }
+
+    /// <summary>"s" for a plural English count, empty in Chinese — the same helper ScriptCast uses.</summary>
+    private static string Plural(int n) => n == 1 || Loc.Instance.Language == Loc.SimplifiedChinese ? "" : "s";
 
     private void QueryBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) => Apply(QueryBox.Text);
 

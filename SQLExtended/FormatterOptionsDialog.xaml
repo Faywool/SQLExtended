@@ -209,7 +209,7 @@
                         DockPanel.Dock="Left" Margin="0,0,4,0"/>
                 <Button x:Name="BtnRenameProfile" Content="{loc:Loc L_Rename_d3f4cb89}" Style="{StaticResource ToolbarButton}" Click="RenameProfile_Click"
                         DockPanel.Dock="Left" Margin="0,0,4,0"/>
-                <Button x:Name="BtnDeleteProfile" Content="Delete" Style="{StaticResource ToolbarButton}" Click="DeleteProfile_Click"
+                <Button x:Name="BtnDeleteProfile" Content="{loc:Loc History_Delete}" Style="{StaticResource ToolbarButton}" Click="DeleteProfile_Click"
                         DockPanel.Dock="Left" Margin="0,0,0,0"/>
                 <TextBlock x:Name="TxtProfileStatus" DockPanel.Dock="Right" HorizontalAlignment="Right"
                            VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource SqlxGood}" Margin="8,0,0,0"/>
@@ -481,11 +481,11 @@
                     Style="{StaticResource ActionButton}"
                     Click="ResetDefaults_Click"
                     Margin="0,0,8,0"/>
-            <Button Content="Import..."
+            <Button Content="{loc:Loc L_Import_c36fc384}"
                     Style="{StaticResource ActionButton}"
                     Click="Import_Click"
                     Margin="0,0,8,0"/>
-            <Button Content="Export..."
+            <Button Content="{loc:Loc L_Export_39fc80da}"
                     Style="{StaticResource ActionButton}"
                     Click="Export_Click"
                     Margin="0,0,8,0"/>

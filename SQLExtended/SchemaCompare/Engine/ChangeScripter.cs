@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
+using SQLExtended.Localization;
 
 namespace SQLExtended.SchemaCompare.Engine;
 
@@ -314,7 +315,7 @@ public static class ChangeScripter
             _result.Dropped++;
             if (target.Type == SchemaObjectType.Table)
             {
-                Warn(phase, $"{name} is dropped, with every row in it.");
+                Warn(phase, Loc.Instance.Format("L_0_is_dropped_with_every_row_in_it_1ec2141f", name));
                 _droppedTables.Add(TableKey(target));
             }
 
@@ -405,7 +406,7 @@ public static class ChangeScripter
             {
                 // Only ALTERs on this side, or a CREATE that didn't parse: as written.
                 Print(Tables, "Creating", source);
-                Review(Tables, $"{shape.QualifiedName} couldn't be read as a CREATE TABLE; its statements are scripted as written.");
+                Review(Tables, Loc.Instance.Format("L_0_couldn_t_be_read_as_a_CREATE_TABLE_its_s_a837bcc6", shape.QualifiedName));
                 foreach (var s in source.Statements.Where(s => !s.IsSessionSetting)) _phases[Tables].Add(ToTarget(s.Text.Trim()));
                 return;
             }
@@ -480,7 +481,7 @@ public static class ChangeScripter
             }
             else
             {
-                Review(phase, $"An unnamed constraint on {table} needs dropping by hand, under whatever name the server gave it: {c.CompareText}");
+                Review(phase, Loc.Instance.Format("L_An_unnamed_constraint_on_0_needs_dropping_b3366d30", table, c.CompareText));
             }
         }
 
@@ -548,7 +549,7 @@ public static class ChangeScripter
             {
                 touched.Add(tc.Name);
                 if (tc.Faithful.DefaultConstraint != null) DropDefault(DropTableParts, table, tc);
-                Warn(Tables, $"Column {table}.{Q(tc.Name)} is dropped, with its data.");
+                Warn(Tables, Loc.Instance.Format("L_Column_0_1_is_dropped_with_its_data_a4e8067a", table, Q(tc.Name)));
                 dropColumns.Add($"ALTER TABLE {table} DROP COLUMN {Q(tc.Name)}");
             }
 
@@ -557,7 +558,7 @@ public static class ChangeScripter
                 if (!targetColumns.TryGetValue(sc.Name, out var tc))
                 {
                     if (IsNotNull(sc.Faithful) && sc.Faithful.DefaultConstraint == null && sc.Faithful.IdentityOptions == null && !sc.IsComputed)
-                        Warn(Tables, $"Column {table}.{Q(sc.Name)} is added NOT NULL with no default: this fails if the table has rows.");
+                        Warn(Tables, Loc.Instance.Format("L_Column_0_1_is_added_NOT_NULL_with_no_defau_a373448d", table, Q(sc.Name)));
                     var d = sc.Faithful.DefaultConstraint;
                     if (d != null && Normalizer.IsSystemName(d.ConstraintIdentifier?.Value)) d.ConstraintIdentifier = null;
                     addColumns.Add(ToTarget($"ALTER TABLE {table} ADD {Normalizer.GenerateCanonical(sc.Faithful, null)}"));
@@ -574,13 +575,13 @@ public static class ChangeScripter
                         if (tc.Faithful.DefaultConstraint != null) DropDefault(DropTableParts, table, tc);
                         dropColumns.Add($"ALTER TABLE {table} DROP COLUMN {Q(tc.Name)}");
                         addColumns.Add(ToTarget($"ALTER TABLE {table} ADD {Normalizer.GenerateCanonical(sc.Faithful, null)}"));
-                        if (!tc.IsComputed) Warn(Tables, $"Column {table}.{Q(sc.Name)} becomes computed: it is dropped and added again, and its data is lost.");
+                        if (!tc.IsComputed) Warn(Tables, Loc.Instance.Format("L_Column_0_1_becomes_computed_it_is_dropped_db8fe576", table, Q(sc.Name)));
                         continue;
                     }
 
                     if (!Same(sc.IdentityText, tc.IdentityText))
                     {
-                        Review(Tables, $"Column {table}.{Q(sc.Name)} differs in IDENTITY, which ALTER COLUMN can't change; the table needs rebuilding.",
+                        Review(Tables, Loc.Instance.Format("L_Column_0_1_differs_in_IDENTITY_which_ALTER_4a8a0364", table, Q(sc.Name)),
                             Normalizer.GenerateCanonical(sc.Faithful, null));
                     }
 
@@ -590,7 +591,7 @@ public static class ChangeScripter
                     {
                         touched.Add(tc.Name);
                         if (IsNotNull(sc.Faithful) && !IsNotNull(tc.Faithful))
-                            Warn(Tables, $"Column {table}.{Q(sc.Name)} becomes NOT NULL: this fails if any row holds a NULL in it.");
+                            Warn(Tables, Loc.Instance.Format("L_Column_0_1_becomes_NOT_NULL_this_fails_if_a33db76b", table, Q(sc.Name)));
                         alterColumns.Add(ToTarget($"ALTER TABLE {table} ALTER COLUMN {AlterColumnText(sc.Faithful)}"));
                     }
                 }
@@ -610,7 +611,7 @@ public static class ChangeScripter
                 var targetOrder = t.Columns.Select(c => c.Name).Where(sourceColumns.ContainsKey).ToList();
                 bool appendedInMiddle = s.Columns.SkipWhile(c => targetColumns.ContainsKey(c.Name)).Any(c => targetColumns.ContainsKey(c.Name));
                 if (!common.SequenceEqual(targetOrder, StringComparer.OrdinalIgnoreCase) || appendedInMiddle)
-                    Review(Tables, $"{table}'s column order differs (new columns go on the end). Matching it means rebuilding the table, which isn't scripted.");
+                    Review(Tables, Loc.Instance.Format("L_0_s_column_order_differs_new_columns_go_on_54146695", table));
             }
 
             // Constraints, then indexes: anything changed, gone, or standing on a touched column.
@@ -650,7 +651,7 @@ public static class ChangeScripter
                     if (ti.IsAlter) continue; // An ALTER INDEX (DISABLE…) has nothing to undo by name; the CREATE's drop covers it.
                     if (ti.IsFullText) _phases[DropTableParts].Add($"DROP FULLTEXT INDEX ON {table}");
                     else if (ti.Name != null) _phases[DropTableParts].Add($"DROP INDEX {Q(ti.Name)} ON {table}");
-                    else Review(DropTableParts, $"An unnamed index on {table} needs dropping by hand: {ti.CompareText}");
+                    else Review(DropTableParts, Loc.Instance.Format("L_An_unnamed_index_on_0_needs_dropping_by_ha_4a6ba059", table, ti.CompareText));
                     _hasFullText |= ti.IsFullText;
                 }
 
@@ -682,7 +683,7 @@ public static class ChangeScripter
 
             if (!Same(s.Compared.ShellText(), t.Compared.ShellText()))
             {
-                Review(Tables, $"{table}'s own options differ (filegroup, compression, memory-optimised, system-versioned…). They aren't scripted.",
+                Review(Tables, Loc.Instance.Format("L_0_s_own_options_differ_filegroup_compressi_3e74c774", table),
                     ToTarget(s.Faithful.ShellText()));
             }
 
@@ -693,7 +694,7 @@ public static class ChangeScripter
             }
             else if (_phases.Sum(p => p.Count) == before)
             {
-                Review(Tables, $"{table} differs in a way this script doesn't reach; compare it by hand.");
+                Review(Tables, Loc.Instance.Format("L_0_differs_in_a_way_this_script_doesn_t_rea_466ea1e8", table));
             }
         }
 
@@ -788,7 +789,7 @@ public static class ChangeScripter
 
             if (main == null)
             {
-                Review(Modules, $"{Qualified(source)} has no CREATE statement this script could read.");
+                Review(Modules, Loc.Instance.Format("L_0_has_no_CREATE_statement_this_script_coul_9bb0e03e", Qualified(source)));
             }
             else if (mainChanged)
             {
@@ -901,7 +902,7 @@ public static class ChangeScripter
                 string first = LeadingWords(st.Text, 1).FirstOrDefault();
                 if (first == "CREATE" && target.Count > 0)
                 {
-                    Review(phase, $"{owner.Type} {Qualified(owner)} differs, and it can't be altered in place: drop and re-create it (and what depends on it) by hand. The source's definition:",
+                    Review(phase, Loc.Instance.Format("L_0_1_differs_and_it_can_t_be_altered_in_pla_cb9b6024", owner.Type, Qualified(owner)),
                         ToTarget(st.Text));
                     reviewed = true;
                     continue;
@@ -916,7 +917,7 @@ public static class ChangeScripter
                 if (reviewed && LeadingWords(st.Text, 1).FirstOrDefault() == "CREATE") continue; // The target's side of that same review.
                 string undo = Undo(parsed);
                 if (undo != null) result.Add(undo);
-                else if (source.Count > 0) Review(phase, $"{owner.Type} {Qualified(owner)}: a statement only on the target isn't undone: {FirstLine(st.Text)}");
+                else if (source.Count > 0) Review(phase, Loc.Instance.Format("L_0_1_a_statement_only_on_the_target_isn_t_u_1dd350f6", owner.Type, Qualified(owner), FirstLine(st.Text)));
             }
 
             if (!_compare.IgnoreExtendedProperties || target.Count == 0) result.AddRange(PropertyChanges(sourceProps, targetProps, phase));

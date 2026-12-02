@@ -60,12 +60,14 @@ internal sealed class ReplSubscriptionStatusBrushConverter : IValueConverter
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        string status = value?.ToString();
-        if (string.IsNullOrWhiteSpace(status)) return Unknown;
+        if (!(value is ReplSubscriptionStatus status)) return Unknown;
 
-        if (string.Equals(status, "Inactive", StringComparison.OrdinalIgnoreCase)) return Bad;
-        if (string.Equals(status, "Active", StringComparison.OrdinalIgnoreCase)) return Good;
-        return Unknown;
+        switch (status)
+        {
+            case ReplSubscriptionStatus.Inactive: return Bad;
+            case ReplSubscriptionStatus.Active: return Good;
+            default: return Unknown;
+        }
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;

@@ -125,11 +125,13 @@ public partial class ScriptWindow : Window
     {
         string target = LeftToRight.IsChecked == true ? _rightPath : _leftPath;
         string name = Path.GetFileName((target ?? "").TrimEnd('\\', '/'));
+        string stamp = DateTime.Now.ToString("yyyy-MM-dd HHmm");
+        string fileName = string.IsNullOrEmpty(name) ? Loc.Instance["L_Change_script_756011cd"] + " " + stamp + ".sql" : Loc.Instance.Format("L_Change_script_for_0_1_sql_5f2af55e", name, stamp);
         var dialog = new SaveFileDialog
         {
             Title = Loc.Instance["L_Save_the_change_script_f4de3808"],
             Filter = Loc.Instance["L_SQL_scripts_sql_sql_All_files_90ca4429"],
-            FileName = $"Change script{(string.IsNullOrEmpty(name) ? "" : " for " + name)} {DateTime.Now:yyyy-MM-dd HHmm}.sql",
+            FileName = fileName,
         };
         if (!string.IsNullOrEmpty(_settings.ScriptFolder) && Directory.Exists(_settings.ScriptFolder)) dialog.InitialDirectory = _settings.ScriptFolder;
         if (dialog.ShowDialog(this) != true) return;

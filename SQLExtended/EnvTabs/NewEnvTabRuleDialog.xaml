@@ -65,7 +65,7 @@
             <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc L_Server_cb0cb170}" VerticalAlignment="Center" Margin="0,0,10,8"/>
             <TextBox   Grid.Row="1" Grid.Column="1" x:Name="ServerBox" Margin="0,0,0,8"/>
 
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Database" VerticalAlignment="Center" Margin="0,0,10,8"/>
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc L_Database_61074f1c}" VerticalAlignment="Center" Margin="0,0,10,8"/>
             <TextBox   Grid.Row="2" Grid.Column="1" x:Name="DatabaseBox" Margin="0,0,0,8"/>
 
             <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc L_Colour_f28563a4}" VerticalAlignment="Center" Margin="0,0,10,0"/>

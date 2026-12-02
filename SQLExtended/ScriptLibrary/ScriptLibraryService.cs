@@ -1,4 +1,5 @@
 using Newtonsoft.Json;
+using SQLExtended.Localization;
 using SQLExtended.ScriptLibrary.Models;
 using System;
 using System.Collections.Generic;
@@ -88,7 +89,7 @@ public sealed class ScriptLibraryService
     public void AddOrUpdateUser(LibraryScript script)
     {
         if (script == null) throw new ArgumentNullException(nameof(script));
-        if (script.IsBuiltIn) throw new InvalidOperationException("Built-in scripts are read-only.");
+        if (script.IsBuiltIn) throw new InvalidOperationException(Loc.Instance["L_Built_in_scripts_are_read_only_b16eb43f"]);
 
         EnsureInit();
         lock (_gate)

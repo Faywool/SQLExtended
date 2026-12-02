@@ -172,23 +172,23 @@ public partial class AggregatesControl : UserControl, GridAggregatesWatcher.IGri
     {
         var columns = new List<(string, Func<AggregateRow, string>)>
         {
-            ("Column", r => r.ColumnName),
-            ("Type", r => r.TypeText),
-            ("Cells", r => r.Cells)
+            (Loc.Instance["L_Column_65ba00e9"], r => r.ColumnName),
+            (Loc.Instance["L_Type_3deb7456"], r => r.TypeText),
+            (Loc.Instance["L_Cells_783d66a9"], r => r.Cells)
         };
 
-        if (ShowNonNull.IsChecked == true) columns.Add(("Non-null", r => r.NonNull));
-        if (ShowNulls.IsChecked == true) columns.Add(("Nulls", r => r.Nulls));
-        if (ShowBlanks.IsChecked == true) columns.Add(("Blank", r => r.Blanks));
-        if (ShowDistinct.IsChecked == true) columns.Add(("Distinct", r => r.Distinct));
-        if (ShowSum.IsChecked == true) columns.Add(("Sum", r => r.Sum));
-        if (ShowAverage.IsChecked == true) columns.Add(("Average", r => r.Average));
-        if (ShowMin.IsChecked == true) columns.Add(("Min", r => r.Min));
-        if (ShowMax.IsChecked == true) columns.Add(("Max", r => r.Max));
+        if (ShowNonNull.IsChecked == true) columns.Add((Loc.Instance["L_Non_null_e0ff933f"], r => r.NonNull));
+        if (ShowNulls.IsChecked == true) columns.Add((Loc.Instance["L_Nulls_3d1fa263"], r => r.Nulls));
+        if (ShowBlanks.IsChecked == true) columns.Add((Loc.Instance["L_Blank_276c9361"], r => r.Blanks));
+        if (ShowDistinct.IsChecked == true) columns.Add((Loc.Instance["L_Distinct_4faf2e90"], r => r.Distinct));
+        if (ShowSum.IsChecked == true) columns.Add((Loc.Instance["L_Sum_fc9ce14b"], r => r.Sum));
+        if (ShowAverage.IsChecked == true) columns.Add((Loc.Instance["L_Average_15f86c05"], r => r.Average));
+        if (ShowMin.IsChecked == true) columns.Add((Loc.Instance["L_Min_7eb0cee8"], r => r.Min));
+        if (ShowMax.IsChecked == true) columns.Add((Loc.Instance["L_Max_a95e85ae"], r => r.Max));
         if (ShowChars.IsChecked == true)
         {
-            columns.Add(("Chars", r => r.TotalChars));
-            columns.Add(("Longest", r => r.MaxChars));
+            columns.Add((Loc.Instance["L_Chars_fa756d07"], r => r.TotalChars));
+            columns.Add((Loc.Instance["L_Longest_691955e0"], r => r.MaxChars));
         }
 
         return columns.ConvertAll(c => (c.Item1, c.Item2));

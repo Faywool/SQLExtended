@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using SQLExtended.Export;
 using SQLExtended.SchemaCompare.Engine;
+using SQLExtended.Localization;
 
 namespace SQLExtended.SchemaCompare.UI;
 
@@ -44,20 +45,20 @@ public static class DatabaseSide
     /// </summary>
     public static SchemaSet Load(string text, string connectionString, string side, Action<string> progress, CancellationToken ct = default)
     {
-        if (!TryParse(text, out string server, out string database)) throw new ArgumentException($"'{text}' is not {Prefix}server/database.");
+        if (!TryParse(text, out string server, out string database)) throw new ArgumentException(Loc.Instance.Format("L_0_is_not_1_server_database_9cfffd9d", text, Prefix));
 
         string sideFolder = Path.Combine(CacheRoot, side);
         if (Directory.Exists(sideFolder)) Directory.Delete(sideFolder, recursive: true);
         string folder = Path.Combine(sideFolder, ExportFileNaming.SanitizeFileName(server), ExportFileNaming.SanitizeFileName(database));
 
-        progress?.Invoke($"Scripting {database} on {server}…");
+        progress?.Invoke(Loc.Instance.Format("L_Scripting_0_on_1_10fb8099", database, server));
         var result = SchemaExportService.ExportToFolder(connectionString, new[] { database }, folder, folderPerDatabase: false, m => progress?.Invoke($"{server}/{database}: {m}"), ct);
-        if (result.FailedDatabases.Count > 0) throw new InvalidOperationException(result.Warnings.FirstOrDefault() ?? $"{database} on {server} couldn't be scripted.");
+        if (result.FailedDatabases.Count > 0) throw new InvalidOperationException(result.Warnings.FirstOrDefault() ?? Loc.Instance.Format("L_0_on_1_couldn_t_be_scripted_fabf7edc", database, server));
 
         var set = ObjectExtractor.Load(folder, progress, ct);
         set.Kind = SourceKind.Database;
-        foreach (var (_, type) in result.UnreadFolders) set.Warnings.Add($"{type}: couldn't be read from the server, so none are on this side. Any shown as only on the other side may not be.");
-        foreach (string file in result.UnwrittenFiles) set.Warnings.Add($"Not scripted, so missing from this side: {SourceLoader.MakeRelative(folder, file)}");
+        foreach (var (_, type) in result.UnreadFolders) set.Warnings.Add(Loc.Instance.Format("L_0_couldn_t_be_read_from_the_server_so_none_177505a6", type));
+        foreach (string file in result.UnwrittenFiles) set.Warnings.Add(Loc.Instance.Format("L_Not_scripted_so_missing_from_this_side_0_579fac51", SourceLoader.MakeRelative(folder, file)));
         set.Warnings.AddRange(result.Warnings);
         return set;
     }

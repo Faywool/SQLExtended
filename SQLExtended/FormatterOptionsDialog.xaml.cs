@@ -57,11 +57,11 @@ public partial class FormatterOptionsDialog : Window
         if (string.IsNullOrWhiteSpace(_currentDocumentSql))
         {
             RbCurrentDocument.IsEnabled = false;
-            RbCurrentDocument.ToolTip = "No active document open";
+            RbCurrentDocument.ToolTip = Loc.Instance["L_No_active_document_open_99ac5293"];
         }
         else
         {
-            RbCurrentDocument.ToolTip = $"Preview using the active editor ({LineCount(_currentDocumentSql)} lines)";
+            RbCurrentDocument.ToolTip = Loc.Instance.Format("L_Preview_using_the_active_editor_0_lines_042fdc32", LineCount(_currentDocumentSql));
         }
 
         // Start with sample SQL
@@ -114,27 +114,27 @@ public partial class FormatterOptionsDialog : Window
         {
             // General tab
             CboKeywordCase.Items.Clear();
-            CboKeywordCase.Items.Add("UPPER");
-            CboKeywordCase.Items.Add("lower");
-            CboKeywordCase.Items.Add("Unchanged");
+            CboKeywordCase.Items.Add(Loc.Instance["L_UPPER_1dacd1c3"]);
+            CboKeywordCase.Items.Add(Loc.Instance["L_lower_346e3ee1"]);
+            CboKeywordCase.Items.Add(Loc.Instance["L_Unchanged_51ed6511"]);
             CboKeywordCase.SelectedIndex = (int)_options.KeywordCase;
 
             CboBuiltInFunctionCase.Items.Clear();
-            CboBuiltInFunctionCase.Items.Add("UPPER (SUM, GETDATE)");
-            CboBuiltInFunctionCase.Items.Add("lower (sum, getdate)");
-            CboBuiltInFunctionCase.Items.Add("Unchanged");
+            CboBuiltInFunctionCase.Items.Add(Loc.Instance["L_UPPER_SUM_GETDATE_852514ab"]);
+            CboBuiltInFunctionCase.Items.Add(Loc.Instance["L_lower_sum_getdate_deadba0f"]);
+            CboBuiltInFunctionCase.Items.Add(Loc.Instance["L_Unchanged_51ed6511"]);
             CboBuiltInFunctionCase.SelectedIndex = (int)_options.BuiltInFunctionCase;
 
             CboIdentifierCase.Items.Clear();
-            CboIdentifierCase.Items.Add("UPPER");
-            CboIdentifierCase.Items.Add("lower");
-            CboIdentifierCase.Items.Add("Unchanged");
+            CboIdentifierCase.Items.Add(Loc.Instance["L_UPPER_1dacd1c3"]);
+            CboIdentifierCase.Items.Add(Loc.Instance["L_lower_346e3ee1"]);
+            CboIdentifierCase.Items.Add(Loc.Instance["L_Unchanged_51ed6511"]);
             CboIdentifierCase.SelectedIndex = _options.IdentifierCase == CasingOption.Upper ? 0
                 : _options.IdentifierCase == CasingOption.Lower ? 1 : 2;
 
             CboIndentStyle.Items.Clear();
-            CboIndentStyle.Items.Add("Tabs");
-            CboIndentStyle.Items.Add("Spaces");
+            CboIndentStyle.Items.Add(Loc.Instance["L_Tabs_2a4d562b"]);
+            CboIndentStyle.Items.Add(Loc.Instance["L_Spaces_9b584b52"]);
             CboIndentStyle.SelectedIndex = (int)_options.IndentStyle;
 
             TxtIndentSize.Text = _options.IndentSize.ToString();
@@ -142,28 +142,28 @@ public partial class FormatterOptionsDialog : Window
             TxtMaxLineWidth.Text = _options.MaxLineWidth.ToString();
 
             CboSemicolon.Items.Clear();
-            CboSemicolon.Items.Add("Always");
-            CboSemicolon.Items.Add("Never");
-            CboSemicolon.Items.Add("Unchanged");
+            CboSemicolon.Items.Add(Loc.Instance["L_Always_a91bcce8"]);
+            CboSemicolon.Items.Add(Loc.Instance["L_Never_80c3052d"]);
+            CboSemicolon.Items.Add(Loc.Instance["L_Unchanged_51ed6511"]);
             CboSemicolon.SelectedIndex = (int)_options.TrailingSemicolon;
 
             // Layout tab
             CboSelectLayout.Items.Clear();
-            CboSelectLayout.Items.Add("Same Line");
-            CboSelectLayout.Items.Add("Stacked Indented");
-            CboSelectLayout.Items.Add("Stacked Aligned");
-            CboSelectLayout.Items.Add("Stacked (SELECT on own line)");
+            CboSelectLayout.Items.Add(Loc.Instance["L_Same_Line_c14877aa"]);
+            CboSelectLayout.Items.Add(Loc.Instance["L_Stacked_Indented_e382cbd7"]);
+            CboSelectLayout.Items.Add(Loc.Instance["L_Stacked_Aligned_1ba7e7a7"]);
+            CboSelectLayout.Items.Add(Loc.Instance["L_Stacked_SELECT_on_own_line_d78c9f34"]);
             CboSelectLayout.SelectedIndex = (int)_options.SelectColumnLayout;
 
             CboCommaPosition.Items.Clear();
-            CboCommaPosition.Items.Add("Trailing (col1, col2,)");
-            CboCommaPosition.Items.Add("Leading (, col1 , col2)");
+            CboCommaPosition.Items.Add(Loc.Instance["L_Trailing_col1_col2_07804668"]);
+            CboCommaPosition.Items.Add(Loc.Instance["L_Leading_col1_col2_d7d3dcbf"]);
             CboCommaPosition.SelectedIndex = (int)_options.CommaPosition;
             ChkLeadingCommaKeepIndent.IsChecked = _options.LeadingCommaKeepIndent;
 
             CboJoinLayout.Items.Clear();
-            CboJoinLayout.Items.Add("New Line");
-            CboJoinLayout.Items.Add("Same Line");
+            CboJoinLayout.Items.Add(Loc.Instance["L_New_Line_e05db1ab"]);
+            CboJoinLayout.Items.Add(Loc.Instance["L_Same_Line_c14877aa"]);
             CboJoinLayout.SelectedIndex = (int)_options.JoinLayout;
 
             ChkJoinOnSameLine.IsChecked = _options.JoinOnSameLine;
@@ -173,8 +173,8 @@ public partial class FormatterOptionsDialog : Window
             ChkDerivedTableStacked.IsChecked = _options.DerivedTableStackedLayout;
 
             CboWhereLayout.Items.Clear();
-            CboWhereLayout.Items.Add("New Line Per Condition");
-            CboWhereLayout.Items.Add("Inline");
+            CboWhereLayout.Items.Add(Loc.Instance["L_New_Line_Per_Condition_189b3f04"]);
+            CboWhereLayout.Items.Add(Loc.Instance["L_Inline_2e347f4c"]);
             CboWhereLayout.SelectedIndex = (int)_options.WhereConditionLayout;
 
             ChkMultilineSet.IsChecked = _options.MultilineSetClauseItems;
@@ -192,22 +192,22 @@ public partial class FormatterOptionsDialog : Window
 
             // Style tab
             CboAliasStyle.Items.Clear();
-            CboAliasStyle.Items.Add("AS (FROM Customers AS c)");
-            CboAliasStyle.Items.Add("No AS (FROM Customers c)");
-            CboAliasStyle.Items.Add("Unchanged");
-            CboAliasStyle.Items.Add("Column = value (SELECT Title = '')");
+            CboAliasStyle.Items.Add(Loc.Instance["L_AS_FROM_Customers_AS_c_f6729c03"]);
+            CboAliasStyle.Items.Add(Loc.Instance["L_No_AS_FROM_Customers_c_e401b3ef"]);
+            CboAliasStyle.Items.Add(Loc.Instance["L_Unchanged_51ed6511"]);
+            CboAliasStyle.Items.Add(Loc.Instance["L_Column_value_SELECT_Title_268f4a02"]);
             CboAliasStyle.SelectedIndex = (int)_options.AliasStyle;
 
             CboCaseWhenLayout.Items.Clear();
-            CboCaseWhenLayout.Items.Add("Unchanged");
-            CboCaseWhenLayout.Items.Add("Stacked (CASE / WHEN … / END)");
-            CboCaseWhenLayout.Items.Add("First WHEN on the CASE line");
+            CboCaseWhenLayout.Items.Add(Loc.Instance["L_Unchanged_51ed6511"]);
+            CboCaseWhenLayout.Items.Add(Loc.Instance["L_Stacked_CASE_WHEN_END_bb22cefd"]);
+            CboCaseWhenLayout.Items.Add(Loc.Instance["L_First_WHEN_on_the_CASE_line_5f0994b7"]);
             CboCaseWhenLayout.SelectedIndex = (int)_options.CaseWhenLayout;
 
             CboBracketQuoting.Items.Clear();
-            CboBracketQuoting.Items.Add("Unchanged");
-            CboBracketQuoting.Items.Add("Add Brackets");
-            CboBracketQuoting.Items.Add("Remove Brackets");
+            CboBracketQuoting.Items.Add(Loc.Instance["L_Unchanged_51ed6511"]);
+            CboBracketQuoting.Items.Add(Loc.Instance["L_Add_Brackets_cfd4eafb"]);
+            CboBracketQuoting.Items.Add(Loc.Instance["Menu_RemoveBrackets"]);
             CboBracketQuoting.SelectedIndex = (int)_options.BracketQuoting;
 
             TxtInsertColumnsPerLine.Text = _options.InsertColumnsPerLine.ToString();
@@ -216,8 +216,8 @@ public partial class FormatterOptionsDialog : Window
             ChkInsertParensSameLine.IsChecked = _options.InsertParenthesesOnSameLine;
 
             CboInsertTemplateStyle.Items.Clear();
-            CboInsertTemplateStyle.Items.Add("VALUES form");
-            CboInsertTemplateStyle.Items.Add("SELECT col = val form");
+            CboInsertTemplateStyle.Items.Add(Loc.Instance["L_VALUES_form_b712ec60"]);
+            CboInsertTemplateStyle.Items.Add(Loc.Instance["L_SELECT_col_val_form_7c3671ba"]);
             CboInsertTemplateStyle.SelectedIndex = (int)_options.InsertTemplateDefaultStyle;
 
             ChkProcParamsSameLine.IsChecked = _options.ProcedureParametersOnSameLine;
@@ -318,15 +318,15 @@ public partial class FormatterOptionsDialog : Window
             else
             {
                 PreviewOutput.Text = PreviewInput.Text;
-                TxtPreviewStatus.Text = "Parse error";
+                TxtPreviewStatus.Text = Loc.Instance["L_Parse_error_0bf87dd3"];
                 TxtPreviewStatus.SetResourceReference(ForegroundProperty, "SqlxError");
                 TxtPreviewStatus.ToolTip = result.ErrorMessage;
             }
         }
         catch (Exception ex)
         {
-            PreviewOutput.Text = $"-- Error: {ex.Message}";
-            TxtPreviewStatus.Text = "Error";
+            PreviewOutput.Text = Loc.Instance.Format("Search_PreviewError", ex.Message);
+            TxtPreviewStatus.Text = Loc.Instance["L_Error_7f2f6a15"];
             TxtPreviewStatus.SetResourceReference(ForegroundProperty, "SqlxError");
         }
     }
@@ -423,7 +423,7 @@ public partial class FormatterOptionsDialog : Window
 
     private void SaveProfileAs_Click(object sender, RoutedEventArgs e)
     {
-        var name = PromptForName("Save Profile As", "Enter a name for the new profile:", "");
+        var name = PromptForName(Loc.Instance["L_Save_Profile_As_aeaddc30"], Loc.Instance["L_Enter_a_name_for_the_new_profile_5f7bfd09"], "");
         if (name == null)
             return;
 
@@ -440,7 +440,7 @@ public partial class FormatterOptionsDialog : Window
         _profileManager.SaveProfile(name, _options);
         _selectedProfileName = name;
         LoadProfileList();
-        TxtProfileStatus.Text = $"Saved \"{name}\"";
+        TxtProfileStatus.Text = Loc.Instance.Format("L_Saved_0_d5f5c5ec", name);
     }
 
     private void RenameProfile_Click(object sender, RoutedEventArgs e)
@@ -449,7 +449,7 @@ public partial class FormatterOptionsDialog : Window
             StringComparison.OrdinalIgnoreCase))
             return;
 
-        var newName = PromptForName("Rename Profile", "Enter a new name:", _selectedProfileName);
+        var newName = PromptForName(Loc.Instance["L_Rename_Profile_4f9d811d"], Loc.Instance["L_Enter_a_new_name_b48510ad"], _selectedProfileName);
         if (newName == null || string.Equals(newName, _selectedProfileName, StringComparison.OrdinalIgnoreCase))
             return;
 
@@ -462,7 +462,7 @@ public partial class FormatterOptionsDialog : Window
 
         _selectedProfileName = newName;
         LoadProfileList();
-        TxtProfileStatus.Text = $"Renamed to \"{newName}\"";
+        TxtProfileStatus.Text = Loc.Instance.Format("L_Renamed_to_0_01f1d782", newName);
     }
 
     private void DeleteProfile_Click(object sender, RoutedEventArgs e)
@@ -484,7 +484,7 @@ public partial class FormatterOptionsDialog : Window
         LoadProfileList();
         LoadOptionsToUI();
         UpdatePreview();
-        TxtProfileStatus.Text = "Profile deleted";
+        TxtProfileStatus.Text = Loc.Instance["L_Profile_deleted_9f9ebc24"];
     }
 
     private static string PromptForName(string title, string prompt, string defaultValue)
@@ -532,7 +532,7 @@ public partial class FormatterOptionsDialog : Window
 
         var okBtn = new System.Windows.Controls.Button
         {
-            Content = "OK",
+            Content = Loc.Instance["L_OK_9ce3bd42"],
             Width = 80,
             Padding = new Thickness(0, 4, 0, 4),
             Margin = new Thickness(0, 0, 8, 0),
@@ -546,7 +546,7 @@ public partial class FormatterOptionsDialog : Window
 
         var cancelBtn = new System.Windows.Controls.Button
         {
-            Content = "Cancel",
+            Content = Loc.Instance["L_Cancel_77dfd213"],
             Width = 80,
             Padding = new Thickness(0, 4, 0, 4),
             IsCancel = true
@@ -597,7 +597,7 @@ public partial class FormatterOptionsDialog : Window
         var dlg = new OpenFileDialog
         {
             Filter = "JSON Files (*.json)|*.json|All Files (*.*)|*.*",
-            Title = "Import Formatter Settings"
+            Title = Loc.Instance["L_Import_Formatter_Settings_14f925f9"]
         };
 
         if (dlg.ShowDialog() == true)
@@ -623,7 +623,7 @@ public partial class FormatterOptionsDialog : Window
         var dlg = new SaveFileDialog
         {
             Filter = "JSON Files (*.json)|*.json",
-            Title = "Export Formatter Settings",
+            Title = Loc.Instance["L_Export_Formatter_Settings_a8714be8"],
             FileName = "sqlextended-formatter-options.json"
         };
 

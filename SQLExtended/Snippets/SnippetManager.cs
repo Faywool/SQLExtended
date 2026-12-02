@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Snippets;
 
@@ -216,7 +217,7 @@ internal sealed class SnippetManager
             {
                 Code = "cte",
                 Title = "CTE (WITH)",
-                Description = "Common Table Expression template",
+                Description = Loc.Instance["L_Common_Table_Expression_template_12a48735"],
                 Body = "WITH $cteName$ AS (\n\tSELECT $columns$\n\tFROM $table$\n)\nSELECT *\nFROM $cteName$",
                 Defaults = new Dictionary<string, string> { { "cteName", "cte" }, { "columns", "*" }, { "table", "TableName" } }
             },
@@ -240,21 +241,21 @@ internal sealed class SnippetManager
             {
                 Code = "beg",
                 Title = "BEGIN TRY...CATCH",
-                Description = "BEGIN TRY / BEGIN CATCH error handling block",
+                Description = Loc.Instance["L_BEGIN_TRY_BEGIN_CATCH_error_handling_block_4fcb7622"],
                 Body = "BEGIN TRY\n\t\nEND TRY\nBEGIN CATCH\n\tSELECT\n\t\tERROR_NUMBER() AS ErrorNumber,\n\t\tERROR_MESSAGE() AS ErrorMessage,\n\t\tERROR_SEVERITY() AS ErrorSeverity,\n\t\tERROR_STATE() AS ErrorState,\n\t\tERROR_LINE() AS ErrorLine,\n\t\tERROR_PROCEDURE() AS ErrorProcedure;\nEND CATCH"
             },
             new SqlSnippet
             {
                 Code = "tran",
                 Title = "BEGIN TRANSACTION",
-                Description = "Transaction with TRY/CATCH and ROLLBACK",
+                Description = Loc.Instance["L_Transaction_with_TRY_CATCH_and_ROLLBACK_884ca211"],
                 Body = "BEGIN TRANSACTION\nBEGIN TRY\n\t\n\tCOMMIT TRANSACTION\nEND TRY\nBEGIN CATCH\n\tROLLBACK TRANSACTION;\n\tTHROW;\nEND CATCH"
             },
             new SqlSnippet
             {
                 Code = "temp",
                 Title = "Temp Table",
-                Description = "CREATE temp table with columns",
+                Description = Loc.Instance["L_CREATE_temp_table_with_columns_9d5e467a"],
                 Body = "CREATE TABLE #$tableName$ (\n\tID INT IDENTITY(1,1) NOT NULL,\n\t\n)",
                 Defaults = new Dictionary<string, string> { { "tableName", "TempTable" } }
             },
@@ -262,7 +263,7 @@ internal sealed class SnippetManager
             {
                 Code = "tabv",
                 Title = "Table Variable",
-                Description = "DECLARE table variable",
+                Description = Loc.Instance["L_DECLARE_table_variable_8d0e2097"],
                 Body = "DECLARE @$varName$ TABLE (\n\tID INT IDENTITY(1,1) NOT NULL,\n\t\n)",
                 Defaults = new Dictionary<string, string> { { "varName", "TableVar" } }
             },
@@ -270,7 +271,7 @@ internal sealed class SnippetManager
             {
                 Code = "cur",
                 Title = "CURSOR",
-                Description = "DECLARE and use a cursor",
+                Description = Loc.Instance["L_DECLARE_and_use_a_cursor_46f34b46"],
                 Body = "DECLARE @$fetchVar$ INT\n\nDECLARE $cursorName$ CURSOR LOCAL FAST_FORWARD FOR\n\tSELECT $fetchVar$\n\tFROM $table$\n\nOPEN $cursorName$\nFETCH NEXT FROM $cursorName$ INTO @$fetchVar$\n\nWHILE @@FETCH_STATUS = 0\nBEGIN\n\t\n\tFETCH NEXT FROM $cursorName$ INTO @$fetchVar$\nEND\n\nCLOSE $cursorName$\nDEALLOCATE $cursorName$",
                 Defaults = new Dictionary<string, string> { { "cursorName", "cur_Name" }, { "fetchVar", "Value" }, { "table", "TableName" } }
             },
@@ -278,7 +279,7 @@ internal sealed class SnippetManager
             {
                 Code = "merge",
                 Title = "MERGE",
-                Description = "MERGE statement (upsert pattern)",
+                Description = Loc.Instance["L_MERGE_statement_upsert_pattern_f066e44b"],
                 Body = "MERGE INTO $targetTable$ AS target\nUSING $sourceTable$ AS source\n\tON target.$joinColumn$ = source.$joinColumn$\nWHEN MATCHED THEN\n\tUPDATE SET\n\t\ttarget.$column$ = source.$column$\nWHEN NOT MATCHED BY TARGET THEN\n\tINSERT ($column$)\n\tVALUES (source.$column$);",
                 Defaults = new Dictionary<string, string> { { "targetTable", "TargetTable" }, { "sourceTable", "SourceTable" }, { "joinColumn", "ID" }, { "column", "Col1" } }
             },
@@ -286,7 +287,7 @@ internal sealed class SnippetManager
             {
                 Code = "piv",
                 Title = "PIVOT",
-                Description = "PIVOT query template",
+                Description = Loc.Instance["L_PIVOT_query_template_8575d137"],
                 Body = "SELECT *\nFROM (\n\tSELECT $columns$\n\tFROM $table$\n) AS src\nPIVOT (\n\tCOUNT($aggColumn$)\n\tFOR $pivotColumn$ IN ([$pivotValue$])\n) AS pvt",
                 Defaults = new Dictionary<string, string> { { "columns", "*" }, { "table", "TableName" }, { "aggColumn", "Value" }, { "pivotColumn", "Category" }, { "pivotValue", "Val1" } }
             },
@@ -294,7 +295,7 @@ internal sealed class SnippetManager
             {
                 Code = "page",
                 Title = "Pagination",
-                Description = "OFFSET/FETCH pagination query",
+                Description = Loc.Instance["L_OFFSET_FETCH_pagination_query_9d6be580"],
                 Body = "SELECT $columns$\nFROM $table$\nORDER BY $orderBy$\nOFFSET $offset$ ROWS\nFETCH NEXT $pageSize$ ROWS ONLY",
                 Defaults = new Dictionary<string, string> { { "columns", "*" }, { "table", "TableName" }, { "orderBy", "ID" }, { "offset", "0" }, { "pageSize", "50" } }
             },
@@ -302,7 +303,7 @@ internal sealed class SnippetManager
             {
                 Code = "idx",
                 Title = "CREATE INDEX",
-                Description = "CREATE NONCLUSTERED INDEX on table",
+                Description = Loc.Instance["L_CREATE_NONCLUSTERED_INDEX_on_table_198d487f"],
                 Body = "CREATE NONCLUSTERED INDEX [IX_$table$_$column$]\nON $schema$.$table$($column$) \nINCLUDE ($includeColumn$)",
                 Defaults = new Dictionary<string, string> { { "table", "TableName" }, { "column", "Col1" }, { "schema", "dbo" }, { "includeColumn", "Col2" } }
             },
@@ -318,7 +319,7 @@ internal sealed class SnippetManager
             {
                 Code = "hdr",
                 Title = "Script Header",
-                Description = "Script header comment with date, author, and database. Uses $date$, $user$, $dbname$ placeholders.",
+                Description = Loc.Instance["L_Script_header_comment_with_date_author_and_118fabb1"],
                 Body = "-- ============================================================\n-- Author:      $user$\n-- Create Date: $date$\n-- Database:    $dbname$\n-- Description: $description$\n-- ============================================================\n",
                 Defaults = new Dictionary<string, string> { { "description", "Description" } }
             },
@@ -326,7 +327,7 @@ internal sealed class SnippetManager
             {
                 Code = "chg",
                 Title = "Change Log Entry",
-                Description = "Change log comment line. Uses $date$ and $user$ placeholders.",
+                Description = Loc.Instance["L_Change_log_comment_line_Uses_date_and_user_da347463"],
                 Body = "-- $date$ | $user$ | $change$",
                 Defaults = new Dictionary<string, string> { { "change", "Description of change" } }
             },
@@ -334,7 +335,7 @@ internal sealed class SnippetManager
             {
                 Code = "seldb",
                 Title = "USE Database",
-                Description = "USE current database. Uses $dbname$ placeholder.",
+                Description = Loc.Instance["L_USE_current_database_Uses_dbname_placehold_5c5ebd98"],
                 Body = "USE [$dbname$]\nGO\n"
             },
         };

@@ -9,6 +9,7 @@ using Microsoft.VisualStudio.TextManager.Interop;
 using Microsoft.VisualStudio.Utilities;
 using SQLExtended.Formatting;
 using SQLExtended.IntelliSense;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using SQLExtended.Snippets;
 using System;
@@ -48,8 +49,6 @@ internal sealed class StarExpandCommandFilterProvider : IVsTextViewCreationListe
 /// </summary>
 internal sealed class StarExpandCommandFilter : IOleCommandTarget
 {
-    private const string Title = "Expand *";
-
     private readonly IWpfTextView _textView;
     private readonly IAsyncCompletionBroker _broker;
     private readonly IOleCommandTarget _next;
@@ -114,7 +113,7 @@ internal sealed class StarExpandCommandFilter : IOleCommandTarget
         var context = ColumnLookupContext.TryCreate(out string notReady);
         if (context == null)
         {
-            QualifyColumnsCommand.SetStatusBarText($"{Title}: {notReady}");
+            QualifyColumnsCommand.SetStatusBarText(Loc.Instance.Format("L_Expand_0_a5175472", notReady));
             return true;
         }
 
@@ -135,7 +134,7 @@ internal sealed class StarExpandCommandFilter : IOleCommandTarget
 
         if (!result.Success)
         {
-            QualifyColumnsCommand.SetStatusBarText($"{Title}: {result.ErrorMessage}.");
+            QualifyColumnsCommand.SetStatusBarText(Loc.Instance.Format("L_Expand_0_e5e4ee78", result.ErrorMessage));
             return true;
         }
 
@@ -147,8 +146,10 @@ internal sealed class StarExpandCommandFilter : IOleCommandTarget
         }
         _textView.Caret.MoveTo(new SnapshotPoint(snapshot, regionStart + result.ExpansionEnd));
 
-        string aliased = result.TablesAliased == 0 ? "" : result.TablesAliased == 1 ? ", aliased 1 table" : $", aliased {result.TablesAliased} tables";
-        QualifyColumnsCommand.SetStatusBarText($"{Title}: {result.ColumnsExpanded} columns{aliased}.");
+        string aliased = result.TablesAliased == 0 ? "" : result.TablesAliased == 1
+            ? Loc.Instance["L_aliased_1_table_52f0d230"]
+            : Loc.Instance.Format("L_aliased_0_tables_71485d68", result.TablesAliased);
+        QualifyColumnsCommand.SetStatusBarText(Loc.Instance.Format("L_Expand_0_columns_1_80338a93", result.ColumnsExpanded, aliased));
         return true;
     }
 

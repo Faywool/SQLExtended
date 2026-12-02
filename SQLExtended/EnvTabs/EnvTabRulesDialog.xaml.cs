@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.Collections.Generic;
@@ -129,16 +130,16 @@ public sealed partial class EnvTabRulesDialog : Window
         bool colouringOn = ThreadHelper.CheckAccess() && FileColorServiceProxy.IsRegexTabColoringOn();
 
         StatusText.Text = colouringOn
-            ? "The shell is colouring document tabs from the regex provider, which is what this feature drives."
-            : "The shell is not currently colouring document tabs from the regex provider. Saving with the feature enabled turns it on; if it stays off, set Tools > Options > Environment > Tabs and Windows > Colorize document tabs to \"by regex\" by hand.";
+            ? Loc.Instance["L_The_shell_is_colouring_document_tabs_from_bd468f94"]
+            : Loc.Instance["L_The_shell_is_not_currently_colouring_docum_1ae243c5"];
 
         if (notes.Count == 0)
-            StatusText.Text += "  No problems recorded this session.";
+            StatusText.Text += Loc.Instance["L_No_problems_recorded_this_session_fe09ba2b"];
     }
 
     private void Add_Click(object sender, RoutedEventArgs e)
     {
-        var row = new EnvTabRuleRow { Label = "New rule", ServerPattern = "*", ColorIndex = NextFreeColor() };
+        var row = new EnvTabRuleRow { Label = Loc.Instance["L_New_rule_b9ac14b0"], ServerPattern = "*", ColorIndex = NextFreeColor() };
         _rows.Add(row);
         RulesGrid.SelectedItem = row;
         RulesGrid.ScrollIntoView(row);

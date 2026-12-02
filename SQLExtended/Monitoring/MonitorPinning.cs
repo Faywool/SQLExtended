@@ -1,3 +1,4 @@
+using SQLExtended.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -210,9 +211,9 @@ internal sealed class MonitorPin
     {
         if (Target == null) return null;
 
-        string alias = string.Equals(Target, displayName, StringComparison.OrdinalIgnoreCase) ? "" : $" (reports itself as {displayName})";
-        string as_ = string.IsNullOrEmpty(login) ? "" : $"  Connected as {login}.";
-        return "Pinned to " + Target + alias + "." + as_ + "  This window keeps this connection regardless of which query window has focus.";
+        string alias = string.Equals(Target, displayName, StringComparison.OrdinalIgnoreCase) ? "" : Loc.Instance.Format("L_reports_itself_as_0_a4a47ded", displayName);
+        string as_ = string.IsNullOrEmpty(login) ? "" : Loc.Instance.Format("L_Connected_as_0_1772afa6", login);
+        return Loc.Instance.Format("L_Pinned_to_0_1_2_3_b223b8fe", Target, alias, as_, Loc.Instance["L_This_window_keeps_this_connection_regardle_cb6a0559"]);
     }
 
     /// <summary>

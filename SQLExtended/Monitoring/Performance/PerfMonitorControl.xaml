@@ -251,7 +251,7 @@
                                    Text="{loc:Loc L_No_file_I_O_recorded_in_the_sample_window_a815a353}"/>
                         <DataGrid x:Name="TopFilesGrid" Style="{StaticResource MonitorGrid}" MaxHeight="200" Visibility="Collapsed">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="160"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabaseName}" Width="160"/>
                                 <DataGridTextColumn Header="{loc:Loc L_File_2c3cafa4}" Binding="{Binding LogicalName, Converter={StaticResource Dash}}" Width="130"/>
                                 <DataGridTextColumn Header="{loc:Loc L_Type_3deb7456}" Binding="{Binding FileType, Converter={StaticResource Dash}}" Width="80"/>
                                 <DataGridTextColumn Header="{loc:Loc L_Read_latency_da971971}" Binding="{Binding ReadLatencyMs, Converter={StaticResource Ms}}" Width="110"
@@ -321,7 +321,7 @@
                             <DataGridTextColumn Header="{loc:Loc L_Wait_type_d84dfb96}" Binding="{Binding WaitType, Converter={StaticResource Dash}}" Width="155"/>
                             <DataGridTextColumn Header="{loc:Loc L_Wait_time_1c18fc5d}" Binding="{Binding WaitTimeMs, Converter={StaticResource Ms}}" Width="90"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="130"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="130"/>
                             <DataGridTextColumn Header="{loc:Loc L_Statement_a72ca256}" Binding="{Binding StatementText, Converter={StaticResource OneLine}}" Width="380"
                                                 ElementStyle="{StaticResource SqlCell}"/>
                             <DataGridTextColumn Header="{loc:Loc L_Command_8901895f}" Binding="{Binding Command, Converter={StaticResource Dash}}" Width="150"/>
@@ -382,7 +382,7 @@
                             <DataGridTextColumn Header="{loc:Loc L_Wait_resource_739a0b04}" Binding="{Binding WaitResource, Converter={StaticResource Dash}}" Width="190"/>
                             <DataGridTextColumn Header="{loc:Loc L_Open_tran_fc8f0e18}" Binding="{Binding OpenTransactionCount}" Width="80"
                                                 ElementStyle="{StaticResource NumCell}"/>
-                            <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="130"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="130"/>
                             <DataGridTextColumn Header="{loc:Loc L_Login_4e5a2893}" Binding="{Binding LoginName, Converter={StaticResource Dash}}" Width="130"/>
                             <DataGridTextColumn Header="{loc:Loc L_Program_9d68007b}" Binding="{Binding ProgramName, Converter={StaticResource Dash}}" Width="180"/>
                             <DataGridTextColumn Header="{loc:Loc L_Statement_a72ca256}" Binding="{Binding StatementText, Converter={StaticResource OneLine}}" Width="*"
@@ -454,7 +454,7 @@
                               ContextMenu="{StaticResource StatementMenu}"
                               MouseDoubleClick="StatementGrid_MouseDoubleClick" PreviewMouseRightButtonDown="StatementGrid_PreviewMouseRightButtonDown">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="140"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabaseName, Converter={StaticResource Dash}}" Width="140"/>
                             <DataGridTextColumn Header="{loc:Loc L_Executions_8999e584}" Binding="{Binding ExecutionCount, Converter={StaticResource Num}}" Width="95"
                                                 ElementStyle="{StaticResource NumCell}"/>
                             <DataGridTextColumn Header="{loc:Loc L_Avg_CPU_6ad5e032}" Binding="{Binding AvgCpuMs, Converter={StaticResource Ms}}" Width="95"
@@ -493,7 +493,7 @@
 
                     <DataGrid x:Name="FilesGrid" Grid.Row="1" Style="{StaticResource MonitorGrid}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Database" Binding="{Binding DatabaseName}" Width="170"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Database_61074f1c}" Binding="{Binding DatabaseName}" Width="170"/>
                             <DataGridTextColumn Header="{loc:Loc L_File_2c3cafa4}" Binding="{Binding LogicalName, Converter={StaticResource Dash}}" Width="140"/>
                             <DataGridTextColumn Header="{loc:Loc L_Type_3deb7456}" Binding="{Binding FileType, Converter={StaticResource Dash}}" Width="80"/>
                             <DataGridTextColumn Header="{loc:Loc L_Read_latency_da971971}" Binding="{Binding ReadLatencyMs, Converter={StaticResource Ms}}" Width="110"
@@ -576,7 +576,7 @@
                         <TextBlock Text="{loc:Loc L_Instance_properties_c1f42404}" Style="{StaticResource SectionHeading}"/>
                         <DataGrid x:Name="ServerInfoGrid" Style="{StaticResource MonitorGrid}" MaxHeight="460">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Group" Binding="{Binding Group}" Width="120"/>
+                                <DataGridTextColumn Header="{loc:Loc L_Group_171a0606}" Binding="{Binding Group}" Width="120"/>
                                 <DataGridTextColumn Header="{loc:Loc L_Property_9ae33a7d}" Binding="{Binding Name}" Width="250"/>
                                 <DataGridTextColumn Header="{loc:Loc L_Value_8dce170d}" Binding="{Binding Value}" Width="*">
                                     <DataGridTextColumn.ElementStyle>

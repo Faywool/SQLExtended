@@ -1,4 +1,5 @@
 using Microsoft.Data.SqlClient;
+using SQLExtended.Localization;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -79,9 +80,7 @@ internal static partial class ReplQueryService
 
         if (!caps.HasAnyRole)
         {
-            snapshot.UnavailableReason =
-                "Replication is not configured on this instance — no database is published, subscribed or acting as a distributor. "
-                + "If replication runs elsewhere in this topology, connect a query window to the distributor (or the publisher) and refresh.";
+            snapshot.UnavailableReason = Loc.Instance["L_Replication_is_not_configured_on_this_inst_ac6611b8"];
             return snapshot;
         }
 
@@ -91,17 +90,17 @@ internal static partial class ReplQueryService
         // distribution-database reads the tab's cards, attention list and counts are drawn from.
         var plan = new MonitorPlan(progress, snapshot.Warnings.Add)
             .Add("sp_helpdistributor", () => ReadDistributorInfoAsync(masterConnectionString, snapshot, ct), primary: true)
-            .AddIf(caps.IsDistributor && caps.HasPublications, "publications", () => ReadPublicationsAsync(distConnection, caps, snapshot, ct), primary: true)
-            .AddIf(caps.IsDistributor, "agents", () => ReadAgentsAsync(distConnection, caps, snapshot, ct), primary: true)
-            .AddIf(caps.IsDistributor && caps.HasSubscriptions, "subscriptions", () => ReadSubscriptionsAsync(distConnection, caps, thresholds, snapshot, ct), primary: true)
+            .AddIf(caps.IsDistributor && caps.HasPublications, Loc.Instance["L_publications_1a4f2b10"], () => ReadPublicationsAsync(distConnection, caps, snapshot, ct), primary: true)
+            .AddIf(caps.IsDistributor, Loc.Instance["L_agents_e7052aeb"], () => ReadAgentsAsync(distConnection, caps, snapshot, ct), primary: true)
+            .AddIf(caps.IsDistributor && caps.HasSubscriptions, Loc.Instance["L_subscriptions_9bbb0db0"], () => ReadSubscriptionsAsync(distConnection, caps, thresholds, snapshot, ct), primary: true)
 
             // Publisher- and subscriber-side sections read master and the subscriber databases; they work whether
             // or not this instance is the distributor, which is the whole point of keeping them separate. Order
             // among themselves is unchanged — sp_replcounters enriches the publisher database rows read above it.
-            .Add("publisher databases", () => ReadPublisherDatabasesAsync(masterConnectionString, thresholds, snapshot, ct))
+            .Add(Loc.Instance["L_publisher_databases_240d66b5"], () => ReadPublisherDatabasesAsync(masterConnectionString, thresholds, snapshot, ct))
             .AddIf(caps.IsPublisher, "sp_replcounters", () => ReadReplCountersAsync(masterConnectionString, snapshot, ct))
-            .AddIf(caps.IsSubscriber, "subscriber databases", () => ReadSubscriberDatabasesAsync(masterConnectionString, snapshot, ct))
-            .AddIf(caps.IsDistributor && caps.CanReadJobs, "agent jobs", () => ReadAgentJobsAsync(distConnection, caps, snapshot, ct));
+            .AddIf(caps.IsSubscriber, Loc.Instance["L_subscriber_databases_2b166ebb"], () => ReadSubscriberDatabasesAsync(masterConnectionString, snapshot, ct))
+            .AddIf(caps.IsDistributor && caps.CanReadJobs, Loc.Instance["L_agent_jobs_db46f370"], () => ReadAgentJobsAsync(distConnection, caps, snapshot, ct));
 
         await plan.RunAsync(async () =>
         {
@@ -352,6 +351,7 @@ ORDER BY publisher, subs.publisher_db, subs.publication, subscriber, subs.subscr
             {
                 while (await reader.ReadAsync(ct).ConfigureAwait(false))
                 {
+                    var statusKind = ReplValueParser.ParseSubscriptionStatus(Int(reader, "status"));
                     snapshot.Subscriptions.Add(new ReplSubscriptionRow
                     {
                         Publisher = Str(reader, "publisher"),
@@ -361,7 +361,8 @@ ORDER BY publisher, subs.publisher_db, subs.publication, subscriber, subs.subscr
                         Subscriber = Str(reader, "subscriber"),
                         SubscriberDb = Str(reader, "subscriber_db"),
                         SubscriptionType = ReplValueParser.DescribeSubscriptionType(Int(reader, "subscription_type")),
-                        Status = ReplValueParser.DescribeSubscriptionStatus(Int(reader, "status")),
+                        StatusKind = statusKind,
+                        Status = ReplValueParser.SubscriptionStatusText(statusKind),
                         SyncType = ReplValueParser.DescribeSyncType(Int(reader, "sync_type")),
                         AgentId = Int(reader, "agent_id"),
                         SubscriptionSeqno = Str(reader, "subscription_seqno"),
@@ -404,10 +405,10 @@ ORDER BY publisher, subs.publisher_db, subs.publication, subscriber, subs.subscr
     internal static List<(ReplAgentType Type, string Label, string Sql)> AgentQueries(ReplCapabilities caps)
     {
         var queries = new List<(ReplAgentType, string, string)>();
-        if (caps.HasLogReaderAgents) queries.Add((ReplAgentType.LogReader, "log reader", LogReaderAgentsSql(caps)));
-        if (caps.HasDistributionAgents) queries.Add((ReplAgentType.Distribution, "distribution", DistributionAgentsSql(caps)));
-        if (caps.HasSnapshotAgents) queries.Add((ReplAgentType.Snapshot, "snapshot", SnapshotAgentsSql(caps)));
-        if (caps.HasMergeAgents) queries.Add((ReplAgentType.Merge, "merge", MergeAgentsSql(caps)));
+        if (caps.HasLogReaderAgents) queries.Add((ReplAgentType.LogReader, Loc.Instance["L_log_reader_8510af4b"], LogReaderAgentsSql(caps)));
+        if (caps.HasDistributionAgents) queries.Add((ReplAgentType.Distribution, Loc.Instance["L_distribution_c6fbbcc8"], DistributionAgentsSql(caps)));
+        if (caps.HasSnapshotAgents) queries.Add((ReplAgentType.Snapshot, Loc.Instance["L_snapshot_e94025be"], SnapshotAgentsSql(caps)));
+        if (caps.HasMergeAgents) queries.Add((ReplAgentType.Merge, Loc.Instance["L_merge_14091a9f"], MergeAgentsSql(caps)));
         return queries;
     }
 
@@ -648,7 +649,7 @@ ORDER BY publisher, ma.publisher_db, ma.publication, subscriber;";
                         await ReadAgentSetAsync(reader, snapshot, query.Type, ct).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) { throw; }
-                catch (Exception ex) { snapshot.Warnings.Add($"{query.Label} agents: {ex.Message}"); }
+                catch (Exception ex) { snapshot.Warnings.Add(Loc.Instance.Format("L_0_agents_1_3b2b1225", query.Label, ex.Message)); }
             }
         }
     }

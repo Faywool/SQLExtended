@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
+using SQLExtended.Localization;
 
 namespace SQLExtended.Formatting;
 
@@ -54,7 +55,7 @@ public static class SelectionFormatter
     public static SelectionFormatResult Format(string document, int selectionStart, int selectionEnd, FormatterOptions options)
     {
         if (string.IsNullOrEmpty(document))
-            return SelectionFormatResult.Fail("the script is empty.");
+            return SelectionFormatResult.Fail(Loc.Instance["L_the_script_is_empty_d97c37e6"]);
 
         selectionStart = Clamp(selectionStart, document.Length);
         selectionEnd = Clamp(selectionEnd, document.Length);
@@ -81,8 +82,8 @@ public static class SelectionFormatter
         }
 
         return SelectionFormatResult.Fail(firstError ?? (selectionStart == selectionEnd
-            ? "put the caret in a statement, or select the statements to format."
-            : "the selection holds no statement to format."));
+            ? Loc.Instance["L_put_the_caret_in_a_statement_or_select_the_41f0466f"]
+            : Loc.Instance["L_the_selection_holds_no_statement_to_format_036a387d"]));
     }
 
     // ---- Finding the span ---------------------------------------------------------------------------------------

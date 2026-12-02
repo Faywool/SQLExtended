@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using System.Drawing;
 using System.Reflection;
 using Microsoft.SqlServer.Management.UI.Grid;
+using SQLExtended.Localization;
 
 namespace SQLExtended.ResultsGrid.Find;
 
@@ -101,7 +102,7 @@ internal sealed class GridStorageCellSource : IGridCellSource
         }
         catch { }
 
-        return $"Column {dataColumn + 1}";
+        return Loc.Instance.Format("L_Column_0_9d9f12d0", dataColumn + 1);
     }
 
     /// <summary>Whether this source still describes a live grid. A source outlives its grid whenever a query

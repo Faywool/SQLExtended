@@ -1,3 +1,4 @@
+using SQLExtended.Localization;
 using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
@@ -63,22 +64,22 @@ internal static class PerfQueryService
             // First, and primary, because everything below reads through the tracker it seeds — including the
             // interval the vitals rates are computed over. It carries a deliberate one-second wait, so it is also
             // the reason the first poll of a server is the slow one and the status line has to say what it is doing.
-            plan.AddIf(tracker.NeedsBaseline, "a baseline sample (one second)", async () =>
+            plan.AddIf(tracker.NeedsBaseline, Loc.Instance["L_a_baseline_sample_one_second_c8f4c831"], async () =>
             {
                 await SeedBaselineAsync(conn, tracker, includeBenignWaits, ct).ConfigureAwait(false);
                 await Task.Delay(BaselineSampleMs, ct).ConfigureAwait(false);
             }, primary: true);
 
-            plan.Add("server vitals", () => ReadVitalsAsync(conn, tracker, snapshot, ct), primary: true)
-                .Add("wait statistics", () => ReadWaitsAsync(conn, tracker, snapshot, includeBenignWaits, ct), primary: true)
-                .Add("file I/O", () => ReadFileStatsAsync(conn, tracker, snapshot, ct), primary: true)
-                .Add("active requests", () => ReadRequestsAsync(conn, snapshot, ct))
-                .Add("top queries", () => ReadTopQueriesAsync(conn, snapshot, metric, topQueries, ct))
+            plan.Add(Loc.Instance["L_server_vitals_9ea3073a"], () => ReadVitalsAsync(conn, tracker, snapshot, ct), primary: true)
+                .Add(Loc.Instance["L_wait_statistics_ce39da9f"], () => ReadWaitsAsync(conn, tracker, snapshot, includeBenignWaits, ct), primary: true)
+                .Add(Loc.Instance["L_file_I_O_03ac0866"], () => ReadFileStatsAsync(conn, tracker, snapshot, ct), primary: true)
+                .Add(Loc.Instance["L_active_requests_a4b568fa"], () => ReadRequestsAsync(conn, snapshot, ct))
+                .Add(Loc.Instance["L_top_queries_c8d8f6fb"], () => ReadTopQueriesAsync(conn, snapshot, metric, topQueries, ct))
 
                 // Asked for on the first poll for a server and on an explicit Refresh, never on the timer: it costs
                 // a capability probe plus a seven-result-set read for facts that do not change between ticks. Last
                 // for the same reason — it is the most expensive read here and it backs the tab furthest from view.
-                .AddIf(includeServerInfo, "server information", async () =>
+                .AddIf(includeServerInfo, Loc.Instance["L_server_information_e8c07207"], async () =>
                 {
                     snapshot.ServerInfo = await PerfServerInfoQuery.CollectAsync(conn, DateTime.Now, recentDumpDays, ct).ConfigureAwait(false);
                 });
@@ -487,7 +488,7 @@ WHERE s.is_user_process = 1
             HostName = row?.HostName,
             ProgramName = row?.ProgramName,
             DatabaseName = row?.DatabaseName,
-            Status = row?.Status ?? "(not a user session)",
+            Status = row?.Status ?? Loc.Instance["L_not_a_user_session_75564c32"],
             WaitType = row?.WaitType,
             WaitResource = row?.WaitResource,
             WaitTimeMs = row?.WaitTimeMs ?? 0,
@@ -798,7 +799,7 @@ JOIN sys.master_files AS mf
                 {
                     DatabaseId = databaseId,
                     FileId = fileId,
-                    DatabaseName = Str(reader, "database_name") ?? $"(database {databaseId})",
+                    DatabaseName = Str(reader, "database_name") ?? Loc.Instance.Format("L_database_0_ac72df67", databaseId),
                     LogicalName = Str(reader, "logical_name"),
                     PhysicalName = Str(reader, "physical_name"),
                     FileType = Str(reader, "type_desc"),

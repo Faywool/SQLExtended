@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using SQLExtended.Localization;
 using SQLExtended.Validation.Models;
 using Microsoft.Data.SqlClient;
 
@@ -30,7 +31,7 @@ internal static class SchemaValidationService
         var results = new List<ValidationIssue>();
         var databaseList = databases as IReadOnlyList<string> ?? new List<string>(databases);
 
-        progress?.Report(new ValidationProgress(0, databaseList.Count, "Resolving server metadata…"));
+        progress?.Report(new ValidationProgress(0, databaseList.Count, Loc.Instance["L_Resolving_server_metadata_f37f8f81"]));
 
         string masterConn = ConnectionHelper.GetConnectionStringForDatabase(connectionString, "master");
 
@@ -80,7 +81,7 @@ internal static class SchemaValidationService
             token.ThrowIfCancellationRequested();
 
             string database = databaseList[i];
-            progress?.Report(new ValidationProgress(i, databaseList.Count, $"Checking {database}…"));
+            progress?.Report(new ValidationProgress(i, databaseList.Count, Loc.Instance.Format("L_Checking_0_944f377a", database)));
 
             string dbConn = ConnectionHelper.GetConnectionStringForDatabase(connectionString, database);
 
@@ -115,7 +116,7 @@ internal static class SchemaValidationService
             }
         }
 
-        progress?.Report(new ValidationProgress(databaseList.Count, databaseList.Count, "Done"));
+        progress?.Report(new ValidationProgress(databaseList.Count, databaseList.Count, Loc.Instance["L_Done_e9b450d1"]));
         return results;
     }
 

@@ -173,13 +173,13 @@
                                     ElementStyle="{StaticResource NumericCellText}"/>
                 <DataGridTextColumn x:Name="DistinctColumn" Header="{loc:Loc L_Distinct_4faf2e90}" Binding="{Binding Distinct}" Width="80"
                                     ElementStyle="{StaticResource NumericCellText}"/>
-                <DataGridTextColumn x:Name="SumColumn" Header="Sum" Binding="{Binding Sum}" Width="130"
+                <DataGridTextColumn x:Name="SumColumn" Header="{loc:Loc L_Sum_fc9ce14b}" Binding="{Binding Sum}" Width="130"
                                     ElementStyle="{StaticResource NumericCellText}"/>
                 <DataGridTextColumn x:Name="AverageColumn" Header="{loc:Loc L_Average_15f86c05}" Binding="{Binding Average}" Width="120"
                                     ElementStyle="{StaticResource NumericCellText}"/>
-                <DataGridTextColumn x:Name="MinColumn" Header="Min" Binding="{Binding Min}" Width="130"
+                <DataGridTextColumn x:Name="MinColumn" Header="{loc:Loc L_Min_7eb0cee8}" Binding="{Binding Min}" Width="130"
                                     ElementStyle="{StaticResource NameCellText}"/>
-                <DataGridTextColumn x:Name="MaxColumn" Header="Max" Binding="{Binding Max}" Width="130"
+                <DataGridTextColumn x:Name="MaxColumn" Header="{loc:Loc L_Max_a95e85ae}" Binding="{Binding Max}" Width="130"
                                     ElementStyle="{StaticResource NameCellText}"/>
                 <DataGridTextColumn x:Name="CharsColumn" Header="{loc:Loc L_Chars_fa756d07}" Binding="{Binding TotalChars}" Width="90"
                                     ElementStyle="{StaticResource NumericCellText}"/>
@@ -197,10 +197,10 @@
                       ToolTip="{loc:Loc L_Non_NULL_cells_whose_text_is_empty_or_whit_5bce76dd}"/>
             <CheckBox x:Name="ShowDistinct" Content="{loc:Loc L_Distinct_4faf2e90}" Style="{StaticResource ToggleCheck}"
                       ToolTip="{loc:Loc L_Distinct_non_NULL_values_compared_as_displ_7c53ad33}"/>
-            <CheckBox x:Name="ShowSum" Content="Sum" Style="{StaticResource ToggleCheck}"/>
+            <CheckBox x:Name="ShowSum" Content="{loc:Loc L_Sum_fc9ce14b}" Style="{StaticResource ToggleCheck}"/>
             <CheckBox x:Name="ShowAverage" Content="{loc:Loc L_Average_15f86c05}" Style="{StaticResource ToggleCheck}"/>
-            <CheckBox x:Name="ShowMin" Content="Min" Style="{StaticResource ToggleCheck}"/>
-            <CheckBox x:Name="ShowMax" Content="Max" Style="{StaticResource ToggleCheck}"/>
+            <CheckBox x:Name="ShowMin" Content="{loc:Loc L_Min_7eb0cee8}" Style="{StaticResource ToggleCheck}"/>
+            <CheckBox x:Name="ShowMax" Content="{loc:Loc L_Max_a95e85ae}" Style="{StaticResource ToggleCheck}"/>
             <CheckBox x:Name="ShowChars" Content="{loc:Loc L_Text_length_0fd2ddf2}" Style="{StaticResource ToggleCheck}"
                       ToolTip="{loc:Loc L_Characters_in_the_displayed_text_not_DATAL_25f9b68a}"/>
         </WrapPanel>

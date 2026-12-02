@@ -1,4 +1,5 @@
 using System;
+using SQLExtended.Localization;
 
 namespace SQLExtended.EnvTabs;
 
@@ -37,10 +38,10 @@ internal static class EnvTabPalette
     // reliably, and these are what appear in our rule editor's dropdown.
     private static readonly string[] Names =
     {
-        "Lavender", "Gold", "Cyan", "Rose",
-        "Green", "Tan", "Sky", "Pumpkin",
-        "Grey", "Volt", "Teal", "Magenta",
-        "Mint", "Brown", "Blue", "Pink",
+        Loc.Instance["L_Swatch_Lavender_83333858"], Loc.Instance["L_Swatch_Gold_b706a2ad"], Loc.Instance["L_Swatch_Cyan_5fe36288"], Loc.Instance["L_Swatch_Rose_6ed9e1ac"],
+        Loc.Instance["L_Swatch_Green_fad70b06"], Loc.Instance["L_Swatch_Tan_10189bd4"], Loc.Instance["L_Swatch_Sky_21cf96b0"], Loc.Instance["L_Swatch_Pumpkin_55033108"],
+        Loc.Instance["L_Swatch_Grey_89b6336e"], Loc.Instance["L_Swatch_Volt_c774e342"], Loc.Instance["L_Swatch_Teal_14e5c6a4"], Loc.Instance["L_Swatch_Magenta_bd098778"],
+        Loc.Instance["L_Swatch_Mint_3d3e9c47"], Loc.Instance["L_Swatch_Brown_5f8f1973"], Loc.Instance["L_Swatch_Blue_64a105c8"], Loc.Instance["L_Swatch_Pink_11cfee3f"],
     };
 
     /// <summary>True when <paramref name="index"/> is something the shell will accept.</summary>

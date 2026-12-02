@@ -1,6 +1,7 @@
 using SQLExtended.Cache;
 using SQLExtended.Cache.Models;
 using SQLExtended.IntelliSense;
+using SQLExtended.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,7 +36,7 @@ internal sealed class ColumnLookupContext
         string database = ConnectionHelper.GetCurrentDatabaseName();
         if (string.IsNullOrEmpty(connectionString) || string.IsNullOrEmpty(database))
         {
-            notReady = "connect the query window first — which table a column belongs to comes from the schema cache.";
+            notReady = Loc.Instance["L_connect_the_query_window_first_which_table_c24c36e7"];
             return null;
         }
 
@@ -48,7 +49,7 @@ internal sealed class ColumnLookupContext
         {
             if (state != CacheState.Loading)
                 _ = cache.LoadDatabaseAsync(connectionString, database);
-            notReady = $"the schema cache for {database} is loading — try again in a moment.";
+            notReady = Loc.Instance.Format("L_the_schema_cache_for_0_is_loading_try_agai_56a56fbd", database);
             return null;
         }
 
