@@ -2948,5 +2948,9 @@
   "L_Ranking_weight_b49b80dc": "排序权重",
   "L_Low_a124947c": "低",
   "L_Remembers_which_objects_you_pick_so_names_727954a6": "记住你选过的对象，在匹配质量相同时优先显示。",
-  "L_Normal_45e118d0": "正常"
+  "L_Normal_45e118d0": "正常",
+  "L_Interface_language_9407e9ca": "界面语言",
+  "L_Follow_the_SSMS_language_91a65926": "跟随 SSMS 界面语言",
+  "L_Chinese_Simplified_78bba35b": "中文（简体）",
+  "L_Takes_effect_after_SSMS_restarts_7465fe22": "重启 SSMS 后生效。"
 }

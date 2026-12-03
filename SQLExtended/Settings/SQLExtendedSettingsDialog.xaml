@@ -198,6 +198,40 @@
         <!-- Tab control -->
         <TabControl x:Name="Tabs" Grid.Row="0" Style="{StaticResource NavTabs}">
 
+            <!-- ===== General Tab ===== -->
+            <TabItem Header="{loc:Loc L_General_9239ee2c}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,8">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Interface_language_9407e9ca}" Margin="0,4,0,6"/>
+
+                        <ComboBox x:Name="CboInterfaceLanguage" Style="{StaticResource DarkCombo}" Width="240" HorizontalAlignment="Left">
+                            <ComboBoxItem Content="{loc:Loc L_Follow_the_SSMS_language_91a65926}"/>
+                            <ComboBoxItem Content="{loc:Loc L_English_649df08a}"/>
+                            <ComboBoxItem Content="{loc:Loc L_Chinese_Simplified_78bba35b}"/>
+                        </ComboBox>
+                        <TextBlock Style="{StaticResource DimLabel}" Margin="0,4,0,0"
+                                   Text="{loc:Loc L_Takes_effect_after_SSMS_restarts_7465fe22}"/>
+
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Usage_history_b2a3573e}"/>
+
+                        <ComboBox x:Name="CboCompletionUsage" Style="{StaticResource DarkCombo}" Width="200" HorizontalAlignment="Left">
+                            <ComboBoxItem Content="{loc:Loc L_Off_e3de5ab0}"/>
+                            <ComboBoxItem Content="{loc:Loc L_This_session_only_13d63429}"/>
+                            <ComboBoxItem Content="{loc:Loc L_Across_restarts_d1c2556b}"/>
+                        </ComboBox>
+                        <TextBlock Style="{StaticResource DimLabel}" Margin="0,4,0,0"
+                                   Text="{loc:Loc L_Remembers_which_objects_you_pick_so_names_727954a6}"/>
+
+                        <TextBlock Style="{StaticResource DimLabel}" Margin="0,10,0,4" Text="{loc:Loc L_Ranking_weight_b49b80dc}"/>
+                        <ComboBox x:Name="CboCompletionWeight" Style="{StaticResource DarkCombo}" Width="200" HorizontalAlignment="Left">
+                            <ComboBoxItem Content="{loc:Loc L_Off_e3de5ab0}"/>
+                            <ComboBoxItem Content="{loc:Loc L_Low_a124947c}"/>
+                            <ComboBoxItem Content="{loc:Loc L_Normal_45e118d0}"/>
+                        </ComboBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
             <!-- ===== IntelliSense Tab ===== -->
             <TabItem Header="IntelliSense">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,8">
@@ -273,23 +307,6 @@
                                   Style="{StaticResource DarkCheck}"/>
                         <CheckBox x:Name="ChkFuzzyMatch" Content="{loc:Loc L_Fuzzy_matching_e_g_prolist_matches_Product_a8c4e309}"
                                   Style="{StaticResource DarkCheck}" Margin="0,4,0,0"/>
-
-                        <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Usage_history_b2a3573e}"/>
-
-                        <ComboBox x:Name="CboCompletionUsage" Style="{StaticResource DarkCombo}" Width="200" HorizontalAlignment="Left">
-                            <ComboBoxItem Content="{loc:Loc L_Off_e3de5ab0}"/>
-                            <ComboBoxItem Content="{loc:Loc L_This_session_only_13d63429}"/>
-                            <ComboBoxItem Content="{loc:Loc L_Across_restarts_d1c2556b}"/>
-                        </ComboBox>
-                        <TextBlock Style="{StaticResource DimLabel}" Margin="0,4,0,0"
-                                   Text="{loc:Loc L_Remembers_which_objects_you_pick_so_names_727954a6}"/>
-
-                        <TextBlock Style="{StaticResource DimLabel}" Margin="0,10,0,4" Text="{loc:Loc L_Ranking_weight_b49b80dc}"/>
-                        <ComboBox x:Name="CboCompletionWeight" Style="{StaticResource DarkCombo}" Width="200" HorizontalAlignment="Left">
-                            <ComboBoxItem Content="{loc:Loc L_Off_e3de5ab0}"/>
-                            <ComboBoxItem Content="{loc:Loc L_Low_a124947c}"/>
-                            <ComboBoxItem Content="{loc:Loc L_Normal_45e118d0}"/>
-                        </ComboBox>
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Display_574ff9b0}"/>
 

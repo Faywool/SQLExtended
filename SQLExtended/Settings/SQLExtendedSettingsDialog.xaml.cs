@@ -82,6 +82,10 @@ public partial class SQLExtendedSettingsDialog : Window
         _isLoading = true;
         try
         {
+            // General. The language is the one setting that cannot be applied live — see the label beside it:
+            // the XAML text of a window is fixed when the window loads.
+            CboInterfaceLanguage.SelectedIndex = (int)_settings.InterfaceLanguage;
+
             // IntelliSense
             ChkIntelliSenseEnabled.IsChecked = _settings.IntelliSenseEnabled;
             ChkSuppressBuiltIn.IsChecked = _settings.SuppressBuiltInIntelliSense;
@@ -205,6 +209,9 @@ public partial class SQLExtendedSettingsDialog : Window
 
     private void ReadSettingsFromUI()
     {
+        // General
+        _settings.InterfaceLanguage = (InterfaceLanguageOption)Math.Max(0, CboInterfaceLanguage.SelectedIndex);
+
         // IntelliSense
         _settings.IntelliSenseEnabled = ChkIntelliSenseEnabled.IsChecked == true;
         _settings.SuppressBuiltInIntelliSense = ChkSuppressBuiltIn.IsChecked == true;

@@ -26,6 +26,16 @@ public sealed class SQLExtendedSettings
         DefaultValueHandling = DefaultValueHandling.Include
     };
 
+    // --- General ---
+
+    /// <summary>
+    /// The language the extension's own interface is drawn in. Read at package startup and nowhere else,
+    /// because the XAML text of a window is fixed when that window loads: switching it here changes the next
+    /// SSMS session, not the current one. <c>SQLEXTENDED_LANG</c> still overrides it, for tests and scratch runs.
+    /// </summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public InterfaceLanguageOption InterfaceLanguage { get; set; } = InterfaceLanguageOption.FollowSystem;
+
     // --- IntelliSense ---
 
     public bool IntelliSenseEnabled { get; set; } = true;
@@ -681,6 +691,19 @@ public enum CompletionContextWeightLevel
     Off,
     Low,
     Normal
+}
+
+/// <summary>
+/// The language the extension's own interface is drawn in. Read once, at package startup: the XAML text of
+/// a window is fixed when that window loads, so a change takes effect the next time SSMS starts.
+/// <c>FollowSystem</c> keeps what the extension did before this setting existed — Chinese when SSMS or
+/// Windows is Chinese, English otherwise.
+/// </summary>
+public enum InterfaceLanguageOption
+{
+    FollowSystem,
+    English,
+    Chinese
 }
 
 /// <summary>

@@ -9,8 +9,13 @@ using Newtonsoft.Json;
 namespace SQLExtended.Localization;
 
 /// <summary>
-/// Tiny JSON-backed string catalogue. One instance is shared by every window and by code-behind,
-/// so a language switch updates both XAML bindings and imperative status text.
+/// Tiny JSON-backed string catalogue: one instance shared by every window and by code-behind.
+/// <para>
+/// The language is decided once, when the first string is asked for — from <c>SQLEXTENDED_LANG</c>, then the
+/// setting the package hands over through <see cref="UsePreferredLanguage"/>, then the shell's culture. XAML
+/// text is baked when a window loads (<see cref="LocExtension"/> hands XAML a plain string), so a later
+/// <see cref="SetLanguage"/> reaches code-behind text and windows opened afterwards, not text already on screen.
+/// </para>
 /// </summary>
 public sealed class Loc : INotifyPropertyChanged
 {
@@ -19,6 +24,8 @@ public sealed class Loc : INotifyPropertyChanged
 
     private const string ResourcePrefix = "SQLExtended.Localization.";
     private static readonly Lazy<Loc> LazyInstance = new(() => new Loc());
+
+    private static string _preferredLanguage;
 
     private Dictionary<string, string> _current = new(StringComparer.Ordinal);
     private Dictionary<string, string> _fallback = new(StringComparer.Ordinal);
@@ -29,6 +36,17 @@ public sealed class Loc : INotifyPropertyChanged
     }
 
     public static Loc Instance => LazyInstance.Value;
+
+    /// <summary>
+    /// The language the settings file asks for, or null for "decide from the shell's culture". The package
+    /// calls this before any command builds a caption; calling it after the catalogue exists switches the
+    /// catalogue immediately, which is what a restart would have done anyway.
+    /// </summary>
+    public static void UsePreferredLanguage(string language)
+    {
+        _preferredLanguage = string.IsNullOrWhiteSpace(language) ? null : language;
+        if (LazyInstance.IsValueCreated) Instance.SetLanguage(_preferredLanguage ?? ResolveInitialLanguage());
+    }
 
     /// <summary>The language actually loaded, either <see cref="English"/> or <see cref="SimplifiedChinese"/>.</summary>
     public string Language { get; private set; } = English;
@@ -95,8 +113,12 @@ public sealed class Loc : INotifyPropertyChanged
 
     private static string ResolveInitialLanguage()
     {
+        // The variable wins over the setting: the tests pin English with it, and a scratch run uses it to see
+        // the other language without touching the settings file.
         string forced = Environment.GetEnvironmentVariable("SQLEXTENDED_LANG");
         if (!string.IsNullOrWhiteSpace(forced)) return Normalize(forced);
+
+        if (!string.IsNullOrWhiteSpace(_preferredLanguage)) return Normalize(_preferredLanguage);
 
         // SSMS may run with an English UI culture on a Chinese Windows install, so check all three:
         // the shell's UI culture first, then the process culture, then the OS install language.

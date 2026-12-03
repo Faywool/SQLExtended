@@ -1,4 +1,4 @@
-﻿using Microsoft.VisualStudio.Shell;
+using Microsoft.VisualStudio.Shell;
 using SQLExtended.Cache;
 using SQLExtended.History;
 using SQLExtended.ScriptLibrary;
@@ -82,6 +82,20 @@ public sealed class SsmsSchemaViewerPackage : AsyncPackage
             Diagnostics.SQLExtendedLog.Configure(diagnosticSettings.DiagnosticLogEnabled, diagnosticSettings.DiagnosticLogToFile);
         }
         catch { /* the logger is not allowed to break the package it reports on */ }
+
+        // Before any command builds a caption. A window's XAML text is fixed when the window loads, so the
+        // language has to be chosen here or not at all for this session; a change in the dialog reaches the
+        // next start, which is what the dialog says.
+        try
+        {
+            Localization.Loc.UsePreferredLanguage(Settings.SQLExtendedSettings.Current.InterfaceLanguage switch
+            {
+                Settings.InterfaceLanguageOption.English => Localization.Loc.English,
+                Settings.InterfaceLanguageOption.Chinese => Localization.Loc.SimplifiedChinese,
+                _ => null
+            });
+        }
+        catch (Exception ex) { Diagnostics.SQLExtendedLog.Error("Package", "Interface language init failed", ex); }
 
         // Installs the dark or light palette every WPF window of the extension paints with, and follows
         // theme switches. Before the commands, so nothing can open a window that resolves no colours.

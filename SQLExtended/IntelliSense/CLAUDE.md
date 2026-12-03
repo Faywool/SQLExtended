@@ -188,9 +188,11 @@ substring (750), every letter on a hump (500), most letters on a hump (250), loo
 - **Inside a band everything is free to move.** That is what the old ladder could not express: every prefix
   match scored the same and came back alphabetically, so "I use this table all day" had nowhere to go. Usage
   never leaves its band, which is why `CompletionContextWeight` (Off / Low / Normal) can only reorder within one.
+  Both settings live on the **General** tab of the settings dialog, not under IntelliSense: usage history and
+  its weight are preferences about the editor as a whole, and they sit beside the interface language there.
 - **Usage is keyed per server + database + object and does not follow a name across databases.** The same
   `dbo.Orders` in two databases is two objects; sharing an entry would let work in one database reorder the
-  other. It follows the session: `CompletionUsage.Session` keeps it in memory, `Persistent` flushes to
+  other. It follows the session: `CompletionUsageMode.Session` keeps it in memory, `Persistent` flushes to
   `%APPDATA%\SQLExtended\SSMS\completion-usage.json` at most every 30 s, `Off` records nothing.
 - **The scope travels on the buffer.** `SqlCompletionSource` stamps `(server, database)` into
   `ITextBuffer.Properties` through `CompletionScope` while it is still on the UI thread — the item manager and

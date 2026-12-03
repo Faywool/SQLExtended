@@ -22,10 +22,12 @@ Anything below that appears to need one of these is out of scope by default.
 ## P1 — localization: the long tail of the engine messages
 
 The UI is Chinese (see SoluitionDocs/Localization.md), the guard tests fail on a new English literal in a
-status line, a message box or a XAML label, and the compare engine's warnings are translated. What is left is
+status line, a message box or a XAML label, and the compare engine's warnings are translated. The interface
+language is a setting (General tab: follow SSMS / English / 中文), applied at the next start. What is left is
 the text that is genuinely data: SQL Server's own messages, the vendored statistics parser, the VSIX manifest,
 and the SQL comments inside a generated script. Those are listed, with the reason, in Localization.md — they
-are decisions, not a backlog.
+are decisions, not a backlog. **The menus and toolbars still follow the shell's UI culture, not the setting**;
+forcing them would mean re-merging the command table at runtime, which Localization.md prices and declines.
 
 ## P1 — editor depth
 

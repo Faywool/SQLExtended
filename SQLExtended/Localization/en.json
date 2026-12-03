@@ -2948,5 +2948,9 @@
   "L_Ranking_weight_b49b80dc": "Ranking weight",
   "L_Low_a124947c": "Low",
   "L_Remembers_which_objects_you_pick_so_names_727954a6": "Remembers which objects you pick, so names you use rise among equally good matches.",
-  "L_Normal_45e118d0": "Normal"
+  "L_Normal_45e118d0": "Normal",
+  "L_Interface_language_9407e9ca": "Interface language",
+  "L_Follow_the_SSMS_language_91a65926": "Follow the SSMS language",
+  "L_Chinese_Simplified_78bba35b": "Chinese (Simplified)",
+  "L_Takes_effect_after_SSMS_restarts_7465fe22": "Takes effect after SSMS restarts."
 }

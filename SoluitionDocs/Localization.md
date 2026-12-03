@@ -92,22 +92,28 @@ Chinese while every menu and toolbar item stays English.
 
 Two mechanisms pick a language, and they are not the same one:
 
-- **The catalogue** follows `SQLEXTENDED_LANG`, then `CurrentUICulture`, then `CurrentCulture`, then
-  `InstalledUICulture`. `SQLEXTENDED_LANG=zh-CN` forces Chinese window text regardless of the shell.
-- **The command table** follows the shell's UI culture. The satellite assembly is loaded by the VS shell for
-  the culture SSMS is running in; there is no supported way for a `pkgdef`-deployed package to select a
-  different satellite culture at runtime.
+- **The catalogue** follows `SQLEXTENDED_LANG`, then the **Interface language** setting (General tab: follow
+  SSMS / English / 中文), then `CurrentUICulture`, `CurrentCulture`, `InstalledUICulture`. The setting is read
+  once in `SsmsSchemaViewerPackage.InitializeAsync`, before any command builds its caption, because a window's
+  XAML text is fixed when the window loads — so changing it takes effect at the next start of SSMS, which is
+  what the label beside the combo says. `SQLEXTENDED_LANG` stays ahead of it, for tests and scratch runs.
+- **The command table** follows the shell's UI culture, whichever value the setting holds. The satellite
+  assembly is loaded by the VS shell for the culture SSMS is running in; there is no supported way for a
+  `pkgdef`-deployed package to select a different satellite culture at runtime.
 
-**Decision: the interface follows SSMS's UI language, and this is documented rather than worked around.**
-Forcing Chinese menus onto an English SSMS would mean re-merging the command table at runtime through
+**Decision: the window text is now a user choice; the menus still follow SSMS's UI language.** Forcing Chinese
+menus onto an English SSMS would mean re-merging the command table at runtime through
 `IVsShell`/`ProvideMenuResource` — the same mechanism that already costs every `.vsct` change a rebuild and a
-`Ssms.exe /updateconfiguration` — for a case that the supported configuration (Chinese Windows) does not
-produce. `SQLEXTENDED_LANG` therefore stays a debugging aid and a per-process override for the catalogue, not
-a supported way to half-translate the shell.
+`Ssms.exe /updateconfiguration` — and the setting covers the case that matters (a user who reads one language
+better than the shell's). It is documented rather than worked around.
 
-The visible consequence, worth knowing before reporting it as a bug: **English SSMS + Chinese catalogue gives
-Chinese window content with English menus.** Setting the SSMS UI language to Chinese resolves it, and that is
-the configuration the translation targets.
+The visible consequence, worth knowing before reporting it as a bug: **English SSMS + Interface language
+中文 gives Chinese window content with English menus.** Setting the SSMS UI language to Chinese resolves it,
+and that is the configuration the translation targets.
+
+**The standalone Schema Compare shell follows the OS culture, not the setting.** It is a separate process with
+no settings dialog of its own and does not load the extension's settings file, so it keeps the pre-setting
+behaviour: Chinese on a Chinese Windows, English otherwise.
 
 ## Adding another language
 
