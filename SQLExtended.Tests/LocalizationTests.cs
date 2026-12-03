@@ -147,6 +147,59 @@ public sealed class LocalizationTests
         Assert.Empty(found);
     }
 
+    /// <summary>
+    /// A custom markup extension cannot hand WPF a <c>Binding</c>: only the built-in <c>{Binding}</c> has a BAML
+    /// record of its own, so the framework treats a returned Binding as a plain value, fails to assign it, and
+    /// the window dies on load — the settings dialog shipped once as
+    /// "Set property 'System.Windows.Window.Title' threw an exception. &lt;&lt; ArgumentException: 'Binding' is
+    /// not a valid value for property 'Title'." Every <c>{loc:Loc}</c> is a load-time string now, which is why
+    /// this test pins the two ways back: a Binding, or the old SetBinding-and-UnsetValue dance that installed a
+    /// binding the generated BAML then cleared.
+    /// </summary>
+    [Fact]
+    public void Loc_extension_hands_a_string_to_xaml()
+    {
+        string root = FindRepoRoot();
+        string[] code = File.ReadAllLines(Path.Combine(root, "SQLExtended", "Localization", "LocExtension.cs"))
+            .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+            .ToArray();
+        string source = string.Join("\n", code);
+
+        Assert.DoesNotContain("new Binding", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("BindingOperations", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("typeof(Binding)", source, StringComparison.Ordinal);
+        Assert.Contains("Loc.Instance[Key]", source, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// <c>{</c> is structural in a format string, so a translation that keeps one from the English ("Copy {0} to
+    /// {'folder'}") turns every call into a <c>FormatException</c> at the moment the line is shown — a crash in
+    /// the middle of a dashboard refresh, on the machine whose language was translated last. Every brace has to
+    /// belong to a well-formed placeholder: <c>{0}</c>, <c>{0:N0}</c>, <c>{0,-5:N0}</c>. The format specifier is
+    /// left uninterpreted on purpose — the test has no idea whether argument 0 is a number, and a real
+    /// <c>string.Format</c> here would fail on <c>{0:N0}</c> given a string.
+    /// </summary>
+    [Fact]
+    public void Every_translation_has_balanced_placeholders()
+    {
+        string root = FindRepoRoot();
+        var placeholder = new Regex(@"\{\d+(?:,[^{}]*)?(?::[^{}]*)?\}", RegexOptions.Compiled);
+        var broken = new List<string>();
+
+        foreach (string language in new[] { "en", "zh-CN" })
+        {
+            Dictionary<string, string> catalogue = ReadCatalogue(Path.Combine(root, "SQLExtended", "Localization", language + ".json"));
+            foreach (KeyValuePair<string, string> pair in catalogue)
+            {
+                string remainder = placeholder.Replace(pair.Value, string.Empty);
+                if (remainder.IndexOf('{') >= 0 || remainder.IndexOf('}') >= 0)
+                    broken.Add($"{language}.json: '{pair.Key}' — {pair.Value}");
+            }
+        }
+
+        Assert.Empty(broken);
+    }
+
     private static bool ReadsAsProse(string text)
     {
         int words = Regex.Matches(text, "[A-Za-z]{2,}").Count;

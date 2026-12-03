@@ -17,10 +17,28 @@ current language, then English, then returns the key itself — a missing key sh
 `L_Something_1a2b3c4d` rather than crashing or going blank, which is how the tests can assert that every key
 used in code exists.
 
-`LocExtension` (`{loc:Loc Key}`) is a `MarkupExtension` that returns a `Binding` to that indexer, so
-`Loc.SetLanguage` re-reads every bound string at once. WPF **Attribute values cannot be bound** — `Title="…"`
-on a `Window` takes the markup extension but `Window.Title = "…"` in code does not — so code-behind strings go
-through `Loc.Instance` directly.
+`LocExtension` (`{loc:Loc Key}`) is a `MarkupExtension` that returns the translated **string** at load time.
+Code-behind strings go through `Loc.Instance` directly.
+
+**It must not return a `Binding`.** That is how it was first written, on the assumption that a markup extension
+could bind an attribute the way `{Binding}` does, and it took the settings dialog down on open:
+
+```
+Set property 'System.Windows.Window.Title' threw an exception.
+  ---> System.ArgumentException: "System.Windows.Data.Binding" is not a valid value for property "Title".
+```
+
+Only the built-in `{Binding}` has its own BAML record; a custom extension that hands back a `Binding` object has
+that object assigned to the property as a value, and a `Binding` is not a valid `Title`. Installing the binding
+first (`BindingOperations.SetBinding`) and returning `DependencyProperty.UnsetValue` — the shape WPF uses
+internally — does not work either: BAML has already emitted a property assignment, and the reader applies it, so
+the `UnsetValue` clears the binding that was just installed.
+
+The consequence has to be stated, because it is easy to assume otherwise: **text is resolved when the window is
+loaded.** `Loc.SetLanguage` changes what later lookups return, not what an already-open window shows. Nothing
+switches at runtime today (the culture comes from the OS, and there is no language picker), so this only matters
+to whoever adds one: reopening the window is enough, live re-rendering is not supported.
+`Loc_extension_hands_a_string_to_xaml` is the test that keeps a `Binding` from coming back.
 
 ### Key naming
 
