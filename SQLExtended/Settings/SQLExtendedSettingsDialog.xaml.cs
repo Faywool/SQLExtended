@@ -89,6 +89,8 @@ public partial class SQLExtendedSettingsDialog : Window
             ChkExpandProcParams.IsChecked = _settings.ExpandProcedureParameters;
             ChkAutoAliasTables.IsChecked = _settings.AutoAliasTables;
             CboLinkedServers.SelectedIndex = (int)_settings.LinkedServerCompletion;
+            CboCompletionUsage.SelectedIndex = (int)_settings.CompletionUsage;
+            CboCompletionWeight.SelectedIndex = (int)_settings.CompletionContextWeight;
             ChkCommitOnTab.IsChecked = _settings.CommitOnTab;
             ChkCommitOnEnter.IsChecked = _settings.CommitOnEnter;
             ChkCommitOnSpace.IsChecked = _settings.CommitOnSpace;
@@ -210,6 +212,8 @@ public partial class SQLExtendedSettingsDialog : Window
         _settings.ExpandProcedureParameters = ChkExpandProcParams.IsChecked == true;
         _settings.AutoAliasTables = ChkAutoAliasTables.IsChecked == true;
         _settings.LinkedServerCompletion = (LinkedServerCompletionLevel)Math.Max(0, CboLinkedServers.SelectedIndex);
+        _settings.CompletionUsage = (CompletionUsageMode)Math.Max(0, CboCompletionUsage.SelectedIndex);
+        _settings.CompletionContextWeight = (CompletionContextWeightLevel)Math.Max(0, CboCompletionWeight.SelectedIndex);
         _settings.CommitOnTab = ChkCommitOnTab.IsChecked == true;
         _settings.CommitOnEnter = ChkCommitOnEnter.IsChecked == true;
         _settings.CommitOnSpace = ChkCommitOnSpace.IsChecked == true;

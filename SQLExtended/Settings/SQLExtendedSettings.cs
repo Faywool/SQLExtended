@@ -39,6 +39,25 @@ public sealed class SQLExtendedSettings
     /// the exact, prefix, substring and camel-hump matches.
     /// </summary>
     public bool FuzzyMatching { get; set; } = true;
+
+    /// <summary>
+    /// Where the completion list's usage history lives — the record of which objects were picked, which is
+    /// what reorders names that match equally well. <see cref="CompletionUsageMode.Off"/> ranks by the name
+    /// alone, <see cref="CompletionUsageMode.Session"/> keeps it in memory for as long as SSMS runs (the
+    /// default: a work habit nobody asked to have written to disk), and
+    /// <see cref="CompletionUsageMode.Persistent"/> keeps it across restarts in
+    /// <c>%APPDATA%\SQLExtended\SSMS\completion-usage.json</c>.
+    /// </summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public CompletionUsageMode CompletionUsage { get; set; } = CompletionUsageMode.Session;
+
+    /// <summary>
+    /// How much the usage history may move an item inside its band — never across one. Off restores a pure
+    /// name ranking; Low halves it (for a shared machine, or when the history disagrees with the moment);
+    /// Normal is the tuned value.
+    /// </summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public CompletionContextWeightLevel CompletionContextWeight { get; set; } = CompletionContextWeightLevel.Normal;
     public bool ShowColumnTypeInfo { get; set; } = true;
     public bool ShowRowCounts { get; set; } = true;
     public bool AutoTriggerAfterKeyword { get; set; } = true;
@@ -643,6 +662,25 @@ public enum SearchScope
 {
     CurrentDatabase,
     AllCachedDatabases
+}
+
+/// <summary>Where the completion list's usage history lives. See <c>SQLExtendedSettings.CompletionUsage</c>.</summary>
+public enum CompletionUsageMode
+{
+    Off,
+    Session,
+    Persistent
+}
+
+/// <summary>
+/// How much of the completion ranking the usage history may override. The three values scale the 0–70
+/// context score; none of them can cross a match band, so "typed the whole name" wins at every setting.
+/// </summary>
+public enum CompletionContextWeightLevel
+{
+    Off,
+    Low,
+    Normal
 }
 
 /// <summary>

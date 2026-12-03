@@ -110,6 +110,8 @@ internal sealed class SqlCompletionCommitManager : IAsyncCompletionCommitManager
         ThreadHelper.ThrowIfNotOnUIThread();
         SqlCompletionSource.DebugLog($"[CommitManager] TryCommit for '{item.DisplayText}'");
 
+        RecordUsage(buffer, item);
+
         if (TryCommitQuotedLiteral(session, buffer, item))
             return CommitResult.Handled;
 
@@ -171,6 +173,26 @@ internal sealed class SqlCompletionCommitManager : IAsyncCompletionCommitManager
 
         SqlCompletionSource.DebugLog("[CommitManager] Session start returned false, falling back");
         return CommitResult.Unhandled;
+    }
+
+    /// <summary>
+    /// Remembers the item that was picked, so the ranking can prefer names this user reaches for. Recorded
+    /// here rather than in the item manager because this is the moment an item is actually accepted —
+    /// a listed-but-never-chosen item must not accumulate weight. The scope (server + database) comes from
+    /// the buffer, written when the list was composed, so the same table in another database is another row.
+    /// </summary>
+    private static void RecordUsage(ITextBuffer buffer, CompletionItem item)
+    {
+        try
+        {
+            var scope = CompletionScope.Get(buffer);
+            CompletionUsagePersistence.Record(scope.Server, scope.Database, item.DisplayText);
+        }
+        catch (Exception ex)
+        {
+            // A completion that cannot be recorded still has to insert its text.
+            Diagnostics.SQLExtendedLog.Warning("IntelliSense", "A completion pick could not be recorded for ranking", ex);
+        }
     }
 
     /// <summary>

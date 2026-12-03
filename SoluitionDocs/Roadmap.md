@@ -32,14 +32,15 @@ are decisions, not a backlog.
 The editor already has formatting, qualification, alignment, snippets, completion and signature help. What
 it lacks is the part that makes completion feel native rather than approximate.
 
-- **Ranking and filtering of suggestions.** The ladder shipped: exact, prefix, substring, then camel humps
-  (`CamelCaseMatching`) and character subsequences (`FuzzyMatching`, so `prolist` reaches `ProductList` and
-  `bprm` reaches `BS_ProductReleaseMapping`), each with a rank of its own in `SqlCompletionItemManager`, and
-  the list is now ordered by rank then by match quality — how early the letters land, and whether they land
-  on a word boundary — so a fuzzy search is not answered in alphabetical order. What is still missing is the
-  part that needs usage data rather than name shape: **recently used first** (nothing records usage today),
-  and a **filter-as-you-type box** on the list, with `Ctrl+Space` re-opening a broader set instead of the
-  context's own list.
+- **Ranking and filtering of suggestions.** Shipped as one weighted score in `CompletionRanking`: a band for
+  the kind of match (exact, prefix, word-start substring, substring, filter text, camel humps, character
+  subsequence) plus quality (where the letters landed and how tightly) plus context from
+  `CompletionUsageStore` (how often and how recently an object was picked, keyed per server + database +
+  object). Bands are 250 apart and the smaller terms cap at 170, so a weaker kind never overtakes a stronger
+  one; inside a band usage reorders freely, which is what `CompletionUsage` (Off / Session / Persistent) and
+  `CompletionContextWeight` (Off / Low / Normal) control. What is still missing is the UI half: a
+  **filter-as-you-type box** on the list, with `Ctrl+Space` re-opening a broader set instead of the context's
+  own list, and surfacing *why* a row ranked where it did (the score is currently only in the code).
   **Size: M.**
 - **JOIN awareness.** In `FROM a JOIN `, offer only tables that have a foreign key either way against the
   tables already in scope (from the cache's FK metadata), then insert the `ON` clause. This is the single

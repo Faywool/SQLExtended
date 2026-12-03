@@ -264,6 +264,12 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(token);
             connectionString = ConnectionHelper.GetActiveConnectionString();
             currentDb = ConnectionHelper.GetCurrentDatabaseName();
+
+            // Remember which server and database this list is built for. The usage history that reorders
+            // equally good matches is keyed by that pair — the same dbo.Orders is a different object in every
+            // database — and the item manager and commit manager only ever see the buffer, so it is carried
+            // there. Stamped on the UI thread, where the connection is known.
+            CompletionScope.Set(session.TextView.TextBuffer, SchemaCache.Instance.GetConnectionKey(connectionString), currentDb);
             // Back to a background thread for the rest. The local-table scan (a full ScriptDom
             // parse of the whole buffer) and the database-list query below must NOT run on the UI
             // thread — on a large script the parse alone freezes SSMS. (Task.Yield would have kept

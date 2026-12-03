@@ -2941,5 +2941,12 @@
   "L_Writes_directly_to_a_page_dangerous_diagno_a6ad0869": "直接写入页 — 危险，仅供诊断/修复使用。",
   "L_Transaction_1a7b7c1b": "事务",
   "L_0_is_not_1_server_database_9cfffd9d": "'{0}' 不是{1}服务器/数据库。",
-  "L_0_on_1_couldn_t_be_scripted_fabf7edc": "无法为 {1} 上的 {0} 生成脚本。"
+  "L_0_on_1_couldn_t_be_scripted_fabf7edc": "无法为 {1} 上的 {0} 生成脚本。",
+  "L_Usage_history_b2a3573e": "使用历史",
+  "L_This_session_only_13d63429": "仅本次会话",
+  "L_Across_restarts_d1c2556b": "跨重启保留",
+  "L_Ranking_weight_b49b80dc": "排序权重",
+  "L_Low_a124947c": "低",
+  "L_Remembers_which_objects_you_pick_so_names_727954a6": "记住你选过的对象，在匹配质量相同时优先显示。",
+  "L_Normal_45e118d0": "正常"
 }

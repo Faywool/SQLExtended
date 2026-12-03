@@ -2941,5 +2941,12 @@
   "L_Writes_directly_to_a_page_dangerous_diagno_a6ad0869": "Writes directly to a page — dangerous, diagnostic/repair use only.",
   "L_Transaction_1a7b7c1b": "Transaction",
   "L_0_is_not_1_server_database_9cfffd9d": "'{0}' is not {1}server/database.",
-  "L_0_on_1_couldn_t_be_scripted_fabf7edc": "{0} on {1} couldn't be scripted."
+  "L_0_on_1_couldn_t_be_scripted_fabf7edc": "{0} on {1} couldn't be scripted.",
+  "L_Usage_history_b2a3573e": "Usage history",
+  "L_This_session_only_13d63429": "This session only",
+  "L_Across_restarts_d1c2556b": "Across restarts",
+  "L_Ranking_weight_b49b80dc": "Ranking weight",
+  "L_Low_a124947c": "Low",
+  "L_Remembers_which_objects_you_pick_so_names_727954a6": "Remembers which objects you pick, so names you use rise among equally good matches.",
+  "L_Normal_45e118d0": "Normal"
 }

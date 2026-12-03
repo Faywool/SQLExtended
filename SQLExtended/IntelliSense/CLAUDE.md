@@ -154,11 +154,12 @@ innocent is a wrong answer delivered confidently, and it costs the whole diagnos
   is a `return default` from `InitializeCompletion` when the applicable span is empty and the trigger is not
   an explicit Ctrl+Space. `ColumnAfterDot` is exempt: that list opened because the user typed `.`, which is
   not a keyword trigger and not what the checkbox names.
-- **`CamelCaseMatching` ranks 6, below every exact and substring rule.** `IsCamelCaseMatch` had been
-  sitting in `SqlCompletionContext` unreferenced, so nothing had ever called it — `CamelCaseMatchTests`
-  pins it now. Every item it admits is one the five rules above already rejected, so turning it on can only
-  add to the bottom of the list; turning it off leaves the "nothing matched, dismiss" path exactly as it was.
-- **`FuzzyMatching` ranks 7, below the hump rule** — see "matching characters that were not typed" below.
+- **`CamelCaseMatching` fills the two hump bands (500 and 250), below every exact and substring rule.**
+  `IsCamelCaseMatch` had been sitting in `SqlCompletionContext` unreferenced, so nothing had ever called it —
+  `CamelCaseMatchTests` pins it now. Every item it admits is one the contiguous rules above already rejected,
+  so turning it on can only add below them; turning it off leaves the "nothing matched, dismiss" path as it was.
+- **`FuzzyMatching` fills the loose band (0)** — see "one score, not a ladder" below. Its items are graded by
+  quality and can be reordered by usage, but they never reach a hump match's band.
 - **The display settings are read once per session, on the UI thread.** `SqlCompletionSource` captures the
   settings object in `InitializeCompletion` and the background phases read that copy, because
   `GetCompletionContextAsync` — where the items and their suffixes are built — is a worker thread and
@@ -168,67 +169,65 @@ innocent is a wrong answer delivered confidently, and it costs the whole diagnos
 
 A dialog that shows a switch which does nothing is indistinguishable from the feature behind it being broken.
 
-## IntelliSense: matching characters that were not typed
+## IntelliSense: one score, not a ladder
 
-`SqlCompletionItemManager.Score` is the whole filter, and it is ours: the MEF part claims the `SQL` content type
-`[Order(Before = "default")]`, so the shell's own item manager never runs and a rule missing here is a table
-missing from the list, with nothing on screen naming the rule. It used to answer only exact, prefix and
-substring, so `prolist` for `ProductList` matched **nothing** — not a short list, the "nothing matched" path
-that dismisses the session, which reads as completion being broken rather than as a rule being strict.
+`SqlCompletionItemManager` asks `CompletionRanking` for a number per candidate and sorts by it. The MEF part
+claims the `SQL` content type `[Order(Before = "default")]`, so the shell's own item manager never runs: a rule
+missing here is a table missing from the list, with nothing on screen naming the rule.
 
-The ladder, first match wins, lower rank listed first:
+**The score is `band base + quality + context`, and the bands are 250 apart.** The base is what *kind* of match
+it is — exact (1750), prefix (1500), word-start substring (1250), mid-word substring (1000), filter-text
+substring (750), every letter on a hump (500), most letters on a hump (250), loose subsequence (0). Quality is
+0–100 for *where* in the name the match landed and how tightly; context is 0–70 from `CompletionUsageStore`
+(how often, and how recently, this object was picked).
 
-| Rank | Rule | `ProductList` reached by |
-|------|------|--------------------------|
-| 0 | display text exactly | `ProductList` |
-| 1 | primary name exactly (after the last `.`) | `b.ProductList` → `ProductList` |
-| 2 | display text prefix | `Prod` |
-| 3 | primary name prefix | `b.Prod` |
-| 4 | primary name substring | `list`, `uctLi` |
-| 5 | any `filterText` substring | `[ProductList]`, a snippet body |
-| 6 | camel humps — `CamelCaseMatching` | `PL` |
-| 7 | **subsequence** — `FuzzyMatching` | `prolist`, `prl`, `prdct` |
-
-- **Rank 7 sits below the hump rule on purpose.** Every subsequence match is a looser claim than a hump match
-  (`PL` starts each word; `PLT` merely appears in order), so keeping them in one rank would let the weaker
-  match sort above the stronger one. It also means turning humps off does not silently promote subsequences.
-- **Two guards reject, the rest rank.** The typed text must be at least **3** characters (`pr` matches half
-  the catalog), and the **first** character must be the candidate's first (`ist` must not find `ProductList`
-  — an anchorless scan matches nearly everything). Everything else feeds a score: +24 for the anchored first
-  character, +12 for a word start (after `_`, after a digit, or a hump), +8 for an adjacency, −1 per skipped
-  character up to −10. Below `typed × 4` the match is dropped — roughly, every character has to have bought
-  a word start or an adjacency rather than merely an appearance.
-- **The score replaced a hard cap on the matched span, and the cap was the bug.** It read
-  `span ≤ typed × 2 + 2`, which is right for `ProductList` and wrong for the catalog: `bprm` against
-  `BS_ProductReleaseMapping` consumes 18 characters against a budget of 10, and a long identifier is exactly
-  where a person abbreviates. The four tables `bprm` matches now all match; the cap rejected three of them.
-- **The score is also the only thing that can order them, and the list is now sorted by rank first.** Every
-  subsequence match shares rank 7, so without a secondary value the answer to a fuzzy search is the same
-  rows in alphabetical order — which reads as "the ranking does nothing". `MatchScore.Quality` carries it and
-  `UpdateCompletionListAsync` orders by rank, then quality, then `SortText`; equal rank and quality still come
-  back alphabetically, so a plain prefix search looks unchanged. For `bprm`: `BS_ProductReleaseMapping` first
-  (rank 6 — its letters land on the initials `B…P…R…M`, so the hump rule owns it), then
-  `BS_ProductMappingPORConfig` (49 — `p` and `r` adjacent, `m` five characters later), then
-  `BS_ProductHierarchyMapping` (44), then `BS_SpecFeatureProcessorIdMapping` (16).
-- **An uppercase letter after a lowercase one is a word start**, so `abc` scores higher against
-  `AxxxxxxxxBxC` (39) than against `aXbXc` (22) — the letters land on humps in the first. "The letters are far
-  apart" is not the same claim as "the match is weak" once humps count, and `SubsequenceMatchTests` pins it.
-- **Case is folded with `char.ToUpperInvariant`, not `OrdinalIgnoreCase`**, because the scan compares one
-  character at a time and needs the invariant fold, not culture-sensitive collation. SQL identifiers are
-  ASCII in practice; the invariant fold is what keeps `İ`/`i` from behaving differently per machine.
+- **The band gap is the invariant, and 250 is what makes it true.** Quality tops out at 100 and context at 70,
+  so no weaker kind overtakes a stronger one (100 + 70 < 250). Typing a name in full always puts it first; a
+  table used all day never outranks the prefix just typed. `CompletionRankingTests` pins it pairwise rather
+  than pinning the number.
+- **Inside a band everything is free to move.** That is what the old ladder could not express: every prefix
+  match scored the same and came back alphabetically, so "I use this table all day" had nowhere to go. Usage
+  never leaves its band, which is why `CompletionContextWeight` (Off / Low / Normal) can only reorder within one.
+- **Usage is keyed per server + database + object and does not follow a name across databases.** The same
+  `dbo.Orders` in two databases is two objects; sharing an entry would let work in one database reorder the
+  other. It follows the session: `CompletionUsage.Session` keeps it in memory, `Persistent` flushes to
+  `%APPDATA%\SQLExtended\SSMS\completion-usage.json` at most every 30 s, `Off` records nothing.
+- **The scope travels on the buffer.** `SqlCompletionSource` stamps `(server, database)` into
+  `ITextBuffer.Properties` through `CompletionScope` while it is still on the UI thread — the item manager and
+  the commit manager both read it there, and the commit manager is where a pick is counted. Keying on the
+  buffer's own connection is what keeps two windows on different servers apart.
+- **A word start is the start, after `_` or a digit, after a separator, or an uppercase after a lowercase.**
+  The separator is what makes `Qty` a word start in `Ongoing Qty`; `[Ongoing Qty]`, which is filter text, is
+  reached by the filter-text band instead. The uppercase rule is why `abc` scores higher against
+  `AxxxxxxxxBxC` than against `aXbXc`: "the letters are far apart" is not the same claim as "the match is weak"
+  once humps count.
+- **The hump rule gets its own scan.** The greedy subsequence scan takes the first occurrence of each typed
+  character, so `bprm` against `BS_ProductReleaseMapping` stops at the `r` inside `Product` instead of the `R`
+  that opens `Release`, and reports three initials where the user typed four. A word-starts-only scan cannot
+  drift off an initial; the greedy scan still feeds the loose kinds and the partial-hump one.
+- **Two guards reject, the rest score.** The loose kinds need **3** typed characters (`pr` matches half the
+  catalog) and the **first** typed character must be the candidate's first (`odt` must not find `ProductList` —
+  `ist` is no good as an example, it is a contiguous substring). The hump rule keeps its two-character case
+  (`PL`), because an initial is an explicit claim.
+- **Quality** is +30 for starting the name, +20 for starting a word, +30 for a contiguous match (scaled down by
+  the span), +15 for ending on a boundary, +10 for exact case and +15 for letter density. Case is folded with
+  `char.ToUpperInvariant` for the same reason the scan is: one character at a time, culture-independent.
+- **The matched span is unbounded on purpose.** An earlier version capped it at `typed × 2 + 2`, which is right
+  for `ProductList` and wrong for a catalog: `bprm` against `BS_ProductReleaseMapping` consumes eighteen
+  characters, and a long identifier is exactly where a person abbreviates. The four tables `bprm` matches are
+  the test — `BS_ProductReleaseMapping` first (hump: the letters land on `B…P…R…M`), then
+  `BS_ProductMappingPORConfig`, `BS_ProductHierarchyMapping`, `BS_SpecFeatureProcessorIdMapping`.
 - **It is a subsequence, not edit distance.** Levenshtein would make `ProdutcLis` match, but it cannot be
-  evaluated in one forward scan over an item list built per keystroke, and a transposition match is a
-  *typo* correction — a different feature with a different cost.
-- **Soft selection only.** Rank 7 is not a word-start match, so `CompletionCommitRules` keeps it out of the
-  hard-selected slot and Space cannot commit it; Tab and Enter still can. Committing a subsequence match over
-  a word the user typed in full is how `DELETE FROM` + Space became `DELETE DATEFROMPARTS` (issue #11).
-- **On by default** (`SQLExtendedSettings.FuzzyMatching`), because the failure it removes — a name four
-  characters in and still no list — is the common one; off restores the previous ladder exactly, leaving the
-  "nothing matched, dismiss" path as it was.
+  evaluated in one forward scan over a list built per keystroke, and a transposition is a *typo* correction —
+  a different feature with a different cost.
+- **Soft selection only.** A loose match is not a word-start match, so `CompletionCommitRules` keeps it out of
+  the hard-selected slot and Space cannot commit it; Tab and Enter still can. Committing a loose match over a
+  word the user typed in full is how `DELETE FROM` + Space became `DELETE DATEFROMPARTS` (issue #11).
+- **`FuzzyMatching` is on by default**, because the failure it removes — a name four characters in and still no
+  list — is the common one. Turning it off drops the subsequence band and leaves every other band as it was.
 
-`SubsequenceMatchTests` pins the rules, the two guards' boundaries (`pr` under the minimum, `ist` unanchored),
-the four `bprm` tables and the order the weights put them in, and one item: the camel rule stays stricter
-than this one, so `PL` and `prolist` are not the same claim.
+`CompletionRankingTests` pins the bands, the usage-cannot-cross-a-band loop, the `bprm` order, the two guards
+and the hump-versus-loose claim; `CompletionUsageStoreTests` pins isolation, decay, the cap and the round trip.
 
 ## IntelliSense: recasing while typing edits *after* the keystroke, not during it
 

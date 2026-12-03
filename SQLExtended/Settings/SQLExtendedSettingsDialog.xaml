@@ -274,6 +274,23 @@
                         <CheckBox x:Name="ChkFuzzyMatch" Content="{loc:Loc L_Fuzzy_matching_e_g_prolist_matches_Product_a8c4e309}"
                                   Style="{StaticResource DarkCheck}" Margin="0,4,0,0"/>
 
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Usage_history_b2a3573e}"/>
+
+                        <ComboBox x:Name="CboCompletionUsage" Style="{StaticResource DarkCombo}" Width="200" HorizontalAlignment="Left">
+                            <ComboBoxItem Content="{loc:Loc L_Off_e3de5ab0}"/>
+                            <ComboBoxItem Content="{loc:Loc L_This_session_only_13d63429}"/>
+                            <ComboBoxItem Content="{loc:Loc L_Across_restarts_d1c2556b}"/>
+                        </ComboBox>
+                        <TextBlock Style="{StaticResource DimLabel}" Margin="0,4,0,0"
+                                   Text="{loc:Loc L_Remembers_which_objects_you_pick_so_names_727954a6}"/>
+
+                        <TextBlock Style="{StaticResource DimLabel}" Margin="0,10,0,4" Text="{loc:Loc L_Ranking_weight_b49b80dc}"/>
+                        <ComboBox x:Name="CboCompletionWeight" Style="{StaticResource DarkCombo}" Width="200" HorizontalAlignment="Left">
+                            <ComboBoxItem Content="{loc:Loc L_Off_e3de5ab0}"/>
+                            <ComboBoxItem Content="{loc:Loc L_Low_a124947c}"/>
+                            <ComboBoxItem Content="{loc:Loc L_Normal_45e118d0}"/>
+                        </ComboBox>
+
                         <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Display_574ff9b0}"/>
 
                         <CheckBox x:Name="ChkShowColumnType" Content="{loc:Loc L_Show_column_type_info_in_completion_detail_cc51c9ad}"

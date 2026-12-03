@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
@@ -165,6 +165,8 @@
     <Compile Include="..\SQLExtended\Search\SearchResultRanking.cs" Link="Search\SearchResultRanking.cs" />
     <Compile Include="..\SQLExtended\Cache\Models\SearchResult.cs" Link="Cache\Models\SearchResult.cs" />
     <Compile Include="..\SQLExtended\Localization\Loc.cs" Link="Localization\Loc.cs" />
+    <Compile Include="..\SQLExtended\IntelliSense\CompletionRanking.cs" Link="IntelliSense\CompletionRanking.cs" />
+    <Compile Include="..\SQLExtended\IntelliSense\CompletionUsageStore.cs" Link="IntelliSense\CompletionUsageStore.cs" />
   </ItemGroup>
 
   <!--
