@@ -2,7 +2,7 @@
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
     <!-- Version here is a placeholder and is NOT what ships: the StampVsixVersion target in
-         SQLExtended.csproj overwrites it from version.txt in the generated manifest, so this file stays
+         SQLExtended.csproj overwrites it with the build clock in the generated manifest, so this file stays
          out of every release diff. Don't hand-bump it, and don't "correct" it to the current release.
          Id must never change - it is how VSIXInstaller and Manage Extensions recognise an upgrade of
          this extension rather than a different one. -->

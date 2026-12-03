@@ -9,7 +9,7 @@
   stays local and only publishing is automated. Run this from the repo root.
 
   What it does, in order:
-    1. Resolves the version (a -Version argument, else yyyy.M.d.HHmm) and writes it to version.txt.
+    1. Resolves the version (a -Version argument, else the build clock's yyyy.MM.dd.HH).
     2. Builds Release with -p:Version=, which stamps the assembly and the .vsix manifest from that one
        value (see the StampVsixVersion target in SQLExtended.csproj).
     3. Verifies the built .vsix manifest and the built assembly both report that version, and refuses to
@@ -28,7 +28,8 @@
   latest/download alias, so an installed build is always offered the exact container the feed described.
 
 .PARAMETER Version
-  Four-part version to publish. Defaults to yyyy.M.d.HHmm (local time). Every component must be <= 65535
+  Four-part version to publish. Defaults to the build clock's yyyy.MM.dd.HH (local time), which is what
+  a plain `dotnet build` stamps in the same hour. Every component must be <= 65535
   — System.Version's limit, and Version.TryParse in UpdateCheckService is what reads it.
 
 .PARAMETER Notes
@@ -77,7 +78,7 @@
   Build and publish with a date-derived version.
 
 .EXAMPLE
-  .\SoluitionDocs\Tools\publish-release.ps1 -Version 2026.9.1.0900 -Draft
+  .\SoluitionDocs\Tools\publish-release.ps1 -Version 2026.09.01.09 -Draft
   Dry run: builds, verifies, creates a draft release nobody is offered.
 #>
 [CmdletBinding()]
@@ -100,7 +101,6 @@ Set-StrictMode -Version Latest
 $Repo        = 'JamTheRadar/SQLExtended'
 $RepoRoot    = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Project     = Join-Path $RepoRoot 'SQLExtended\SQLExtended.csproj'
-$VersionFile = Join-Path $RepoRoot 'version.txt'
 $OutDir      = Join-Path $RepoRoot 'SQLExtended\bin\Release\net48'
 $BuiltVsix   = Join-Path $OutDir 'SQLExtended.vsix'
 $BuiltDll    = Join-Path $OutDir 'SQLExtended.dll'
@@ -146,15 +146,11 @@ if (-not (Test-Path $Project)) { Fail "Cannot find $Project. Run this from the r
 Step 'Resolving version'
 
 if (-not $Version) {
-    $now = Get-Date
-    # yyyy.M.d.HHmm — monotonic (HHmm read as an integer still increases through the day), and every
-    # component stays inside System.Version's 65535 ceiling.
-    #
-    # The cast to [int] is load-bearing: before 10:00, HHmm is '0834', and a leading zero is where the
-    # assembly and the manifest part company. The manifest keeps the string it was handed ('2026.8.27.0834')
-    # while System.Version normalises the component to 834, so the built assembly reports 2026.8.27.834 —
-    # two different versions for one release, which is the drift this whole mechanism exists to prevent.
-    $Version = '{0}.{1}.{2}.{3}' -f $now.Year, $now.Month, $now.Day, [int] $now.ToString('HHmm')
+    # The same stamp the build computes for itself, so a release is what a plain `dotnet build` would have
+    # produced in the same hour. Zero-padded because this string is what users read in Manage Extensions and
+    # in the update InfoBar; every comparison goes through System.Version, which parses '03' as 3, so the
+    # padding never reaches a comparison.
+    $Version = (Get-Date).ToString('yyyy.MM.dd.HH')
 }
 
 $parsed = $null
@@ -164,11 +160,12 @@ if (-not [System.Version]::TryParse($Version, [ref] $parsed)) {
 if ($parsed.Revision -lt 0) {
     Fail "'$Version' has fewer than four components. The extension compares four-part versions; a three-part version sorts unpredictably against them."
 }
-# Reject anything System.Version would renumber — a leading zero, mainly. The .vsix manifest stores the
-# string verbatim while the assembly stores the parsed value, so '2026.8.27.0834' ships as two different
-# versions and the verification step below would fail after a full build. Catch it in the first second.
-if ($parsed.ToString() -ne $Version) {
-    Fail "'$Version' is not in normal form — System.Version reads it as '$($parsed.ToString())'. Pass '$($parsed.ToString())' instead: the manifest would keep your spelling while the assembly took the normalised one."
+# Padding is cosmetic, and deliberately so: the .vsix manifest, the FileVersion attribute and version.json
+# all carry this same literal string, and every comparison is made on the parsed value. What would break is a
+# spelling System.Version cannot read at all, so the shape is checked rather than the normal form — the
+# normal form strips leading zeros, which is exactly the spelling this release stamps.
+if ($Version -notmatch '^\d+\.\d+\.\d+\.\d+$') {
+    Fail "'$Version' is not four numeric components. VSIXInstaller and UpdateCheckService both parse this with System.Version."
 }
 
 if (-not $NoPublish) {
@@ -180,8 +177,6 @@ if (-not $NoPublish) {
 }
 
 Write-Host "  version: $Version"
-Set-Content -Path $VersionFile -Value $Version -Encoding ascii -NoNewline
-Add-Content -Path $VersionFile -Value "`n" -NoNewline
 
 # ---------------------------------------------------------------------------------------------------
 # 2. Build
@@ -285,7 +280,7 @@ Step "Creating release v$Version in $Repo"
 # concatenation and does not escape a double quote inside a value, so release notes containing one arrive
 # at gh split into extra arguments: a build whose notes said "columns per line" died with
 # `no matches found for `per` — gh globbing a fragment of the sentence — after a full build, and with the
-# version already written to version.txt. Notes are prose and will contain quotes again. A file has no
+# version, exactly as the build stamps it. Notes are prose and will contain quotes again. A file has no
 # quoting rules at all, and it carries newlines and UTF-8 intact, which --notes on 5.1 also does not.
 #
 # It lives in the staging directory but is NOT an asset: gh uploads only the positional file arguments
@@ -373,4 +368,3 @@ if ($Draft) {
     Write-Host "SQLExtended > Check for Updates...). Verify the feed is anonymously readable:" -ForegroundColor Green
     Write-Host "  Invoke-RestMethod 'https://github.com/$Repo/releases/latest/download/version.json'"
 }
-Write-Host "`nCommit the version.txt bump so the tag and the tree agree." -ForegroundColor DarkGray

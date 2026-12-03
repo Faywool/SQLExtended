@@ -1,6 +1,6 @@
 ---
 name: releasing
-description: Build and publish a SQLExtended .vsix release — version.txt stamping, the version.json update feed, and the guards that keep the assembly, the VSIX manifest and the feed agreeing. Use when cutting, publishing, or debugging a release, or changing publish-release.ps1, version.txt or the update check.
+description: Build and publish a SQLExtended .vsix release — build-clock version stamping, the version.json update feed, and the guards that keep the assembly, the VSIX manifest and the feed agreeing. Use when cutting, publishing, or debugging a release, or changing the version stamp, publish-release.ps1 or the update check.
 ---
 
 # Releasing
@@ -15,13 +15,14 @@ internal assemblies out of the install folder (`SqlWorkbench.Interfaces.dll`, `S
 builds and tests `SQLExtended.Tests` only, which works because that project links the platform-free sources
 directly. Don't "fix" CI by dropping the reference paths.
 
-**`version.txt` at the repo root is the only place the version is written**, and the reason it exists is
-that three consumers have to agree and did not: the assembly's `FileVersion` (what
-`UpdateCheckService.GetCurrentVersion` compares the feed against), the `.vsix` manifest's
-`Identity/@Version` (what Manage Extensions shows and what an upgrade compares), and `version.json`. The
-assembly reported `1.0.0.0` while the manifest said `1.0.19`, so **any** published release would have read
-as newer than every installed build — InfoBar, install, InfoBar again, forever, with no way to stop it but
-disabling the check. Three things hold it together, and each fails silently without its guard:
+**The version is the build clock** (`yyyy.MM.dd.HH`, computed in `SQLExtended.csproj` when `-p:Version=` is
+not passed), and the reason the stamp is centralised is that three consumers have to agree and did not: the
+assembly's `FileVersion` (what `UpdateCheckService.GetCurrentVersion` compares the feed against), the `.vsix`
+manifest's `Identity/@Version` (what Manage Extensions shows and what an upgrade compares), and
+`version.json`. The assembly reported `1.0.0.0` while the manifest said `1.0.19`, so **any** published
+release would have read as newer than every installed build — InfoBar, install, InfoBar again, forever, with
+no way to stop it but disabling the check. Four things hold it together, and each fails silently without its
+guard:
 
 - The `StampVsixVersion` target writes `$(Version)` into the **merged** manifest
   (`$(IntermediateMergedVsixManifest)`, between `MergeVsixManifestFile` and `DetokenizeVsixManifestFile`),
@@ -31,10 +32,16 @@ disabling the check. Three things hold it together, and each fails silently with
   back and errors.
 - The publish script re-verifies both the built container and the built assembly before uploading. That
   check is the point of the arrangement, not a formality.
-- **No leading zero in the version.** `yyyy.M.d.HHmm` before 10:00 gives `0834`, which the manifest stores
-  verbatim while `System.Version` normalises the assembly's to `834` — one release, two versions. The
-  script casts the component to `[int]` and rejects any `-Version` not already in normal form. This is how
-  the check above earned its place: it caught exactly this on the first dry run.
+- **`FileVersion` is set explicitly to the same literal string.** Left to the SDK it is derived and comes out
+  as `2026.12.3.16` while the manifest carries `2026.12.03.16` — one release, two spellings, and the
+  verification above fails after a full build. Zero-padding is otherwise safe: every comparison goes through
+  `System.Version`, which parses `03` as `3`.
+- **No `v` prefix in an identity.** `VSIXInstaller`, `System.Version` and NuGet all reject it; it lives in
+  `InformationalVersion` (`v2026.12.03.16`) and in the release tag. `IncludeSourceRevisionInInformationalVersion`
+  is off so that string is exactly the version, not the version plus `+<sha>`.
+
+**Two builds in the same hour share a version**, so the second is not offered as an upgrade over the first.
+`-p:Version=` with a different revision is the way out when that matters (the script already passes one).
 
 **The feed is `releases/latest/download/version.json`, deliberately not the GitHub API.** That path
 redirects to the newest published non-prerelease release's asset of that name, so there is no API call and

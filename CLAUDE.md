@@ -107,7 +107,7 @@ load automatically when a file in that folder is opened, but not while merely pl
 
 ## Releasing
 
-Cutting or publishing a release, or touching `version.txt`, `publish-release.ps1` or the update
+Cutting or publishing a release, or touching the version stamp, `publish-release.ps1` or the update
 check: **invoke the `releasing` skill** (`.claude/skills/releasing/SKILL.md`). It carries the
 three-consumers-must-agree version rules and the guards that enforce them; `SoluitionDocs/Deployment.md`
 is the long form.

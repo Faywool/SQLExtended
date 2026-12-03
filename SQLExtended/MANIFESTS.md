@@ -32,8 +32,9 @@ or prerequisites. Two things in it must not be touched:
 - **`Identity/@Id`** — how VSIXInstaller and Manage Extensions recognise an *upgrade* of this extension
   rather than a different one. Changing it orphans every installed copy.
 - **`Identity/@Version`** — deliberately the placeholder `0.0.0`. The `StampVsixVersion` target in
-  `SQLExtended.csproj` overwrites it from `version.txt` in the *generated* manifest, so this file stays
-  out of every release diff. Don't hand-bump it. See the `releasing` skill for the version rules.
+  `SQLExtended.csproj` overwrites it with the build clock's `yyyy.MM.dd.HH` in the *generated* manifest, so
+  this file stays out of every release diff. Don't hand-bump it. See the `releasing` skill for the version
+  rules.
 
 Its `Assets` use project tokens (`|%CurrentProject%;PkgdefProjectOutputGroup|`) which the SDK resolves
 during the build — that is the difference between this file and the two below.
@@ -59,7 +60,7 @@ Because `DeployExtension=false`, that xcopy copy *is* the dev inner loop: build,
 **It is a build output, not a hand-written file** — `DetokenizeVsixManifestFile` writes it here on every
 build, landing in the project root for the same reason `merged.source.extension.vsixmanifest` does.
 Gitignored; delete it and the next build puts it back, carrying the version that build stamped. (An
-earlier note here claimed it was hand-made and that its `Version` drifted from `version.txt`; deleting it
+earlier note here claimed it was hand-made and that its `Version` drifted from the build; deleting it
 and rebuilding disproves both. `SoluitionDocs/ManualInstall.md` still describes copying and renaming
 `source.extension.vsixmanifest` by hand — that is for a machine with no build, where there is no
 detokenized manifest to copy.)

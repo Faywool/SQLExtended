@@ -23,7 +23,6 @@
     <None Include="..\CLAUDE.md" Link="CLAUDE.md" />
     <None Include="..\README.md" Link="README.md" />
     <None Include="..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" />
-    <None Include="..\version.txt" Link="version.txt" />
   </ItemGroup>
 
 </Project>

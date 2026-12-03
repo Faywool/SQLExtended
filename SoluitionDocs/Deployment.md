@@ -52,10 +52,11 @@ Until one of those is worth doing, the local build is not a workaround — it is
 
 ---
 
-## 2. The version, and why it has one source
+## 2. The version, and where it comes from
 
-`version.txt` at the repo root is the only place the version is written. It reaches three places that
-have to agree:
+The version is the **build clock**: `yyyy.MM.dd.HH` from the operating system's local time, computed by
+`SQLExtended.csproj` when `-p:Version=` is not passed. There is no file to keep in step with the tree, so
+two builds a month apart cannot disagree about which one is newer.
 
 | Consumer | Reads | Why it matters |
 |---|---|---|
@@ -63,28 +64,41 @@ have to agree:
 | Manage Extensions, VSIXInstaller | the `.vsix` manifest's `Identity/@Version` | what the user sees, and what an upgrade compares |
 | the update feed | `version.json`'s `version` | what is compared against the assembly |
 
-**They did not agree before.** Nothing stamped the assembly, so it reported `1.0.0.0` while the manifest
+**They did not agree once.** Nothing stamped the assembly, so it reported `1.0.0.0` while the manifest
 said `1.0.19`. Any published version would have read as newer than every installed build: the InfoBar
 would appear, the user would install, and it would appear again on the next check, forever, with no way to
 make it stop except turning the update check off.
 
-So `SQLExtended.csproj` reads `version.txt` into `$(Version)` (overridable with `-p:Version=`), and the
-`StampVsixVersion` target writes it into the **merged** manifest the SDK generates — not into the
+So all three consume the one `$(Version)` the build computed. `FileVersion` is set explicitly to that
+literal string — left to the SDK it is derived and comes out as `2026.12.3.16`, a different spelling from
+the manifest for the same build. `InformationalVersion` is `v$(Version)`, which is the only place the `v`
+prefix can live (`VSIXInstaller`, `System.Version` and NuGet all reject it in an identity), and
+`IncludeSourceRevisionInInformationalVersion` is off so Product version reads exactly `v2026.12.03.16`. The
+`StampVsixVersion` target writes `$(Version)` into the **merged** manifest the SDK generates — not into the
 committed `source.extension.vsixmanifest`, so a release build leaves the working tree clean and the
 committed manifest never needs hand-bumping. `XmlPoke` reports nothing when its XPath matches nothing, so
 the target reads the value back and fails the build if the stamp did not take.
 
-The publish script then verifies the built `.vsix` and the built assembly both report the version it
-intended, and refuses to publish if they disagree. That check is the point of the whole arrangement.
+`publish-release.ps1` still passes `-p:Version=` (defaulting to the same clock format), so one release's
+artifacts and feed share one value even if the build straddles an hour boundary, and verifies the built
+`.vsix` and the built assembly both report the version it intended. That check is the point of the whole
+arrangement.
 
 ### Version format
 
-`yyyy.M.d.HHmm`, e.g. `2026.8.27.1430`. Monotonic, and every component stays inside `System.Version`'s
-65535 ceiling.
+`yyyy.MM.dd.HH`, e.g. `2026.12.03.16` — year, month, day, hour, zero-padded. Monotonic through the day and
+across days, and every component stays inside `System.Version`'s 65535 ceiling.
 
-**Never write a leading zero.** `2026.8.27.0834` is stored verbatim in the `.vsix` manifest but normalised
-to `834` by `System.Version` in the assembly, so one release ships as two different versions. The script
-generates the component as an integer and rejects any `-Version` that is not already in normal form.
+**Zero-padding is required, not cosmetic drift.** The manifest, the `FileVersion` attribute and
+`version.json` all carry the same literal string, which is what a person reads in Manage Extensions and in
+the InfoBar; every *comparison* goes through `System.Version`, which parses `03` as `3`, so padding never
+reaches a comparison. What matters is that nobody hand-writes a differently-spelled version for the same
+build — `ValidateVersionShape` and the publish script's shape check enforce four numeric components, and the
+script's artifact verification compares the built strings against the intended one.
+
+**Two builds in the same hour are the same version.** That is the cost of hour granularity: the second build
+is not offered as an upgrade over the first. Rebuild-and-install in that window needs either an hour's wait,
+`-p:Version=` with a different revision, or an uninstall first.
 
 ---
 
@@ -131,17 +145,17 @@ leading BOM defensively in case a future publisher gets it wrong.
 .\SoluitionDocs\Tools\publish-release.ps1 -Draft
 
 # Explicit version and notes
-.\SoluitionDocs\Tools\publish-release.ps1 -Version 2026.9.1.900 -NotesFile .\notes.md
+.\SoluitionDocs\Tools\publish-release.ps1 -Version 2026.09.01.09 -NotesFile .\notes.md
 
 # Skip both gallery uploads and publish the GitHub release only
 .\SoluitionDocs\Tools\publish-release.ps1 -NoGallery
 
 # A fix nobody may skip
-.\SoluitionDocs\Tools\publish-release.ps1 -MinRequiredVersion 2026.9.1.900
+.\SoluitionDocs\Tools\publish-release.ps1 -MinRequiredVersion 2026.09.01.09
 ```
 
-Needs the GitHub CLI (`gh auth login`) and, for the build, SSMS 22 installed. Commit the `version.txt`
-bump afterwards so the tag and the tree agree.
+Needs the GitHub CLI (`gh auth login`) and, for the build, SSMS 22 installed. Nothing in the tree records the
+version, so there is no bump to commit afterwards — the tag `v<version>` and the release are the record.
 
 The same `.vsix` is also pushed to **both** VSIX galleries as second channels, which needs
 `$env:VSIXGALLERY_TOKEN` and `$env:SSMSGALLERY_TOKEN` set — see §7. Each is skipped, not failed, when its
@@ -274,8 +288,8 @@ One `POST` to `/api/upload`, **as `multipart/form-data` with the `.vsix` in a fi
 identical between them:
 
 ```powershell
-.\SoluitionDocs\Tools\publish-to-gallery.ps1 -Vsix .\artifacts\SQLExtended-2026.8.27.2011.vsix
-.\SoluitionDocs\Tools\publish-to-gallery.ps1 -Vsix .\artifacts\SQLExtended-2026.8.27.2011.vsix -Gallery SsmsGallery
+.\SoluitionDocs\Tools\publish-to-gallery.ps1 -Vsix .\artifacts\SQLExtended-2026.08.27.20.vsix
+.\SoluitionDocs\Tools\publish-to-gallery.ps1 -Vsix .\artifacts\SQLExtended-2026.08.27.20.vsix -Gallery SsmsGallery
 ```
 
 **The SSMS gallery's dev guide prints the wrong host.** Every endpoint on

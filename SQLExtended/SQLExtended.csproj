@@ -1,22 +1,34 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <RootNamespace>SQLExtended</RootNamespace>
     <AssemblyName>SQLExtended</AssemblyName>
-    <!-- One source of truth for the version: version.txt at the repo root. It reaches three places that
-         have to agree, and did not before — the assembly's FileVersion (which UpdateCheckService.
-         GetCurrentVersion reads to decide whether the feed is offering something newer), the .vsix
-         manifest's Identity Version (what Manage Extensions displays and what VSIXInstaller compares on
-         upgrade), and the version.json the release script publishes. The assembly said 1.0.0.0 while the
-         manifest said 1.0.19, so every published release read as newer than every installed build and the
-         update InfoBar could never be satisfied. publish-release.ps1 overrides this with -p:Version=. -->
-    <_VersionFile>$(MSBuildProjectDirectory)\..\version.txt</_VersionFile>
-    <!-- A command-line -p:Version= is a global property and is therefore already set while this project
-         body evaluates, whereas the SDK's own default (1.0.0) is not applied until its targets are
-         imported below. So a non-empty $(Version) *here* means someone passed one explicitly, and that is
-         the only way to tell the two apart later. -->
-    <_VersionPassedIn Condition="'$(Version)' != ''">true</_VersionPassedIn>
-    <Version Condition="'$(Version)' == '' AND Exists('$(_VersionFile)')">$([System.IO.File]::ReadAllText('$(_VersionFile)').Trim())</Version>
+    <!-- The version is the build clock: yyyy.MM.dd.HH from the operating system's local time, no file to
+         keep in step with the tree. It reaches three consumers that have to agree — the assembly's
+         FileVersion (UpdateCheckService.GetCurrentVersion reads it to decide whether the feed offers
+         something newer), the .vsix manifest's Identity Version (what Manage Extensions displays and what
+         VSIXInstaller compares on upgrade), and the version.json the release script publishes.
+         publish-release.ps1 still overrides it with -p:Version= so one release's artifacts and feed share
+         one value even if the build straddles an hour boundary.
+
+         Every component is zero-padded because this string is what a person reads in Manage Extensions and
+         in the update InfoBar. Padding is safe: the manifest, the FileVersion attribute and version.json
+         all carry this same literal (FileVersionInfo returns the compiler's string, not a renumbering),
+         and every comparison goes through System.Version, which parses '03' as 3. The one rule that
+         matters is that nobody hand-writes a differently-spelled version for the same build. -->
+    <_VersionFromClock Condition="'$(Version)' == ''">true</_VersionFromClock>
+    <Version Condition="'$(_VersionFromClock)' == 'true'">$([System.DateTime]::Now.ToString('yyyy.MM.dd.HH'))</Version>
+    <!-- The 'v' prefix is presentation only: VSIXInstaller, System.Version and NuGet all reject a leading
+         letter, so it lives in InformationalVersion (File properties → Product version) and in the release
+         tag, never in Identity/@Version. -->
+    <InformationalVersion>v$(Version)</InformationalVersion>
+    <!-- Explicit, because the SDK's default FileVersion is derived and comes out as 2026.12.3.16: the
+         assembly then reports a different spelling from the manifest and from version.json, which is the
+         drift this file's version block exists to prevent. Set here it is the literal string.
+         IncludeSourceRevisionInInformationalVersion is off for the same reason — the SDK appends '+<sha>',
+         and Product version should read exactly v2026.12.03.16. -->
+    <FileVersion>$(Version)</FileVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <GeneratePkgDefFile>true</GeneratePkgDefFile>
     <UseCodebase>true</UseCodebase>
@@ -92,18 +104,18 @@
        This edits the *merged* manifest the SDK generates ($(IntermediateMergedVsixManifest), produced by
        MergeVsixManifestFile and consumed by DetokenizeVsixManifestFile), never the committed
        source.extension.vsixmanifest — so a release build leaves the working tree clean and the committed
-       manifest never has to be hand-bumped in step with version.txt.
+       manifest never has to be hand-bumped in step with the build clock.
 
        XmlPoke writes nothing and reports nothing when its XPath matches nothing, which would ship a .vsix
        carrying whatever version the committed manifest happens to hold — the exact failure this target
        exists to remove, and invisible until someone compares an installed build against the feed. So the
        value is read back and the build fails if it did not take. -->
-  <!-- Neither source of a version leaves $(Version) empty by the time any target runs: the SDK defaults
-       it to 1.0.0. So a missing version.txt does not fail, it silently builds and publishes 1.0.0 — which
-       is older than every release, so every machine is offered an update it already has. Testing for the
-       file (and for an explicit -p:Version=) is the only test that actually distinguishes the cases. -->
-  <Target Name="ValidateVersionSource" BeforeTargets="MergeVsixManifestFile;GetAssemblyVersion">
-    <Error Condition="'$(_VersionPassedIn)' != 'true' AND !Exists('$(_VersionFile)')" Text="No version to build with: '$(_VersionFile)' does not exist and no -p:Version= was passed. The build would fall back to the SDK's 1.0.0, which is older than every published release — so the update InfoBar would offer this build an update it already has, on every machine, forever." />
+  <!-- A version has to be four numeric components even now that the clock supplies it: -p:Version= can
+       override the stamp for a release, and a typo there would otherwise surface as a .vsix no
+       VSIXInstaller will take, or as one the update check cannot parse. The target fails in the first
+       second instead of after a full build. -->
+  <Target Name="ValidateVersionShape" BeforeTargets="MergeVsixManifestFile;GetAssemblyVersion">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(Version)', '^\d+\.\d+\.\d+\.\d+$'))" Text="The build version '$(Version)' is not four numeric components (major.minor.build.revision). VSIXInstaller and System.Version both reject anything else, and the update check compares versions with Version.TryParse. Pass -p:Version=2026.12.3.16 to override the clock." />
   </Target>
 
   <Target Name="StampVsixVersion" AfterTargets="MergeVsixManifestFile" BeforeTargets="DetokenizeVsixManifestFile" Condition="'$(Version)' != '' AND Exists('$(IntermediateMergedVsixManifest)')">
