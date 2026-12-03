@@ -87,6 +87,13 @@ public sealed class SQLExtendedSettings
     public bool AutoAliasTables { get; set; } = true;
 
     /// <summary>
+    /// Insert a picked table's generated alias in upper case ("dbo.ProductList PL" rather than "pl").
+    /// A preference, not a rule: the alias is the reader's own shorthand, and people write SQL_PROMPT-style
+    /// initials in the case they think in. On by default, which is how it was asked for.
+    /// </summary>
+    public bool UppercaseTableAliases { get; set; } = true;
+
+    /// <summary>
     /// How much IntelliSense reads about the server's linked servers. Names come from the local sys.servers and cost
     /// nothing; databases, and tables with their columns, are read from the linked server itself through its
     /// provider, so they wait on that server and can be slow. Off by default past Names for that reason.

@@ -65,7 +65,8 @@ internal static class JoinClauseBuilder
     public static IReadOnlyList<JoinSuggestion> Build(
         IReadOnlyList<Relation> relations,
         IReadOnlyList<AliasResolver.TableReference> tablesInScope,
-        bool qualifyWithSchema)
+        bool qualifyWithSchema,
+        bool uppercaseAliases = false)
     {
         var results = new List<JoinSuggestion>();
         if (relations == null || relations.Count == 0)
@@ -110,7 +111,7 @@ internal static class JoinClauseBuilder
             string key = $"{schema}.{table}";
             if (!aliases.TryGetValue(key, out string alias))
             {
-                alias = MakeAlias(table, taken);
+                alias = MakeAlias(table, taken, uppercaseAliases);
                 taken.Add(alias);
                 aliases[key] = alias;
             }
@@ -198,11 +199,13 @@ internal static class JoinClauseBuilder
     /// bracketed: InventoryStock initials to "is", and "JOIN dbo.InventoryStock is ON ..." does not parse at
     /// all. "is2" is ugly exactly once, here; "[is]" would be ugly in every query it is pasted into.</para>
     /// </summary>
-    internal static string MakeAlias(string tableName, ISet<string> taken)
+    internal static string MakeAlias(string tableName, ISet<string> taken, bool uppercase = false)
     {
         string baseAlias = Initials(tableName);
         if (baseAlias.Length == 0)
             baseAlias = "t";
+        if (uppercase)
+            baseAlias = baseAlias.ToUpperInvariant();
 
         string candidate = baseAlias;
         int n = 2;

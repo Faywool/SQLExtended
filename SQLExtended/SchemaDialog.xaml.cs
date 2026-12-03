@@ -1,8 +1,10 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using SQLExtended.Search;
+using SQLExtended.SchemaDetails;
 using SQLExtended.Settings;
 using SQLExtended.Localization;
 using Microsoft.VisualStudio.Shell;
@@ -36,6 +38,7 @@ public partial class SchemaDialog : Window
 
         InitializeSyntaxHighlighting();
         ApplyScript(schemaScript);
+        LoadSummary();
 
         Loaded += (s, e) =>
         {
@@ -135,6 +138,93 @@ public partial class SchemaDialog : Window
         Theme.TsqlHighlighting.Attach(SchemaTextBox, TempTableTextBox);
     }
 
+    /// <summary>
+    /// Fills the Summary tab and, for a table, replaces the hand-built script with SMO's complete one.
+    ///
+    /// Both happen off the UI thread: the summary is four queries and the script makes SMO load a table's
+    /// child collections, and doing either inline freezes a dialog that is already on screen. The tab stays
+    /// hidden until the details arrive, so a view or a procedure never shows an empty grid.
+    /// </summary>
+    private void LoadSummary()
+    {
+        string connectionString = _connectionString;
+        if (string.IsNullOrEmpty(connectionString))
+        {
+            ApplySummary(null);
+            return;
+        }
+
+        var (database, schema, name) = EditorHelper.ParseObjectName(_objectName);
+
+        _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
+        {
+            TableDetails details = null;
+            string fullScript = null;
+
+            try
+            {
+                (details, fullScript) = await System.Threading.Tasks.Task.Run(() => (
+                    TableDetailsService.Load(connectionString, database, schema, name),
+                    TableScriptService.ScriptCreate(connectionString, database, schema, name)));
+            }
+            catch (Exception ex)
+            {
+                Diagnostics.SQLExtendedLog.Warning("SchemaDialog", "Could not load the table summary", ex);
+            }
+
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+
+            ApplySummary(details);
+            if (!string.IsNullOrEmpty(fullScript)) ApplyScript(fullScript);
+        });
+    }
+
+    private void ApplySummary(TableDetails details)
+    {
+        if (details == null || details.Columns.Count == 0)
+        {
+            SummaryGrid.ItemsSource = null;
+            SummaryTab.Visibility = Visibility.Collapsed;
+            SummaryDescription.Visibility = Visibility.Collapsed;
+            if (SchemaTabs.SelectedItem == SummaryTab) SchemaTabs.SelectedItem = SchemaTab;
+            return;
+        }
+
+        var rows = new List<TableSummaryRow>(details.Columns.Count);
+
+        foreach (var column in details.Columns)
+        {
+            var badges = new List<TableSummaryBadge>(3);
+
+            if (column.IsPrimaryKey) badges.Add(TableSummaryBadge.ForKind("PK", null));
+            if (column.IsForeignKey) badges.Add(TableSummaryBadge.ForKind("FK", null));
+
+            foreach (var index in column.Indexes)
+            {
+                // The primary key's index is already the PK badge; showing both would read as two indexes.
+                if (string.Equals(index.Kind, "PK", StringComparison.OrdinalIgnoreCase)) continue;
+
+                string tooltip = $"{index.Name} ({index.ColumnCount}) — {index.Columns}";
+                badges.Add(TableSummaryBadge.ForKind(index.Kind, tooltip));
+            }
+
+            rows.Add(new TableSummaryRow
+            {
+                Name = column.Name,
+                DataType = column.DataType,
+                Nullability = column.IsNullable ? "NULL" : "NOT NULL",
+                Badges = badges,
+            });
+        }
+
+        SummaryGrid.ItemsSource = rows;
+        SummaryTab.Visibility = Visibility.Visible;
+
+        bool hasDescription = !string.IsNullOrWhiteSpace(details.Description);
+        SummaryDescription.Text = hasDescription ? details.Description : "";
+        SummaryDescription.Visibility = hasDescription ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void Copy_Click(object sender, RoutedEventArgs e)
     {
         CopyToClipboard();
@@ -186,7 +276,10 @@ public partial class SchemaDialog : Window
                 MessageBox.Show(Loc.Instance.Format("Msg_SchemaViewer_RefreshFailed", failure.Message),
                     Loc.Instance["MsgTitle_SchemaViewer"], MessageBoxButton.OK, MessageBoxImage.Error);
             else if (!string.IsNullOrEmpty(newScript))
+            {
                 ApplyScript(newScript);
+                LoadSummary();
+            }
             else
                 MessageBox.Show(Loc.Instance.Format("Msg_SchemaViewer_ObjectNotFound", objectName),
                     Loc.Instance["MsgTitle_SchemaViewer"], MessageBoxButton.OK, MessageBoxImage.Warning);

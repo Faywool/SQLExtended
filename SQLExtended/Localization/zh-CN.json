@@ -2952,5 +2952,16 @@
   "L_Interface_language_9407e9ca": "界面语言",
   "L_Follow_the_SSMS_language_91a65926": "跟随 SSMS 界面语言",
   "L_Chinese_Simplified_78bba35b": "中文（简体）",
-  "L_Takes_effect_after_SSMS_restarts_7465fe22": "重启 SSMS 后生效。"
+  "L_Takes_effect_after_SSMS_restarts_7465fe22": "重启 SSMS 后生效。",
+  "Menu_GroupFormat": "格式化",
+  "Menu_GroupEdit": "编辑",
+  "Menu_GroupTools": "工具",
+  "Menu_GroupGrid": "结果网格",
+  "Menu_GroupMonitoring": "监控",
+  "Menu_GroupCache": "架构缓存",
+  "Menu_GroupSettings": "设置",
+  "L_Uppercase_generated_aliases_c0f2b6a4": "生成的别名使用大写",
+  "L_Insert_PL_rather_than_pl_when_a_table_is_picked_72b0c3d9": "在 FROM 或 JOIN 后选中表时，插入 PL 而不是 pl。",
+  "L_Nullable_1804c908": "可空",
+  "L_Keys_indexes_dcae6a19": "键与索引"
 }

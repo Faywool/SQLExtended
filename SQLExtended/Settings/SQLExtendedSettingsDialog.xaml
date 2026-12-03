@@ -256,7 +256,11 @@
                         <TextBlock Style="{StaticResource DimLabel}"
                                    Text="{loc:Loc L_Accepting_a_procedure_inserts_its_full_par_3c25c028}"/>
 
-                        <CheckBox x:Name="ChkAutoAliasTables" Content="{loc:Loc L_Add_an_alias_to_tables_picked_after_FROM_J_8448c2d4}"
+                        <CheckBox x:Name="ChkUppercaseAliases" Content="{loc:Loc L_Uppercase_generated_aliases_c0f2b6a4}"
+                              Style="{StaticResource DarkCheck}" Margin="0,4,0,0"
+                              ToolTip="{loc:Loc L_Insert_PL_rather_than_pl_when_a_table_is_picked_72b0c3d9}"/>
+
+                    <CheckBox x:Name="ChkAutoAliasTables" Content="{loc:Loc L_Add_an_alias_to_tables_picked_after_FROM_J_8448c2d4}"
                                   Style="{StaticResource DarkCheck}" Margin="0,8,0,4"/>
                         <TextBlock Style="{StaticResource DimLabel}"
                                    Text="{loc:Loc L_Company_is_inserted_as_dbo_Company_c_and_i_093d3b03}"/>

@@ -92,6 +92,7 @@ public partial class SQLExtendedSettingsDialog : Window
             ChkAutoTrigger.IsChecked = _settings.AutoTriggerAfterKeyword;
             ChkExpandProcParams.IsChecked = _settings.ExpandProcedureParameters;
             ChkAutoAliasTables.IsChecked = _settings.AutoAliasTables;
+        ChkUppercaseAliases.IsChecked = _settings.UppercaseTableAliases;
             CboLinkedServers.SelectedIndex = (int)_settings.LinkedServerCompletion;
             CboCompletionUsage.SelectedIndex = (int)_settings.CompletionUsage;
             CboCompletionWeight.SelectedIndex = (int)_settings.CompletionContextWeight;
@@ -218,6 +219,7 @@ public partial class SQLExtendedSettingsDialog : Window
         _settings.AutoTriggerAfterKeyword = ChkAutoTrigger.IsChecked == true;
         _settings.ExpandProcedureParameters = ChkExpandProcParams.IsChecked == true;
         _settings.AutoAliasTables = ChkAutoAliasTables.IsChecked == true;
+        _settings.UppercaseTableAliases = ChkUppercaseAliases.IsChecked == true;
         _settings.LinkedServerCompletion = (LinkedServerCompletionLevel)Math.Max(0, CboLinkedServers.SelectedIndex);
         _settings.CompletionUsage = (CompletionUsageMode)Math.Max(0, CboCompletionUsage.SelectedIndex);
         _settings.CompletionContextWeight = (CompletionContextWeightLevel)Math.Max(0, CboCompletionWeight.SelectedIndex);

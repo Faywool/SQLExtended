@@ -2952,5 +2952,16 @@
   "L_Interface_language_9407e9ca": "Interface language",
   "L_Follow_the_SSMS_language_91a65926": "Follow the SSMS language",
   "L_Chinese_Simplified_78bba35b": "Chinese (Simplified)",
-  "L_Takes_effect_after_SSMS_restarts_7465fe22": "Takes effect after SSMS restarts."
+  "L_Takes_effect_after_SSMS_restarts_7465fe22": "Takes effect after SSMS restarts.",
+  "Menu_GroupFormat": "Format",
+  "Menu_GroupEdit": "Edit",
+  "Menu_GroupTools": "Tools",
+  "Menu_GroupGrid": "Results Grid",
+  "Menu_GroupMonitoring": "Monitoring",
+  "Menu_GroupCache": "Schema Cache",
+  "Menu_GroupSettings": "Settings",
+  "L_Uppercase_generated_aliases_c0f2b6a4": "Uppercase generated aliases",
+  "L_Insert_PL_rather_than_pl_when_a_table_is_picked_72b0c3d9": "Insert PL rather than pl when a table is picked after FROM or JOIN.",
+  "L_Nullable_1804c908": "Nullable",
+  "L_Keys_indexes_dcae6a19": "Keys & indexes"
 }

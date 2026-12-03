@@ -20,7 +20,7 @@ namespace SQLExtended;
 /// </summary>
 internal static class SchemaQueryService
 {
-    // Script cache: "server|database|schema.table" → script (kept for fallback path)
+    // Script cache: "server|database|schema.table" 鈫?script (kept for fallback path)
     private static readonly ConcurrentDictionary<string, string> _scriptCache = new();
 
     /// <summary>
@@ -103,9 +103,53 @@ internal static class SchemaQueryService
         }
 
         if (result != null)
+        {
+            if (!result.DescriptionFetched) FillDescription(effectiveConnStr, result);
+
             _quickInfoCache[cacheKey] = result;
+        }
 
         return result;
+    }
+
+    /// <summary>
+    /// Loads the object's MS_Description, the one piece of the hover the schema cache does not carry.
+    ///
+    /// It is a second round trip on purpose: the row-count query that used to live here has to touch
+    /// sys.partitions for every table, which is what made the tip take a second on a large database, and
+    /// the description is a single indexed lookup on the extended-properties table. A tip that appears at
+    /// once without a row count is worth more than a number nobody hovers for.
+    /// </summary>
+    private static void FillDescription(string connectionString, QuickInfoResult result)
+    {
+        result.DescriptionFetched = true;
+
+        try
+        {
+            using var conn = SqlConnectionFactory.Create(connectionString);
+            conn.Open();
+
+            const string sql = @"
+                SELECT CAST(ep.value AS nvarchar(4000))
+                FROM sys.extended_properties ep
+                INNER JOIN sys.objects o ON o.object_id = ep.major_id
+                INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+                WHERE ep.class = 1 AND ep.minor_id = 0 AND ep.name = N'MS_Description'
+                  AND o.name = @name AND s.name = @schema";
+
+            using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@name", result.ObjectName);
+            cmd.Parameters.AddWithValue("@schema", result.Schema);
+            cmd.CommandTimeout = 3;
+
+            result.Description = cmd.ExecuteScalar() as string;
+        }
+        catch
+        {
+            // A hover with no description reads the same as a table without one, which is the right trade
+            // against a tip that waits for a permission error or a timeout.
+            result.Description = null;
+        }
     }
 
     /// <summary>
@@ -117,8 +161,13 @@ internal static class SchemaQueryService
         public string ObjectName { get; set; }
         public string Database { get; set; }
         public string ObjectType { get; set; }
-        public long RowCount { get; set; }
         public string ConnectionString { get; set; }
+
+        /// <summary>The object's MS_Description, or null when it has none.</summary>
+        public string Description { get; set; }
+
+        /// <summary>Whether <see cref="Description"/> has been looked up, so a table without one is asked once.</summary>
+        public bool DescriptionFetched { get; set; }
 
         public string ObjectTypeDisplay => ObjectType switch
         {
@@ -263,7 +312,7 @@ internal static class SchemaQueryService
 
     /// <summary>
     /// Maps a primary key index's <c>type_desc</c> to the clustering keyword used in
-    /// CREATE TABLE. A PK is only CLUSTERED when SQL Server reports it so — many tables
+    /// CREATE TABLE. A PK is only CLUSTERED when SQL Server reports it so 鈥?many tables
     /// use a NONCLUSTERED PK with a different clustering key, so we must not assume.
     /// Unknown/missing values fall back to CLUSTERED (SQL Server's own default).
     /// </summary>
@@ -355,14 +404,13 @@ internal static class SchemaQueryService
             ObjectName = obj.ObjectName,
             Database = database,
             ObjectType = obj.ObjectType,
-            RowCount = obj.RowCount,
             ConnectionString = connectionString
         };
     }
 
     /// <summary>
     /// Ensures the database is loading/loaded in the shared cache.
-    /// Fires and forgets — does not block the caller.
+    /// Fires and forgets 鈥?does not block the caller.
     /// </summary>
     private static void EnsureDatabaseCached(string connectionString, string database)
     {
@@ -420,7 +468,7 @@ internal static class SchemaQueryService
         }
         else
         {
-            // View / procedure / function / trigger — show the module definition.
+            // View / procedure / function / trigger 鈥?show the module definition.
             sb.AppendLine($"-- {ModuleTypeLabel(objectType)}: [{schema}].[{objectName}]");
             sb.AppendLine(GetObjectDefinition(conn, connectionString, schema, objectName));
         }
@@ -441,15 +489,9 @@ internal static class SchemaQueryService
             if (schema == null) return null;
 
             const string sql = @"
-                SELECT o.type, p.rows
+                SELECT o.type
                 FROM sys.objects o
                 JOIN sys.schemas s ON o.schema_id = s.schema_id
-                LEFT JOIN (
-                    SELECT object_id, SUM(rows) as rows
-                    FROM sys.partitions
-                    WHERE index_id IN (0,1)
-                    GROUP BY object_id
-                ) p ON o.object_id = p.object_id
                 WHERE o.name = @name AND s.name = @schema
                   AND o.type IN ('U','V','P','FN','IF','TF')";
 
@@ -467,7 +509,6 @@ internal static class SchemaQueryService
                 ObjectName = objectName,
                 Database = database,
                 ObjectType = (reader.GetString(0) ?? "").Trim(),
-                RowCount = reader.IsDBNull(1) ? 0 : Convert.ToInt64(reader.GetValue(1)),
                 ConnectionString = connectionString
             };
         }
@@ -479,7 +520,7 @@ internal static class SchemaQueryService
 
     /// <summary>
     /// The schema an unqualified name means, the way SQL Server resolves it: the caller's default schema first, then
-    /// <c>dbo</c>. Every scriptable type, not only tables and views — <c>EXEC usp_GetOrders</c> names a procedure.
+    /// <c>dbo</c>. Every scriptable type, not only tables and views 鈥?<c>EXEC usp_GetOrders</c> names a procedure.
     /// </summary>
     private static string ResolveSchema(SqlConnection conn, string objectName)
     {
@@ -501,7 +542,7 @@ internal static class SchemaQueryService
         public string Database { get; set; }
         public string Schema { get; set; }
         public string Name { get; set; }
-        /// <summary><c>sys.objects.type</c>, trimmed: U, V, P, FN, TR, SN…</summary>
+        /// <summary><c>sys.objects.type</c>, trimmed: U, V, P, FN, TR, SN鈥?/summary>
         public string Type { get; set; }
         public string ParentSchema { get; set; }
         public string ParentName { get; set; }
@@ -511,7 +552,7 @@ internal static class SchemaQueryService
     }
 
     /// <summary>
-    /// Finds the object a name in the editor refers to — one, two or three part — in the database it names or, failing
+    /// Finds the object a name in the editor refers to 鈥?one, two or three part 鈥?in the database it names or, failing
     /// that, the connection's own. Unqualified names resolve as <see cref="ResolveSchema"/> does. Null when there is no
     /// such object, which includes one the login has no permission on: <c>sys.objects</c> only lists what the caller can see.
     /// Runs a query, so keep it off the UI thread.
@@ -606,8 +647,8 @@ internal static class SchemaQueryService
     /// <summary>
     /// The best available text for a module defined WITH ENCRYPTION: the decrypted definition when that is
     /// switched on and works, and otherwise a comment saying why not. Recovering it costs an ALTER inside a
-    /// rolled-back transaction over an administrator connection — see <see cref="ModuleDecryptionService"/>
-    /// — which is why it is a setting and why the reason for not doing it is worth spelling out here rather
+    /// rolled-back transaction over an administrator connection 鈥?see <see cref="ModuleDecryptionService"/>
+    /// 鈥?which is why it is a setting and why the reason for not doing it is worth spelling out here rather
     /// than leaving a blank the reader has to interpret.
     /// </summary>
     private static string DecryptedDefinition(SqlConnection conn, string connectionString, string schema, string objectName)
@@ -635,7 +676,7 @@ internal static class SchemaQueryService
     }
 
     /// <summary>
-    /// Type code and (for a DML trigger) owning table of one object — everything the decryption service
+    /// Type code and (for a DML trigger) owning table of one object 鈥?everything the decryption service
     /// needs to write a dummy definition that will compile.
     /// </summary>
     private static EncryptedModule LoadEncryptedModuleInfo(SqlConnection conn, string schema, string objectName)
@@ -788,7 +829,7 @@ internal static class SchemaQueryService
         return columns;
     }
 
-    private static string FormatDataType(string typeName, short maxLength, byte precision, byte scale)
+    internal static string FormatDataType(string typeName, short maxLength, byte precision, byte scale)
     {
         switch (typeName.ToLower())
         {

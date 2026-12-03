@@ -19,11 +19,15 @@ namespace SQLExtended;
 
 /// <summary>
 /// Provides hover tooltips for SQL object names in the SSMS query editor.
-/// Shows object type, row count, and a clickable link to open the full schema dialog.
+/// Shows the object's type, its database, its MS_Description and a clickable link to open the full schema
+/// dialog. It deliberately does not count rows: that query has to read sys.partitions for the whole table and
+/// it is what made the tip slow, which on a hover is the one thing it cannot be.
 /// Only triggers when the identifier appears in a SQL context (after FROM, JOIN, etc.).
 /// </summary>
 internal sealed class SchemaQuickInfoSource : IAsyncQuickInfoSource
 {
+    /// <summary>How far the transparent hit area reaches beyond the visible tip, in pixels.</summary>
+    private const double TooltipHoverBridge = 8;
     private readonly ITextBuffer _textBuffer;
     private readonly ITextStructureNavigatorSelectorService _navigatorService;
     private bool _disposed;
@@ -172,7 +176,7 @@ internal sealed class SchemaQuickInfoSource : IAsyncQuickInfoSource
                 return null;
             }
 
-            Log($"Found: {quickInfo.QualifiedName} ({quickInfo.ObjectTypeDisplay}, {quickInfo.RowCount} rows)");
+            Log($"Found: {quickInfo.QualifiedName} ({quickInfo.ObjectTypeDisplay})");
 
             // Build the applicability span
             var applicabilitySpan = snapshot.CreateTrackingSpan(
@@ -289,10 +293,10 @@ internal sealed class SchemaQuickInfoSource : IAsyncQuickInfoSource
         };
         panel.Children.Add(nameText);
 
-        // Type and row count line
+        // Type line. The row count that used to sit here needed sys.partitions for the whole table, which is
+        // what made the tip take a noticeable moment; the type, the database and the description are what the
+        // hover is read for.
         string details = info.ObjectTypeDisplay;
-        if (info.ObjectType == "U" || info.ObjectType == "V")
-            details += Loc.Instance.Format("L_0_N0_rows_0f147a47", info.RowCount);
         if (!string.IsNullOrEmpty(info.Database))
             details += $" \u00B7 {info.Database}";
 
@@ -301,9 +305,25 @@ internal sealed class SchemaQuickInfoSource : IAsyncQuickInfoSource
             Text = details,
             Foreground = Theme.ThemeManager.Get("SqlxTextChrome"),
             FontSize = 12,
-            Margin = new Thickness(0, 0, 0, 6)
+            Margin = new Thickness(0, 0, 0, 4)
         };
         panel.Children.Add(detailsText);
+
+        // The table's own description, when it has one. Extended properties are where DBAs write down what a
+        // table is for, and it is the only place that says so.
+        if (!string.IsNullOrWhiteSpace(info.Description))
+        {
+            var descriptionText = new TextBlock
+            {
+                Text = info.Description.Trim(),
+                Foreground = Theme.ThemeManager.Get("SqlxTextSubtle"),
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 330,
+                Margin = new Thickness(0, 0, 0, 4)
+            };
+            panel.Children.Add(descriptionText);
+        }
 
         // Clickable link to open full schema
         var linkText = new TextBlock
@@ -333,7 +353,20 @@ internal sealed class SchemaQuickInfoSource : IAsyncQuickInfoSource
 
         panel.Children.Add(linkText);
 
-        return border;
+        // The presenter leaves a few pixels between the identifier and the tip, and VS closes the session as
+        // soon as the pointer leaves the span — so moving from the name to the tip diagonally falls through
+        // that gap and the tip vanishes mid-travel. A transparent border around the visual gives the pointer
+        // something to land on; the negative margin keeps the tip the size it was. WPF hit-tests a transparent
+        // background and does not hit-test a null one, which is why it is Brushes.Transparent and not omitted.
+        var hoverBridge = new Border
+        {
+            Background = Brushes.Transparent,
+            Padding = new Thickness(TooltipHoverBridge),
+            Margin = new Thickness(-TooltipHoverBridge),
+            Child = border,
+        };
+
+        return hoverBridge;
     }
 
     /// <summary>

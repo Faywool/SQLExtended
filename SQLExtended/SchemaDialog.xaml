@@ -102,6 +102,116 @@
                     Background="{DynamicResource SqlxSurface}"
                     BorderBrush="{DynamicResource SqlxBorderSubtle}"
                     Margin="4">
+            <TabItem Header="{loc:Loc L_Summary_12b71c3e}" x:Name="SummaryTab" Visibility="Collapsed">
+                <Grid Margin="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- The column list is the point of this tab: name, type, nullability, and which keys and
+                         indexes the column takes part in. The badges are coloured in code so a clustered index
+                         is visibly not a non-clustered one. -->
+                    <DataGrid x:Name="SummaryGrid"
+                              Grid.Row="0"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              CanUserReorderColumns="False"
+                              CanUserResizeRows="False"
+                              HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal"
+                              HorizontalGridLinesBrush="{DynamicResource SqlxBorderSubtle}"
+                              Background="{DynamicResource SqlxSurface}"
+                              Foreground="{DynamicResource SqlxText}"
+                              BorderThickness="0"
+                              RowBackground="{DynamicResource SqlxSurface}"
+                              AlternatingRowBackground="{DynamicResource SqlxSurfaceRaised}"
+                              SelectionMode="Single"
+                              SelectionUnit="FullRow"
+                              FontFamily="Cascadia Code, Consolas, Courier New"
+                              FontSize="12"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                        <DataGrid.ColumnHeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="Background" Value="{DynamicResource SqlxSurfaceRaised}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource SqlxHeading}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource SqlxBorder}"/>
+                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                <Setter Property="Padding" Value="6,5"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                            </Style>
+                        </DataGrid.ColumnHeaderStyle>
+                        <DataGrid.CellStyle>
+                            <Style TargetType="DataGridCell">
+                                <Setter Property="BorderThickness" Value="0"/>
+                                <Setter Property="Padding" Value="6,3"/>
+                                <Setter Property="Foreground" Value="{DynamicResource SqlxText}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="DataGridCell">
+                                            <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </DataGrid.CellStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{loc:Loc L_Column_65ba00e9}" Binding="{Binding Name}" Width="240"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Data_type_ee503fe5}" Binding="{Binding DataType}" Width="190"/>
+                            <DataGridTextColumn Header="{loc:Loc L_Nullable_1804c908}" Binding="{Binding Nullability}" Width="110"/>
+                            <DataGridTemplateColumn Header="{loc:Loc L_Keys_indexes_dcae6a19}" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <ItemsControl ItemsSource="{Binding Badges}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{Binding Background}"
+                                                            CornerRadius="2"
+                                                            Padding="5,1"
+                                                            Margin="0,1,6,1"
+                                                            ToolTip="{Binding Tooltip}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding Glyph}"
+                                                                       Visibility="{Binding GlyphVisibility}"
+                                                                       FontFamily="Segoe MDL2 Assets"
+                                                                       FontSize="10"
+                                                                       Foreground="{Binding Foreground}"
+                                                                       VerticalAlignment="Center"
+                                                                       Margin="0,0,4,0"/>
+                                                            <TextBlock Text="{Binding Text}"
+                                                                       Foreground="{Binding Foreground}"
+                                                                       FontSize="11"
+                                                                       FontWeight="SemiBold"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock x:Name="SummaryDescription"
+                               Grid.Row="1"
+                               Foreground="{DynamicResource SqlxTextSubtle}"
+                               TextWrapping="Wrap"
+                               Margin="6,8,6,2"
+                               Visibility="Collapsed"/>
+                </Grid>
+            </TabItem>
+
             <TabItem Header="{loc:Loc Search_SchemaTab}" x:Name="SchemaTab">
                 <avalonedit:TextEditor x:Name="SchemaTextBox"
                          IsReadOnly="True"

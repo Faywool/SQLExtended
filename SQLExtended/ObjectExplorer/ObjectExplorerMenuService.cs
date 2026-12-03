@@ -86,39 +86,90 @@ internal static class ObjectExplorerMenuService
         {
             ThreadHelper.ThrowIfNotOnUIThread();
 
-            var tree = _treeView;
-            var strip = tree?.ContextMenuStrip;
-            if (strip == null || tree.SelectedNode == null || strip.Items == null)
+            var strip = _treeView?.ContextMenuStrip;
+            if (strip == null)
                 return;
 
-            // The event fires whenever SSMS swaps the strip in; bail if we've already extended this one.
-            foreach (ToolStripItem existing in strip.Items)
-                if (OurItemTag.Equals(existing.Tag))
-                    return;
-
-            var oeService = ObjectExplorerHelper.GetObjectExplorerService();
-            if (oeService == null)
-                return;
-
-            oeService.GetSelectedNodes(out int count, out INodeInformation[] nodes);
-            if (count == 0 || nodes == null || nodes.Length == 0)
-                return;
-
-            var ctx = ObjectExplorerHelper.GetNodeContext(nodes[0]);
-            if (ctx == null)
-                return;
-
-            var submenu = BuildSubmenu(tree, ctx);
-            if (submenu == null || submenu.DropDownItems.Count == 0)
-                return;
-
-            strip.Items.Add(new ToolStripSeparator { Tag = OurItemTag });
-            strip.Items.Add(submenu);
+            // SSMS keeps populating the strip *after* this event: the node's own items are appended below
+            // whatever is already there, which is why an append made here ends up on the menu's first row
+            // instead of in a section of its own. Opening fires once the strip is complete, so that is where
+            // the placement is decided; this call only makes the items exist for a strip nobody opens.
+            strip.Opening -= OnContextMenuOpening;
+            strip.Opening += OnContextMenuOpening;
+            Decorate(strip);
         }
         catch
         {
             // Never let a menu-building failure crash the SSMS shell.
         }
+    }
+
+    /// <summary>
+    /// Re-places our items once SSMS has finished building the menu, so they land in their own section
+    /// below the first one rather than above the commands the node actually offers.
+    /// </summary>
+    private static void OnContextMenuOpening(object sender, System.ComponentModel.CancelEventArgs e)
+    {
+        try
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (sender is ContextMenuStrip strip)
+                Decorate(strip);
+        }
+        catch
+        {
+            // A menu that cannot be extended is still a usable menu.
+        }
+    }
+
+    /// <summary>
+    /// Removes and re-adds the SQLExtended section. Idempotent: the strip is decorated on every open, so a
+    /// node whose commands changed since the last open shows the right submenu and never two of them.
+    /// </summary>
+    private static void Decorate(ContextMenuStrip strip)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        for (int i = strip.Items.Count - 1; i >= 0; i--)
+        {
+            if (OurItemTag.Equals(strip.Items[i].Tag))
+                strip.Items.RemoveAt(i);
+        }
+
+        var tree = _treeView;
+        if (tree == null || tree.SelectedNode == null || strip.Items.Count == 0)
+            return;
+
+        var oeService = ObjectExplorerHelper.GetObjectExplorerService();
+        if (oeService == null)
+            return;
+
+        oeService.GetSelectedNodes(out int count, out INodeInformation[] nodes);
+        if (count == 0 || nodes == null || nodes.Length == 0)
+            return;
+
+        var ctx = ObjectExplorerHelper.GetNodeContext(nodes[0]);
+        if (ctx == null)
+            return;
+
+        var submenu = BuildSubmenu(tree, ctx);
+        if (submenu == null || submenu.DropDownItems.Count == 0)
+            return;
+
+        // Below the first section, not at the top: SSMS's own commands keep the positions people already
+        // know, and ours is one section further down rather than the line under the cursor.
+        int index = strip.Items.Count;
+        for (int i = 0; i < strip.Items.Count; i++)
+        {
+            if (strip.Items[i] is ToolStripSeparator)
+            {
+                index = i + 1;
+                break;
+            }
+        }
+
+        strip.Items.Insert(index, submenu);
+        strip.Items.Insert(index, new ToolStripSeparator { Tag = OurItemTag });
     }
 
     private static ToolStripMenuItem BuildSubmenu(TreeView tree, ObjectExplorerHelper.NodeContext ctx)

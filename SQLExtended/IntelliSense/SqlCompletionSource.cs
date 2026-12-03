@@ -517,7 +517,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
     /// <summary>" alias" for a table being inserted, or empty when <paramref name="aliasTaken"/> is null (no alias here).</summary>
     private static string AliasSuffix(string tableName, ISet<string> aliasTaken) =>
-        aliasTaken == null ? string.Empty : " " + JoinClauseBuilder.MakeAlias(tableName, aliasTaken);
+        aliasTaken == null ? string.Empty : " " + JoinClauseBuilder.MakeAlias(tableName, aliasTaken, Settings.SQLExtendedSettings.Current.UppercaseTableAliases);
 
     /// <summary>
     /// Whether a synonym belongs in a list of the given object types. One whose target could not be resolved (a linked
@@ -1359,7 +1359,8 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
         // Schema-qualified to match the plain table items, which qualify at this position for the same
         // reason: the completion is committed into a query that may not be running under that schema.
-        var suggestions = JoinClauseBuilder.Build(relations, tables, qualifyWithSchema: true);
+        var suggestions = JoinClauseBuilder.Build(relations, tables, qualifyWithSchema: true,
+            uppercaseAliases: Settings.SQLExtendedSettings.Current.UppercaseTableAliases);
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int order = 0;
