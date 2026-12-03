@@ -102,7 +102,10 @@ is no rule engine, no live squiggles, no quick fixes.
 
 ## P2 — schema viewer depth
 
-`View Schema`, hover and `F12` produce a `CREATE` script. Missing:
+`View Schema`, hover and `F12` produce a `CREATE` script. The **Summary** tab now lists every column with
+its type, nullability and PK/FK/index badges, and a table's script comes from SMO so it is the complete
+`CREATE` (defaults, identity, keys, indexes, check constraints, triggers, descriptions) rather than a
+hand-built approximation — see `SQLExtended/SchemaDetails/CLAUDE.md`. Missing:
 
 - Object dependencies (what uses this, what this uses) as a tree, reusing the validation pass.
 - Script as `SELECT` / `INSERT` / `UPDATE` / `DELETE` / `MERGE` templates, with the column list expanded.
