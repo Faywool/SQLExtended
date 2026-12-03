@@ -85,7 +85,7 @@ dotnet build --configuration Release
 differs from `C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE\`, edit
 `SsmsInstallDir` in the `.csproj`. The `.vsix` lands in `bin\<Config>\net48\`.
 
-The version is the build clock — `yyyy.MM.dd.HH` from the OS's local time — and is stamped into the assembly
+The version is the build clock — `yyyyMMdd.HHmmss.fff` from the OS's local time — and is stamped into the assembly
 and the generated manifest at build time; there is no version file, and `-p:Version=` overrides it for a
 release. Don't hand-edit versions — see `MANIFESTS.md` and the `releasing` skill.
 

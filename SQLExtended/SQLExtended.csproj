@@ -3,30 +3,37 @@
     <TargetFramework>net48</TargetFramework>
     <RootNamespace>SQLExtended</RootNamespace>
     <AssemblyName>SQLExtended</AssemblyName>
-    <!-- The version is the build clock: yyyy.MM.dd.HH from the operating system's local time, no file to
-         keep in step with the tree. It reaches three consumers that have to agree — the assembly's
+    <!-- The version is the build clock: yyyyMMdd.HHmmss.fff from the operating system's local time, no file
+         to keep in step with the tree. It reaches three consumers that have to agree — the assembly's
          FileVersion (UpdateCheckService.GetCurrentVersion reads it to decide whether the feed offers
          something newer), the .vsix manifest's Identity Version (what Manage Extensions displays and what
          VSIXInstaller compares on upgrade), and the version.json the release script publishes.
-         publish-release.ps1 still overrides it with -p:Version= so one release's artifacts and feed share
-         one value even if the build straddles an hour boundary.
+         publish-release.ps1 overrides it with -p:Version= so one release's artifacts and feed share one
+         value even if the build straddles a millisecond.
 
-         Every component is zero-padded because this string is what a person reads in Manage Extensions and
-         in the update InfoBar. Padding is safe: the manifest, the FileVersion attribute and version.json
-         all carry this same literal (FileVersionInfo returns the compiler's string, not a renumbering),
-         and every comparison goes through System.Version, which parses '03' as 3. The one rule that
-         matters is that nobody hand-writes a differently-spelled version for the same build. -->
+         The string is carried verbatim: the manifest, the FileVersion attribute and version.json all hold
+         it (FileVersion is a string resource, so FileVersionInfo returns the compiler's text rather than a
+         renumbering), and every comparison goes through System.Version, which reads 20261203.165519.123 as
+         major 20261203, minor 165519, build 123 — well inside Int32, so nothing is truncated and nothing
+         needs padding. A millisecond is unique, so two builds never collide the way an hour did. -->
     <_VersionFromClock Condition="'$(Version)' == ''">true</_VersionFromClock>
-    <Version Condition="'$(_VersionFromClock)' == 'true'">$([System.DateTime]::Now.ToString('yyyy.MM.dd.HH'))</Version>
+    <Version Condition="'$(_VersionFromClock)' == 'true'">$([System.DateTime]::Now.ToString('yyyyMMdd.HHmmss.fff'))</Version>
+    <_ClockShaped>$([System.Text.RegularExpressions.Regex]::IsMatch('$(Version)', '^\d{8}\.\d{6}\.\d{3}$'))</_ClockShaped>
+    <!-- The one consumer that cannot carry that string is the assembly identity: AssemblyVersion lands in
+         metadata as four 16-bit fields, so 20261203 would not fit. It gets the same instant re-cut as
+         yyyy.MMdd.HHmm.ssfff — 2026.1203.1655.19123, every field under 65536, still monotonic — and is only
+         used as UpdateCheckService's fallback when FileVersion cannot be parsed. -->
+    <AssemblyVersion Condition="'$(_ClockShaped)' == 'true'">$(Version.Substring(0,4)).$(Version.Substring(4,4)).$(Version.Substring(9,4)).$(Version.Substring(13,2))$(Version.Substring(16,3))</AssemblyVersion>
+    <AssemblyVersion Condition="'$(_ClockShaped)' != 'true'">1.0.0.0</AssemblyVersion>
     <!-- The 'v' prefix is presentation only: VSIXInstaller, System.Version and NuGet all reject a leading
          letter, so it lives in InformationalVersion (File properties → Product version) and in the release
          tag, never in Identity/@Version. -->
     <InformationalVersion>v$(Version)</InformationalVersion>
-    <!-- Explicit, because the SDK's default FileVersion is derived and comes out as 2026.12.3.16: the
-         assembly then reports a different spelling from the manifest and from version.json, which is the
-         drift this file's version block exists to prevent. Set here it is the literal string.
+    <!-- Explicit, because the SDK's default FileVersion is derived from AssemblyVersion and would report
+         2026.1203.1655.19123: the assembly then disagrees with the manifest and with version.json, which is
+         the drift this file's version block exists to prevent. Set here it is the literal string.
          IncludeSourceRevisionInInformationalVersion is off for the same reason — the SDK appends '+<sha>',
-         and Product version should read exactly v2026.12.03.16. -->
+         and Product version should read exactly v20261203.165519.123. -->
     <FileVersion>$(Version)</FileVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -110,12 +117,13 @@
        carrying whatever version the committed manifest happens to hold — the exact failure this target
        exists to remove, and invisible until someone compares an installed build against the feed. So the
        value is read back and the build fails if it did not take. -->
-  <!-- A version has to be four numeric components even now that the clock supplies it: -p:Version= can
-       override the stamp for a release, and a typo there would otherwise surface as a .vsix no
-       VSIXInstaller will take, or as one the update check cannot parse. The target fails in the first
-       second instead of after a full build. -->
+  <!-- The clock always produces yyyyMMdd.HHmmss.fff, so this only catches -p:Version= — a release override
+       typed by hand, where a wrong shape would otherwise surface as a .vsix no VSIXInstaller will take, or
+       as one the update check cannot parse. Three numeric components, because that is what the clock emits
+       and what UpdateCheckService compares with Version.TryParse. The target fails in the first second
+       instead of after a full build. -->
   <Target Name="ValidateVersionShape" BeforeTargets="MergeVsixManifestFile;GetAssemblyVersion">
-    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(Version)', '^\d+\.\d+\.\d+\.\d+$'))" Text="The build version '$(Version)' is not four numeric components (major.minor.build.revision). VSIXInstaller and System.Version both reject anything else, and the update check compares versions with Version.TryParse. Pass -p:Version=2026.12.3.16 to override the clock." />
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(Version)', '^\d{8}\.\d{6}\.\d{3}$'))" Text="The build version '$(Version)' is not a clock stamp (yyyyMMdd.HHmmss.fff, e.g. 20261203.165519.123). VSIXInstaller and System.Version both parse this, and the update check compares versions with Version.TryParse. Pass -p:Version=20261203.165519.123 in the same shape to override the clock." />
   </Target>
 
   <Target Name="StampVsixVersion" AfterTargets="MergeVsixManifestFile" BeforeTargets="DetokenizeVsixManifestFile" Condition="'$(Version)' != '' AND Exists('$(IntermediateMergedVsixManifest)')">

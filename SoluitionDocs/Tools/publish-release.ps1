@@ -9,7 +9,7 @@
   stays local and only publishing is automated. Run this from the repo root.
 
   What it does, in order:
-    1. Resolves the version (a -Version argument, else the build clock's yyyy.MM.dd.HH).
+    1. Resolves the version (a -Version argument, else the build clock's yyyyMMdd.HHmmss.fff).
     2. Builds Release with -p:Version=, which stamps the assembly and the .vsix manifest from that one
        value (see the StampVsixVersion target in SQLExtended.csproj).
     3. Verifies the built .vsix manifest and the built assembly both report that version, and refuses to
@@ -28,7 +28,7 @@
   latest/download alias, so an installed build is always offered the exact container the feed described.
 
 .PARAMETER Version
-  Four-part version to publish. Defaults to the build clock's yyyy.MM.dd.HH (local time), which is what
+  Version to publish, yyyyMMdd.HHmmss.fff. Defaults to the build clock in that same shape (local time), which is what
   a plain `dotnet build` stamps in the same hour. Every component must be <= 65535
   — System.Version's limit, and Version.TryParse in UpdateCheckService is what reads it.
 
@@ -78,7 +78,7 @@
   Build and publish with a date-derived version.
 
 .EXAMPLE
-  .\SoluitionDocs\Tools\publish-release.ps1 -Version 2026.09.01.09 -Draft
+  .\SoluitionDocs\Tools\publish-release.ps1 -Version 20261203.165519.123 -Draft
   Dry run: builds, verifies, creates a draft release nobody is offered.
 #>
 [CmdletBinding()]
@@ -147,25 +147,24 @@ Step 'Resolving version'
 
 if (-not $Version) {
     # The same stamp the build computes for itself, so a release is what a plain `dotnet build` would have
-    # produced in the same hour. Zero-padded because this string is what users read in Manage Extensions and
-    # in the update InfoBar; every comparison goes through System.Version, which parses '03' as 3, so the
-    # padding never reaches a comparison.
-    $Version = (Get-Date).ToString('yyyy.MM.dd.HH')
+    # produced in the same millisecond. This string is what users read in Manage Extensions and in the update
+    # InfoBar; every comparison goes through System.Version, which reads its parts as Int32, so all six
+    # digits of the time survive.
+    $Version = (Get-Date).ToString('yyyyMMdd.HHmmss.fff')
 }
 
 $parsed = $null
 if (-not [System.Version]::TryParse($Version, [ref] $parsed)) {
     Fail "'$Version' is not a valid version. UpdateCheckService parses this with Version.TryParse, which needs numeric components."
 }
-if ($parsed.Revision -lt 0) {
-    Fail "'$Version' has fewer than four components. The extension compares four-part versions; a three-part version sorts unpredictably against them."
+if ($parsed.Build -lt 0) {
+    Fail "'$Version' has fewer than three components. The clock stamp is yyyyMMdd.HHmmss.fff."
 }
-# Padding is cosmetic, and deliberately so: the .vsix manifest, the FileVersion attribute and version.json
-# all carry this same literal string, and every comparison is made on the parsed value. What would break is a
-# spelling System.Version cannot read at all, so the shape is checked rather than the normal form — the
-# normal form strips leading zeros, which is exactly the spelling this release stamps.
-if ($Version -notmatch '^\d+\.\d+\.\d+\.\d+$') {
-    Fail "'$Version' is not four numeric components. VSIXInstaller and UpdateCheckService both parse this with System.Version."
+# The shape is checked, not the normal form: System.Version's ToString would render 20261203.165519.123 the
+# same way, but the .vsix manifest, the FileVersion attribute and version.json all carry this literal string,
+# and a hand-typed -Version that spelled it differently would ship two spellings of one build.
+if ($Version -notmatch '^\d{8}\.\d{6}\.\d{3}$') {
+    Fail "'$Version' is not a clock stamp (yyyyMMdd.HHmmss.fff, e.g. 20261203.165519.123). VSIXInstaller and UpdateCheckService both parse this with System.Version."
 }
 
 if (-not $NoPublish) {

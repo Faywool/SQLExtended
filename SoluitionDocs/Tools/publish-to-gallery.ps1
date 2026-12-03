@@ -45,10 +45,10 @@
   owner/name on GitHub, used for the repo, issuetracker and readmeUrl links on the details page.
 
 .EXAMPLE
-  .\SoluitionDocs\Tools\publish-to-gallery.ps1 -Vsix .\artifacts\SQLExtended-2026.08.27.20.vsix
+  .\SoluitionDocs\Tools\publish-to-gallery.ps1 -Vsix .\artifacts\SQLExtended-20261203.165519.123.vsix
 
 .EXAMPLE
-  .\SoluitionDocs\Tools\publish-to-gallery.ps1 -Vsix .\artifacts\SQLExtended-2026.08.27.20.vsix -Gallery SsmsGallery
+  .\SoluitionDocs\Tools\publish-to-gallery.ps1 -Vsix .\artifacts\SQLExtended-20261203.165519.123.vsix -Gallery SsmsGallery
 #>
 [CmdletBinding()]
 param(

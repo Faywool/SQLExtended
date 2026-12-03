@@ -15,7 +15,7 @@ internal assemblies out of the install folder (`SqlWorkbench.Interfaces.dll`, `S
 builds and tests `SQLExtended.Tests` only, which works because that project links the platform-free sources
 directly. Don't "fix" CI by dropping the reference paths.
 
-**The version is the build clock** (`yyyy.MM.dd.HH`, computed in `SQLExtended.csproj` when `-p:Version=` is
+**The version is the build clock** (`yyyyMMdd.HHmmss.fff`, computed in `SQLExtended.csproj` when `-p:Version=` is
 not passed), and the reason the stamp is centralised is that three consumers have to agree and did not: the
 assembly's `FileVersion` (what `UpdateCheckService.GetCurrentVersion` compares the feed against), the `.vsix`
 manifest's `Identity/@Version` (what Manage Extensions shows and what an upgrade compares), and
@@ -32,16 +32,22 @@ guard:
   back and errors.
 - The publish script re-verifies both the built container and the built assembly before uploading. That
   check is the point of the arrangement, not a formality.
-- **`FileVersion` is set explicitly to the same literal string.** Left to the SDK it is derived and comes out
-  as `2026.12.3.16` while the manifest carries `2026.12.03.16` — one release, two spellings, and the
-  verification above fails after a full build. Zero-padding is otherwise safe: every comparison goes through
-  `System.Version`, which parses `03` as `3`.
+- **`FileVersion` is set explicitly to the same literal string.** Left to the SDK it is derived from
+  `AssemblyVersion` and would read `2026.1203.1655.19123` while the manifest carries `20261203.165519.123` —
+  one release, two values, and the verification above fails after a full build.
+- **`AssemblyVersion` is the one value in a different shape.** Assembly metadata stores four 16-bit fields, so
+  `20261203` cannot go in it; the csproj re-cuts the same instant as `yyyy.MMdd.HHmm.ssfff`
+  (`2026.1203.1655.19123`), every field under 65536. Only `UpdateCheckService.GetCurrentVersion`'s fallback
+  reads it, and only when `FileVersion` will not parse. Do not "fix" it to match the manifest: that is a
+  `CS7034`.
 - **No `v` prefix in an identity.** `VSIXInstaller`, `System.Version` and NuGet all reject it; it lives in
-  `InformationalVersion` (`v2026.12.03.16`) and in the release tag. `IncludeSourceRevisionInInformationalVersion`
-  is off so that string is exactly the version, not the version plus `+<sha>`.
+  `InformationalVersion` (`v20261203.165519.123`) and in the release tag.
+  `IncludeSourceRevisionInInformationalVersion` is off so that string is exactly the version, not the version
+  plus `+<sha>`.
 
-**Two builds in the same hour share a version**, so the second is not offered as an upgrade over the first.
-`-p:Version=` with a different revision is the way out when that matters (the script already passes one).
+**Two builds in the same hour now differ**, which is why the stamp carries milliseconds: a rebuild is a valid
+upgrade and no longer needs a wait or an uninstall. Rebuilding in the same millisecond is the only way to
+collide, and `-p:Version=` with a later time is the way out of even that.
 
 **The feed is `releases/latest/download/version.json`, deliberately not the GitHub API.** That path
 redirects to the newest published non-prerelease release's asset of that name, so there is no API call and

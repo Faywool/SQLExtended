@@ -32,7 +32,7 @@ or prerequisites. Two things in it must not be touched:
 - **`Identity/@Id`** — how VSIXInstaller and Manage Extensions recognise an *upgrade* of this extension
   rather than a different one. Changing it orphans every installed copy.
 - **`Identity/@Version`** — deliberately the placeholder `0.0.0`. The `StampVsixVersion` target in
-  `SQLExtended.csproj` overwrites it with the build clock's `yyyy.MM.dd.HH` in the *generated* manifest, so
+  `SQLExtended.csproj` overwrites it with the build clock's `yyyyMMdd.HHmmss.fff` in the *generated* manifest, so
   this file stays out of every release diff. Don't hand-bump it. See the `releasing` skill for the version
   rules.
 
