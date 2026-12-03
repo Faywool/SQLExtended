@@ -27,7 +27,6 @@ namespace SQLExtended;
 internal sealed class SchemaQuickInfoSource : IAsyncQuickInfoSource
 {
     /// <summary>How far the transparent hit area reaches beyond the visible tip, in pixels.</summary>
-    private const double TooltipHoverBridge = 12;
 
     /// <summary>
     /// The minimum time the pointer has to stay put before anything is queried. VS asks a source for a tip as
@@ -35,7 +34,6 @@ internal sealed class SchemaQuickInfoSource : IAsyncQuickInfoSource
     /// comes and goes as the pointer crosses the edge of an identifier reads as a flicker. Cancellation means
     /// the pointer moved on, in which case nothing is queried at all.
     /// </summary>
-    private static readonly TimeSpan QuickInfoDelay = TimeSpan.FromMilliseconds(200);
     private readonly ITextBuffer _textBuffer;
     private readonly ITextStructureNavigatorSelectorService _navigatorService;
     private bool _disposed;
@@ -172,17 +170,6 @@ internal sealed class SchemaQuickInfoSource : IAsyncQuickInfoSource
 
             Log($"Querying: db={database}, schema={schema}, name={name}");
 
-            // Everything above is local. The wait sits here, after the cheap work and before the first round
-            // trip, so a pointer moving across the editor costs nothing.
-            try
-            {
-                await Task.Delay(QuickInfoDelay, cancellationToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                Log("Pointer moved on before the delay elapsed");
-                return null;
-            }
             cancellationToken.ThrowIfCancellationRequested();
 
             // Lightweight existence check (runs on background thread)
@@ -373,20 +360,10 @@ internal sealed class SchemaQuickInfoSource : IAsyncQuickInfoSource
 
         panel.Children.Add(linkText);
 
-        // The presenter leaves a few pixels between the identifier and the tip, and VS closes the session as
-        // soon as the pointer leaves the span — so moving from the name to the tip diagonally falls through
-        // that gap and the tip vanishes mid-travel. A transparent border around the visual gives the pointer
-        // something to land on; the negative margin keeps the tip the size it was. WPF hit-tests a transparent
-        // background and does not hit-test a null one, which is why it is Brushes.Transparent and not omitted.
-        var hoverBridge = new Border
-        {
-            Background = Brushes.Transparent,
-            Padding = new Thickness(TooltipHoverBridge),
-            Margin = new Thickness(-TooltipHoverBridge),
-            Child = border,
-        };
-
-        return hoverBridge;
+        // Returned as-is: a wrapper with a negative margin changed what the presenter measured and the tip stopped
+        // appearing altogether. The gap the bridge was meant to cover is VS's to manage — see
+        // SchemaDetails/CLAUDE.md.
+        return border;
     }
 
     /// <summary>

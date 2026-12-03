@@ -64,10 +64,10 @@ became `DELETE DATEFROMPARTS`: the list after DELETE held no plain FROM, the sub
 and it was hard-selected. The earlier fixes added the missing keyword to one context at a time (ON after a JOIN,
 FROM after SELECT), and the next context always had a gap. `CompletionCommitRules` closes the class:
 
-- **Only a word-start match is hard-selected** (`IsWordStartMatch`, used by `SqlCompletionItemManager`): the
-  typed text starts the display text, the name after the last dot, or one of the space-separated filter-text
-  forms (that is where `[Ongoing Qty]` and `'DISABLE_…` live). A substring or camel-hump best match is listed
-  but soft-selected.
+- **The best-scoring item is always hard-selected**, whatever kind of match it is: typing `prolist` and
+  pressing Enter has to commit `dbo.ProductList PL`. The protection against a wrong word lives in the
+  commit rule below, not in the selection: `SpaceMayCommit` refuses anything that is not a word-start
+  match, so a hard-selected substring match still never eats a word the user typed in full.
 - **Space never commits** (`SpaceMayCommit`, in `ShouldCommitCompletion`) with nothing typed, a multi-word item
   on its first word, a non-word-start match, or **a different item over a complete reserved word** — `IS` must
   not become `ISNULL`, nor `IN` become `INT`. It is checked in the commit manager as well as by soft selection,
@@ -222,9 +222,9 @@ substring (750), every letter on a hump (500), most letters on a hump (250), loo
 - **It is a subsequence, not edit distance.** Levenshtein would make `ProdutcLis` match, but it cannot be
   evaluated in one forward scan over a list built per keystroke, and a transposition is a *typo* correction —
   a different feature with a different cost.
-- **Soft selection only.** A loose match is not a word-start match, so `CompletionCommitRules` keeps it out of
-  the hard-selected slot and Space cannot commit it; Tab and Enter still can. Committing a loose match over a
-  word the user typed in full is how `DELETE FROM` + Space became `DELETE DATEFROMPARTS` (issue #11).
+- **Selection is not the guard; the commit rule is.** A loose match is hard-selected like any other best
+  item - Enter commits it - but `CompletionCommitRules` refuses it on Space, so `DELETE FROM` + Space still
+  cannot become `DELETE DATEFROMPARTS` (issue #11).
 - **`FuzzyMatching` is on by default**, because the failure it removes — a name four characters in and still no
   list — is the common one. Turning it off drops the subsequence band and leaves every other band as it was.
 
@@ -450,9 +450,11 @@ screen from `OtherDb` having no tables, so the fix is one rule per form, each of
   of `[Ord` and stopped, so `[OtherDb].[dbo].[Ord` reported no qualifiers at all and offered the bare `FROM` names
   instead of that database's tables — the bracketed spelling of the same context, answered differently. The scan now
   steps over a `[` it is not inside of; a token that is only an unclosed bracket (`FROM [My Ta`) still yields none.
-- **`OtherDb.` offers that database's schemas with `dbo` first** (sortText `schema_0_…`), because `dbo` is what an
-  unqualified name resolves to and alphabetical order buried it behind every `app`/`archive` schema. `sys` and
-  `INFORMATION_SCHEMA` are added from `SystemCatalogCache.SystemSchemas`, since they own no cached object.
+- **`OtherDb.` offers that database's `dbo` tables/views first, then its schemas** (`~schema_0_dbo` leads
+  them, `~schema_1_...` after, so the objects sort ahead). Typing `OtherDb.` is nearly always the start of a
+  table name and `dbo` is what an unqualified name resolves to, so requiring `OtherDb.dbo.` was a keystroke
+  nobody expects. The same rule applies to a linked server's `LinkedSrv.db.`. `sys` and `INFORMATION_SCHEMA`
+  are added from `SystemCatalogCache.SystemSchemas`, since they own no cached object.
 - **A cross-database alias needs nothing new in `AliasResolver`.** `TableReference.Database`/`Schema` already come
   from ScriptDom's `DatabaseIdentifier`/`SchemaIdentifier`, so `o.` reaches `GetColumnsWithFlags` with
   `database = OtherDb`; when the cache has no columns for it, the direct read answers before the empty list is

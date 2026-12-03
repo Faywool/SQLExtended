@@ -124,10 +124,11 @@ internal sealed class SqlCompletionItemManager : IAsyncCompletionItemManager
         // when the best item merely contains the typed text (FROM inside DATEFROMPARTS, issue #11), or when a
         // usage history put a loosely matched name first, soft-select so finishing the word with Space does
         // not accept it.
-        var best = ordered[bestIdx].Item;
-        var hint = CompletionCommitRules.IsWordStartMatch(typedText, best.DisplayText, best.FilterText)
-            ? UpdateSelectionHint.Selected
-            : UpdateSelectionHint.SoftSelected;
+        // The best-scoring item is always the hard-selected one: Enter must take it whatever kind of match it
+        // is (issue: "no need for an exact match before the first item is selected"). Space is still guarded —
+        // CompletionCommitRules.SpaceMayCommit rejects a non-word-start match in the commit manager — so the
+        // hard selection cannot cost a word the user has already typed.
+        var hint = UpdateSelectionHint.Selected;
 
         return Task.FromResult(new FilteredCompletionModel(
             filtered, bestIdx, data.SelectedFilters,

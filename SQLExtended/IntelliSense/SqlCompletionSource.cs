@@ -475,9 +475,15 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             // the schema cache does not hold (it loads is_ms_shipped = 0 only).
             AppendSystemObjectItems(items, connectionString, connKey, qualifier, aliasTaken);
 
-            // Interpretation B: a database on the server → its schemas (three-part naming).
+            // Interpretation B: a database on the server → its dbo tables/views, then its schemas. Typing
+            // "OtherDb." is nearly always the start of a table name and dbo is the schema an unqualified name
+            // resolves to, so making the user type "OtherDb.dbo." was a keystroke nobody expects.
             if (IsKnownDatabase(connectionString, qualifier))
+            {
+                AppendObjectItems(items, cache, connKey, qualifier, schemaFilter: "dbo", qualifyWithSchema: false,
+                    ensureConnectionString: connectionString, aliasTaken: aliasTaken);
                 AppendSchemaItems(items, cache, connectionString, connKey, qualifier);
+            }
         }
         else if (parts.Count == 2)
         {
@@ -496,7 +502,8 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 AppendSystemObjectItems(items, connectionString, connKey, schema, aliasTaken);
             }
 
-            // linkedserver.database. → the schemas of that remote database.
+            // linkedserver.database. → that remote database's dbo tables, then its schemas, for the same reason.
+            AppendLinkedObjectItems(items, connectionString, connKey, parts[0], parts[1], "dbo", aliasTaken);
             AppendLinkedSchemaItems(items, connectionString, connKey, parts[0], parts[1]);
         }
         else if (parts.Count == 3)
@@ -788,7 +795,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 // dbo leads the list: it is the default schema and what an unqualified name resolves to, so a
                 // three-part name is nearly always about it. Alphabetically it falls in the middle of the list,
                 // behind every "app" and "archive" schema the user has to scroll past.
-                sortText: string.Equals(schema, "dbo", StringComparison.OrdinalIgnoreCase) ? $"schema_0_{schema}" : $"schema_1_{schema}",
+                sortText: string.Equals(schema, "dbo", StringComparison.OrdinalIgnoreCase) ? $"~schema_0_{schema}" : $"~schema_1_{schema}",
                 filterText: schema,
                 attributeIcons: ImmutableArray<ImageElement>.Empty));
         }

@@ -54,11 +54,9 @@ cost of the tip, and the number is not what anyone hovers for — the type, the 
 are. The description is one indexed lookup in `sys.extended_properties`, memoised with the rest of the
 `QuickInfoResult`, with a `DescriptionFetched` flag so a table that has no description is asked only once.
 
-The tip also waits 200 ms before its first query: VS asks for a tip as the pointer moves, and without the wait
-a drag across a name issues a round trip per pixel. Cancellation means the pointer moved on, so nothing is
-queried at all.
-
-**The dismissal delay is not ours.** VS closes the tip when the pointer leaves the identifier, and the tip is
-a few pixels away, so the pointer can fall through the gap on the way — the reason the returned element has a
-transparent 12 px border around it with a negative margin: the visual size is unchanged, the hit area is not.
-There is no API to lengthen VS's own timer.
+**Both timing tweaks tried here made the tip worse and were removed.** An artificial 200 ms delay before the
+first query never produced a tip on a still pointer - VS cancels and re-asks the source as the pointer
+settles, so the wait became a permanent cancellation. A transparent 12 px wrapper with a negative margin
+(to bridge the gap between the identifier and the tip) changed what the presenter measured and the tip
+stopped appearing at all. VS owns both the dwell and the dismissal timer; the source is expected to
+answer quickly, which is what dropping the row count achieves.
