@@ -2963,5 +2963,22 @@
   "L_Uppercase_generated_aliases_c0f2b6a4": "Uppercase generated aliases",
   "L_Insert_PL_rather_than_pl_when_a_table_is_picked_72b0c3d9": "Insert PL rather than pl when a table is picked after FROM or JOIN.",
   "L_Nullable_1804c908": "Nullable",
-  "L_Keys_indexes_dcae6a19": "Keys & indexes"
+  "L_Keys_indexes_dcae6a19": "Keys & indexes",
+  "L_0__databases_1ad5d56c": "{0} databases",
+  "L_0__selected_e5084bff": "{0} selected",
+  "L_0__types_3087765b": "{0} types",
+  "L_All_databases_0926b161": "All databases",
+  "L_All_types_30c8a0fc": "All types",
+  "L_Column_name_becd6dae": "Column name",
+  "L_Definition_bf1be2b7": "Definition",
+  "L_Detail_7c9a7c06": "Detail",
+  "L_Job_name_9a81100c": "Job name",
+  "L_Job_step_4e881502": "Job step",
+  "L_Job_step_command_b5df4b59": "Job step command",
+  "L_Match____or____as_any_run_of_characters_an_441094d6": "Match * (or %) as any run of characters and ? (or _) as one character; everything else is literal. Match whole word still applies.",
+  "L_Match_on_26c00f28": "Match on",
+  "L_None_selected_5798946a": "None selected",
+  "L_Object_name_6b8bc88a": "Object name",
+  "L_Step_name_2a08a6cc": "Step name",
+  "L_Wildcard_91987ff6": "Wildcard"
 }

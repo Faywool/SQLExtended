@@ -2963,5 +2963,22 @@
   "L_Uppercase_generated_aliases_c0f2b6a4": "生成的别名使用大写",
   "L_Insert_PL_rather_than_pl_when_a_table_is_picked_72b0c3d9": "在 FROM 或 JOIN 后选中表时，插入 PL 而不是 pl。",
   "L_Nullable_1804c908": "可空",
-  "L_Keys_indexes_dcae6a19": "键与索引"
+  "L_Keys_indexes_dcae6a19": "键与索引",
+  "L_0__databases_1ad5d56c": "{0} 个数据库",
+  "L_0__selected_e5084bff": "已选 {0} 项",
+  "L_0__types_3087765b": "{0} 个类型",
+  "L_All_databases_0926b161": "全部数据库",
+  "L_All_types_30c8a0fc": "全部类型",
+  "L_Column_name_becd6dae": "列名",
+  "L_Definition_bf1be2b7": "定义",
+  "L_Detail_7c9a7c06": "详细信息",
+  "L_Job_name_9a81100c": "作业名",
+  "L_Job_step_4e881502": "作业步骤",
+  "L_Job_step_command_b5df4b59": "作业步骤命令",
+  "L_Match____or____as_any_run_of_characters_an_441094d6": "将 *（或 %）视为任意多个字符，?（或 _）视为一个字符，其他字符按字面匹配。全字匹配仍然有效。",
+  "L_Match_on_26c00f28": "匹配项",
+  "L_None_selected_5798946a": "未选择",
+  "L_Object_name_6b8bc88a": "对象名",
+  "L_Step_name_2a08a6cc": "步骤名",
+  "L_Wildcard_91987ff6": "通配符"
 }

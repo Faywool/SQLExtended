@@ -56,6 +56,66 @@ internal sealed class SearchResultViewModel
     public string ConnectionKey { get; }
     public string ConnectionString { get; }
 
+    // --- Table (ListView + GridView) display ---
+    //
+    // The old list row was two lines; the table needs one value per column. A job step has no schema and no
+    // object, so its job stands in the schema slot (the job contains the step) and the step itself in the
+    // object slot — the row reads "job / Step 3: …" the way the old name line did.
+
+    /// <summary>Database column. A job step shows its target database when the subsystem has one, else blank.</summary>
+    public string TableDatabase => DatabaseName ?? "";
+
+    /// <summary>Schema column — the Agent job's name on a job step, because a step has no schema.</summary>
+    public string TableSchema => IsJobStep ? (JobName ?? "") : (SchemaName ?? "");
+
+    /// <summary>Object name column — "Step 3: Load facts" on a job step.</summary>
+    public string TableObject => IsJobStep ? StepDisplay : (ObjectName ?? "");
+
+    /// <summary>Type column, the same label the old row showed ("TABLE", "COLUMN · VIEW", "AGENT JOB STEP").</summary>
+    public string TableType => TypeLabel;
+
+    /// <summary>
+    /// Match-on column: where the term matched, as a bare label rather than the old "Matched: …" sentence.
+    /// An unknown location falls back to the raw <see cref="MatchLocation"/> (the match-other description the
+    /// old row formatted already used it as a value).
+    /// </summary>
+    public string TableMatchOn => MatchLocation switch
+    {
+        "ObjectName" => Loc.Instance["L_Object_name_6b8bc88a"],
+        "ColumnName" => Loc.Instance["L_Column_name_becd6dae"],
+        "Definition" => Loc.Instance["L_Definition_bf1be2b7"],
+        "Command" => Loc.Instance["L_Job_step_command_b5df4b59"],
+        "StepName" => Loc.Instance["L_Step_name_2a08a6cc"],
+        "JobName" => Loc.Instance["L_Job_name_9a81100c"],
+        "JobStep" => Loc.Instance["L_Job_step_4e881502"],
+        _ => MatchLocation
+    };
+
+    /// <summary>
+    /// Detail column: the column name on a column hit, the command snippet on a job step command, and the
+    /// collapsed "+N more hit(s)" count for a group that stands for several matches. Definition and object-name
+    /// hits carry nothing useful beyond the name the other columns already show.
+    /// </summary>
+    public string TableDetail
+    {
+        get
+        {
+            string detail = MatchLocation switch
+            {
+                "ObjectName" or "Definition" or "StepName" or "JobName" or "JobStep" => "",
+                _ => MatchDetail ?? ""
+            };
+
+            if (HitCount > 1)
+            {
+                string more = Loc.Instance.Format("Search_MoreHits", HitCount - 1);
+                detail = string.IsNullOrEmpty(detail) ? more : $"{detail} {more}";
+            }
+
+            return detail;
+        }
+    }
+
     public bool IsColumnMatch => !IsJobStep && _group.IsColumnMatch;
 
     /// <summary>

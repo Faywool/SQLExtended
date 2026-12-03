@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using SQLExtended.Cache;
 using SQLExtended.Cache.Models;
@@ -83,6 +84,14 @@ public partial class SqlSearchControl : UserControl
             LoadServers();
         };
 
+        Unloaded += (s, e) =>
+        {
+            // Persist what the frame was set to as it goes away. Skipped when the database list never loaded:
+            // an empty list would otherwise be saved as "all databases" and lose the remembered selection.
+            if (DatabaseList.Items.Count > 0)
+                SaveSearchOptions(GetSelectedDatabases());
+        };
+
         SchemaCache.Instance.CacheRefreshed += (s, e) =>
         {
             Dispatcher.BeginInvoke(new Action(() => UpdateConnectionInfo()));
@@ -96,12 +105,10 @@ public partial class SqlSearchControl : UserControl
     private static int MaxResultsSetting() => Math.Max(1, SQLExtendedSettings.Current.DefaultMaxSearchResults);
 
     /// <summary>
-    /// Applies the Search tab's defaults to the "Search in" boxes as the window opens.
-    ///
-    /// <para>Applied here rather than left to the XAML's <c>IsChecked="True"</c>, which is what made all
-    /// three settings inert. Only these three are defaults: the type filter and Agent jobs have no setting,
-    /// and anything the user changes during a session stays changed - the settings are the starting point,
-    /// not a policy, which is what "you can override them per search" in the dialog means.</para>
+    /// Applies the Search tab's defaults and this window's last state as it opens. The tab's <c>DefaultSearch*</c>
+    /// values are the starting point for a fresh install; once the window has searched, the options it remembers
+    /// (type filter, "search in", wildcard, database selection) win, because that is the way of working the user
+    /// left behind. Applied once from <c>Loaded</c>: anything changed during a session stays changed.
     /// </summary>
     private void ApplySearchDefaults()
     {
@@ -110,32 +117,49 @@ public partial class SqlSearchControl : UserControl
         SearchColumnNamesCheck.IsChecked = settings.DefaultSearchColumnNames;
         SearchDefinitionsCheck.IsChecked = settings.DefaultSearchDefinitions;
 
+        // A remembered CSV wins over the Search tab's defaults; an absent one leaves them in place.
+        ApplySearchInFlags(settings.SearchInFlags);
+        ApplyTypeFilter(settings.SearchTypeFilter);
+
         // Last state rather than a default, so restored without saving it straight back.
-        _isRestoringWholeWord = true;
-        try { MatchWholeWordCheck.IsChecked = settings.SearchMatchWholeWord; }
-        finally { _isRestoringWholeWord = false; }
+        _isRestoringSearchMode = true;
+        try
+        {
+            MatchWholeWordCheck.IsChecked = settings.SearchMatchWholeWord;
+            WildcardCheck.IsChecked = settings.SearchWildcard;
+        }
+        finally { _isRestoringSearchMode = false; }
+
+        UpdateDatabaseSummary();
+        UpdateTypeSummary();
+        UpdateSearchInSummary();
     }
 
-    private bool _isRestoringWholeWord;
+    private bool _isRestoringSearchMode;
 
     /// <summary>
-    /// Saves the box's state as it changes, then re-runs the search: unlike the other boxes, toggling this one
-    /// is always a request to see the same term matched the other way, and a stale list would contradict the
-    /// highlighting the preview would then apply.
+    /// Saves the toggles' state as they change, then re-runs the search: toggling either one is always a request
+    /// to see the same term matched another way, and a stale list would contradict the highlighting the preview
+    /// would then apply.
     /// </summary>
-    private void MatchWholeWord_Changed(object sender, RoutedEventArgs e)
+    private void MatchWholeWord_Changed(object sender, RoutedEventArgs e) => SaveSearchModeAndRerun();
+
+    private void Wildcard_Changed(object sender, RoutedEventArgs e) => SaveSearchModeAndRerun();
+
+    private void SaveSearchModeAndRerun()
     {
-        if (_isRestoringWholeWord) return;
+        if (_isRestoringSearchMode) return;
 
         try
         {
             var settings = SQLExtendedSettings.Current;
             settings.SearchMatchWholeWord = MatchWholeWordCheck.IsChecked == true;
+            settings.SearchWildcard = WildcardCheck.IsChecked == true;
             settings.Save();
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[SQLExtended] SQL Search whole-word save failed: {ex}");
+            System.Diagnostics.Debug.WriteLine($"[SQLExtended] SQL Search match mode save failed: {ex}");
         }
 
         if (!string.IsNullOrWhiteSpace(SearchTextBox.Text))
@@ -143,6 +167,224 @@ public partial class SqlSearchControl : UserControl
             _debounceTimer.Stop();
             ExecuteSearch();
         }
+    }
+
+    private void ApplySearchInFlags(string csv)
+    {
+        var flags = ParseCsv(csv);
+        if (flags.Count == 0) return;
+
+        SearchObjectNamesCheck.IsChecked = flags.Contains("N");
+        SearchColumnNamesCheck.IsChecked = flags.Contains("C");
+        SearchDefinitionsCheck.IsChecked = flags.Contains("D");
+        SearchJobStepsCheck.IsChecked = flags.Contains("J");
+    }
+
+    /// <summary>
+    /// Restores the type dropdown. Empty means "no filter", which is every type - the same meaning
+    /// <see cref="GetTypeFilter"/> gives an all-or-none selection.
+    /// </summary>
+    private void ApplyTypeFilter(string csv)
+    {
+        var types = ParseCsv(csv);
+        if (types.Count == 0)
+            types.UnionWith(new[] { "U", "V", "P", "FN", "IF", "TF" });
+
+        ChkTypeTables.IsChecked = types.Contains("U");
+        ChkTypeViews.IsChecked = types.Contains("V");
+        ChkTypeProcs.IsChecked = types.Contains("P");
+        ChkTypeFunctions.IsChecked = types.Contains("FN") || types.Contains("IF") || types.Contains("TF");
+    }
+
+    private static HashSet<string> ParseCsv(string csv)
+    {
+        var values = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(csv)) return values;
+
+        foreach (string part in csv.Split(','))
+        {
+            string value = part.Trim();
+            if (value.Length > 0) values.Add(value);
+        }
+
+        return values;
+    }
+
+    // --- Multi-select dropdowns ---
+
+    private void ToggleDatabaseDropDown_Click(object sender, RoutedEventArgs e) => TogglePopup(DatabasePopup);
+    private void ToggleTypesDropDown_Click(object sender, RoutedEventArgs e) => TogglePopup(TypesPopup);
+    private void ToggleSearchInDropDown_Click(object sender, RoutedEventArgs e) => TogglePopup(SearchInPopup);
+
+    private static void TogglePopup(Popup popup) => popup.IsOpen = !popup.IsOpen;
+
+    /// <summary>
+    /// The dropdowns stay open on their own (StaysOpen="True") so a checkbox click inside the popup cannot be
+    /// swallowed by light-dismiss. Clicking anywhere else in the control closes them here; the toggle buttons are
+    /// exempt because their own Click closes the popup they belong to.
+    /// </summary>
+    private void Root_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        var source = e.OriginalSource as DependencyObject;
+
+        ClosePopupsExcept(IsWithin(source, DatabaseDropDownButton) ? DatabasePopup
+            : IsWithin(source, TypesDropDownButton) ? TypesPopup
+            : IsWithin(source, SearchInDropDownButton) ? SearchInPopup
+            : null);
+    }
+
+    private void ClosePopupsExcept(Popup keep)
+    {
+        foreach (var popup in new[] { DatabasePopup, TypesPopup, SearchInPopup })
+        {
+            if (!ReferenceEquals(popup, keep)) popup.IsOpen = false;
+        }
+    }
+
+    private static bool IsWithin(DependencyObject source, DependencyObject container)
+    {
+        while (source != null)
+        {
+            if (ReferenceEquals(source, container)) return true;
+            source = source is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
+        }
+
+        return false;
+    }
+
+    private void DatabaseList_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateDatabaseSummary();
+
+    private void TypeFilter_Changed(object sender, RoutedEventArgs e) => UpdateTypeSummary();
+
+    private void SearchIn_Changed(object sender, RoutedEventArgs e) => UpdateSearchInSummary();
+
+    /// <summary>Select-all / clear for a checkbox dropdown: one button, switched between the two labels.</summary>
+    private void ToggleAllTypes_Click(object sender, RoutedEventArgs e)
+    {
+        SetChecked(CountChecked(ChkTypeTables, ChkTypeViews, ChkTypeProcs, ChkTypeFunctions) < 4,
+                   ChkTypeTables, ChkTypeViews, ChkTypeProcs, ChkTypeFunctions);
+        UpdateTypeSummary();
+    }
+
+    private void ToggleAllSearchIn_Click(object sender, RoutedEventArgs e)
+    {
+        SetChecked(CountChecked(SearchObjectNamesCheck, SearchColumnNamesCheck, SearchDefinitionsCheck, SearchJobStepsCheck) < 4,
+                   SearchObjectNamesCheck, SearchColumnNamesCheck, SearchDefinitionsCheck, SearchJobStepsCheck);
+        UpdateSearchInSummary();
+    }
+
+    private static int CountChecked(params CheckBox[] boxes) => boxes.Count(box => box.IsChecked == true);
+
+    private static void SetChecked(bool value, params CheckBox[] boxes)
+    {
+        foreach (var box in boxes) box.IsChecked = value;
+    }
+
+    private void UpdateDatabaseSummary()
+    {
+        int total = DatabaseList.Items.Count;
+        int selected = DatabaseList.SelectedItems.Count;
+
+        DatabaseSummaryText.Text = total == 0 || selected == total
+            ? Loc.Instance["L_All_databases_0926b161"]
+            : selected == 0
+                ? Loc.Instance["L_None_selected_5798946a"]
+                : Loc.Instance.Format("L_0__databases_1ad5d56c", selected);
+    }
+
+    private void UpdateTypeSummary()
+    {
+        int selected = CountChecked(ChkTypeTables, ChkTypeViews, ChkTypeProcs, ChkTypeFunctions);
+
+        TypesSummaryText.Text = selected == 4
+            ? Loc.Instance["L_All_types_30c8a0fc"]
+            : selected == 0
+                ? Loc.Instance["L_None_selected_5798946a"]
+                : Loc.Instance.Format("L_0__types_3087765b", selected);
+
+        TypesSelectAllButton.Content = selected == 4 ? Loc.Instance["L_None_6eef6648"] : Loc.Instance["Search_All"];
+    }
+
+    private void UpdateSearchInSummary()
+    {
+        int selected = CountChecked(SearchObjectNamesCheck, SearchColumnNamesCheck, SearchDefinitionsCheck, SearchJobStepsCheck);
+
+        SearchInSummaryText.Text = selected == 4
+            ? Loc.Instance["Search_All"]
+            : selected == 0
+                ? Loc.Instance["L_None_selected_5798946a"]
+                : Loc.Instance.Format("L_0__selected_e5084bff", selected);
+
+        SearchInSelectAllButton.Content = selected == 4 ? Loc.Instance["L_None_6eef6648"] : Loc.Instance["Search_All"];
+    }
+
+    /// <summary>
+    /// Saves the options a search is about to run with, so the next session opens on the same filters. Called
+    /// when a search starts, and when the window closes if the database list was loaded.
+    /// </summary>
+    private void SaveSearchOptions(List<string> databases)
+    {
+        try
+        {
+            var settings = SQLExtendedSettings.Current;
+            settings.SearchMatchWholeWord = MatchWholeWordCheck.IsChecked == true;
+            settings.SearchWildcard = WildcardCheck.IsChecked == true;
+            settings.SearchTypeFilter = BuildTypeFilterCsv();
+            settings.SearchInFlags = BuildSearchInFlagsCsv();
+            settings.SearchDatabases = string.Join(",", databases);
+            settings.Save();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SQLExtended] SQL Search options save failed: {ex}");
+        }
+    }
+
+    private string BuildTypeFilterCsv()
+    {
+        var types = new List<string>();
+        if (ChkTypeTables.IsChecked == true) types.Add("U");
+        if (ChkTypeViews.IsChecked == true) types.Add("V");
+        if (ChkTypeProcs.IsChecked == true) types.Add("P");
+        if (ChkTypeFunctions.IsChecked == true) { types.Add("FN"); types.Add("IF"); types.Add("TF"); }
+        return string.Join(",", types);
+    }
+
+    private string BuildSearchInFlagsCsv()
+    {
+        var flags = new List<string>();
+        if (SearchObjectNamesCheck.IsChecked == true) flags.Add("N");
+        if (SearchColumnNamesCheck.IsChecked == true) flags.Add("C");
+        if (SearchDefinitionsCheck.IsChecked == true) flags.Add("D");
+        if (SearchJobStepsCheck.IsChecked == true) flags.Add("J");
+        return string.Join(",", flags);
+    }
+
+    /// <summary>
+    /// Selects the databases to start from: a pending Object Explorer target wins, then the remembered
+    /// selection, and only a first open with nothing remembered selects every database - the window's default.
+    /// </summary>
+    private void RestoreDatabaseSelection(List<string> databases)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        var remembered = ParseCsv(SQLExtendedSettings.Current.SearchDatabases);
+        if (remembered.Count > 0)
+        {
+            var present = databases.Where(db => remembered.Contains(db)).ToList();
+            if (present.Count > 0)
+            {
+                foreach (string db in present) DatabaseList.SelectedItems.Add(db);
+                return;
+            }
+
+            // The remembered databases are not on this server (a different one was picked): fall back to the
+            // Search tab's default scope rather than opening with nothing selected.
+            ApplyDefaultScope(databases);
+            return;
+        }
+
+        DatabaseList.SelectAll();
     }
 
     // --- Server / Database population ---
@@ -288,16 +530,17 @@ public partial class SqlSearchControl : UserControl
                 foreach (string db in databases)
                     DatabaseList.Items.Add(db);
 
-                // Pre-select the pending target database (from the OE menu) when present; else fall back to
-                // the default scope. A target chosen from Object Explorer is an explicit answer to the same
-                // question the setting answers by default, so it wins.
+                // Pre-select the pending target database (from the OE menu) when present; else the remembered
+                // selection, or every database on a first open. A target chosen from Object Explorer is an
+                // explicit answer to the same question, so it wins.
                 string pendingDb = _pendingTargetDatabase;
                 _pendingTargetDatabase = null;
                 if (!string.IsNullOrEmpty(pendingDb) && databases.Contains(pendingDb))
                     DatabaseList.SelectedItem = pendingDb;
                 else
-                    ApplyDefaultScope(databases);
+                    RestoreDatabaseSelection(databases);
 
+                UpdateDatabaseSummary();
                 StatusText.Text = Loc.Instance.Format("Search_DatabasesFound", databases.Count);
             }));
         });
@@ -312,11 +555,13 @@ public partial class SqlSearchControl : UserControl
     private void SelectAllDatabases_Click(object sender, RoutedEventArgs e)
     {
         DatabaseList.SelectAll();
+        UpdateDatabaseSummary();
     }
 
     private void SelectNoDatabases_Click(object sender, RoutedEventArgs e)
     {
         DatabaseList.UnselectAll();
+        UpdateDatabaseSummary();
     }
 
     private ObjectExplorerHelper.ServerInfo GetSelectedServer()
@@ -416,6 +661,10 @@ public partial class SqlSearchControl : UserControl
                 return;
             }
 
+            // A search is the moment the window's options become "the last options": remember them for the
+            // next session, on top of the per-frame save on close.
+            SaveSearchOptions(selectedDatabases);
+
             _searchCts?.Cancel();
             _searchCts = new CancellationTokenSource();
             var token = _searchCts.Token;
@@ -459,7 +708,7 @@ public partial class SqlSearchControl : UserControl
                 var cache = SchemaCache.Instance;
 
                 Task<JobStepSearchService.Result> jobTask = searchJobSteps
-                    ? JobStepSearchService.SearchAsync(connectionString, searchTerm, options.MaxResults, options.WholeWord, token)
+                    ? JobStepSearchService.SearchAsync(connectionString, searchTerm, options.MaxResults, options.WholeWord, options.Wildcard, token)
                     : null;
 
                 var unindexed = await EnsureDatabasesIndexedAsync(connectionString, connectionKey, databases, token).ConfigureAwait(false);
@@ -615,6 +864,7 @@ public partial class SqlSearchControl : UserControl
             SearchColumnNames = SearchColumnNamesCheck.IsChecked == true,
             SearchDefinitions = SearchDefinitionsCheck.IsChecked == true,
             WholeWord = MatchWholeWordCheck.IsChecked == true,
+            Wildcard = WildcardCheck.IsChecked == true,
             MaxResults = MaxResultsSetting()
         };
     }

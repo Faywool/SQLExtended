@@ -17,6 +17,9 @@ internal sealed class SearchOptions
     /// <summary>Match the term only as a whole word — see <see cref="SearchTextMatcher"/> for what a word is.</summary>
     public bool WholeWord { get; set; }
 
+    /// <summary>Read <c>*</c>/<c>%</c> and <c>?</c>/<c>_</c> in the term as wildcards — see <see cref="SearchTextMatcher"/>.</summary>
+    public bool Wildcard { get; set; }
+
     /// <summary>
     /// Leave objects whose name matches out of the definition pass, because a name pass lists them. Set only
     /// when one ran: definitions-only (Find References) must keep them, or a vPerson using Person goes missing.

@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="SQLExtended.Search.SqlSearchControl"
+<UserControl x:Class="SQLExtended.Search.SqlSearchControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:SQLExtended.Localization" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
@@ -87,22 +87,25 @@
             </Setter>
         </Style>
 
-        <!-- ListBox item style for search results -->
-        <Style x:Key="ResultItem" TargetType="ListBoxItem">
+        <!-- ListView row style for the results table. GridViewRowPresenter is what makes a custom item
+             template keep the GridView's columns; the colours match the old two-line result row. -->
+        <Style x:Key="ResultItem" TargetType="ListViewItem">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{DynamicResource SqlxText}"/>
-            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="Padding" Value="4,2"/>
             <Setter Property="BorderBrush" Value="{DynamicResource SqlxBorderSubtle}"/>
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
+                    <ControlTemplate TargetType="ListViewItem">
                         <Border Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 Padding="{TemplateBinding Padding}">
-                            <ContentPresenter/>
+                            <GridViewRowPresenter VerticalAlignment="Center"
+                                                  Columns="{Binding View.Columns, RelativeSource={RelativeSource AncestorType={x:Type ListView}}}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -116,10 +119,36 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Column header style: the stock header is system-coloured and unreadable on the dark surface. -->
+        <Style x:Key="ResultHeader" TargetType="GridViewColumnHeader">
+            <Setter Property="Foreground" Value="{DynamicResource SqlxTextSubtle}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridViewColumnHeader">
+                        <Grid>
+                            <Border Background="{DynamicResource SqlxSurfaceAlt}" BorderBrush="{DynamicResource SqlxBorderSubtle}"
+                                    BorderThickness="0,0,0,1" Padding="6,4">
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  TextElement.FontWeight="SemiBold" TextElement.FontSize="11"/>
+                            </Border>
+                            <Thumb x:Name="PART_HeaderGripper" HorizontalAlignment="Right" Width="6" Cursor="SizeWE">
+                                <Thumb.Template>
+                                    <ControlTemplate>
+                                        <Border Background="Transparent"/>
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid Margin="4">
+    <Grid Margin="4" PreviewMouseDown="Root_PreviewMouseDown">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -132,6 +161,7 @@
         <Grid Grid.Row="0" Margin="0,0,0,6">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
@@ -156,21 +186,27 @@
                       Checked="MatchWholeWord_Changed" Unchecked="MatchWholeWord_Changed"
                       ToolTip="{loc:Loc L_Only_find_the_term_as_a_whole_name_or_word_69a510a7}"/>
 
-            <Button Grid.Column="2"
+            <!-- Off by default: the term is literal text unless the user opts into * / ? / % / _ wildcards. -->
+            <CheckBox x:Name="WildcardCheck" Grid.Column="2" Content="{loc:Loc L_Wildcard_91987ff6}" Style="{StaticResource DarkCheck}"
+                      FontSize="11" VerticalAlignment="Center" Margin="4,0,4,0"
+                      Checked="Wildcard_Changed" Unchecked="Wildcard_Changed"
+                      ToolTip="{loc:Loc L_Match____or____as_any_run_of_characters_an_441094d6}"/>
+
+            <Button Grid.Column="3"
                     Content="{loc:Loc L_Search_bce06414}"
                     Style="{StaticResource ToolButton}"
                     Click="Search_Click"
                     Margin="4,0,0,0"
                     Padding="10,4"/>
 
-            <Button Grid.Column="3"
+            <Button Grid.Column="4"
                     Content="{loc:Loc L_Clear_719ea396}"
                     Style="{StaticResource ToolButton}"
                     Click="Clear_Click"
                     Margin="4,0,0,0"/>
         </Grid>
 
-        <!-- Row 1: Server + Databases + Types + Search-in -->
+        <!-- Row 1: Server -->
         <Grid Grid.Row="1" Margin="0,0,0,4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -187,97 +223,165 @@
                     FontSize="14" Padding="6,2"/>
         </Grid>
 
-        <!-- Row 2: Databases, Types, Search-in (compact horizontal layout) -->
+        <!-- Row 2: Databases, Types and Search-in as compact multi-select dropdowns. Each button shows a
+             summary of the selection; the same list/checkboxes as before live in the Popup, and the existing
+             x:Names are kept because the code-behind reads them. -->
         <Grid Grid.Row="2" Margin="0,2,0,4">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="1.7*" MinWidth="170"/>
+                <ColumnDefinition Width="*" MinWidth="135"/>
+                <ColumnDefinition Width="*" MinWidth="150"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Databases multi-select (scrollable, max height) -->
-            <Grid Grid.Column="0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <Grid Grid.Row="0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{loc:Loc L_Databases_6e2890f8}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11"
-                               VerticalAlignment="Center" Margin="0,0,6,2"/>
-                    <Button Grid.Column="1" Content="{loc:Loc Search_All}" Style="{StaticResource ToolButton}"
-                            Click="SelectAllDatabases_Click" FontSize="10" Padding="4,1" Margin="0,0,2,2"/>
-                    <Button Grid.Column="2" Content="{loc:Loc L_None_6eef6648}" Style="{StaticResource ToolButton}"
-                            Click="SelectNoDatabases_Click" FontSize="10" Padding="4,1" Margin="0,0,0,2"/>
-                </Grid>
-                <ListBox x:Name="DatabaseList" Grid.Row="1"
-                         Background="{DynamicResource SqlxSurfaceAlt}" BorderBrush="{DynamicResource SqlxBorderSubtle}" BorderThickness="1"
-                         MaxHeight="80" MinHeight="20"
-                         ScrollViewer.VerticalScrollBarVisibility="Auto"
-                         SelectionMode="Multiple">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Background" Value="Transparent"/>
-                            <Setter Property="Foreground" Value="{DynamicResource SqlxTextChrome}"/>
-                            <Setter Property="Padding" Value="4,2"/>
-                            <Setter Property="FontSize" Value="11"/>
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListBoxItem">
-                                        <Border Background="{TemplateBinding Background}"
-                                                Padding="{TemplateBinding Padding}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <CheckBox IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-                                                          Foreground="{DynamicResource SqlxTextChrome}" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                                <ContentPresenter VerticalAlignment="Center"/>
-                                            </StackPanel>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource SqlxRowHover}"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                </ListBox>
+            <!-- Databases multi-select -->
+            <Grid Grid.Column="0" Margin="0,0,8,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{loc:Loc L_Databases_6e2890f8}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11"
+                           VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <Button x:Name="DatabaseDropDownButton" Grid.Column="1" Style="{StaticResource ToolButton}"
+                        Click="ToggleDatabaseDropDown_Click" FontSize="11" Padding="6,2">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="DatabaseSummaryText" Text="{loc:Loc L_All_databases_0926b161}" VerticalAlignment="Center"/>
+                        <TextBlock Text="&#x25BE;" FontSize="10" Margin="6,0,0,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SqlxTextSubtle}"/>
+                    </StackPanel>
+                </Button>
+                <Popup x:Name="DatabasePopup" Placement="Bottom" PlacementTarget="{Binding ElementName=DatabaseDropDownButton}"
+                       StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
+                    <Border Background="{DynamicResource SqlxSurfaceRaised}" BorderBrush="{DynamicResource SqlxBorderStrong}"
+                            BorderThickness="1" Padding="6" MinWidth="260">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <Button Content="{loc:Loc Search_All}" Style="{StaticResource ToolButton}"
+                                        Click="SelectAllDatabases_Click" FontSize="10" Padding="4,1" Margin="0,0,2,0"/>
+                                <Button Content="{loc:Loc L_None_6eef6648}" Style="{StaticResource ToolButton}"
+                                        Click="SelectNoDatabases_Click" FontSize="10" Padding="4,1"/>
+                            </StackPanel>
+                            <ListBox x:Name="DatabaseList"
+                                     Background="{DynamicResource SqlxSurfaceAlt}" BorderBrush="{DynamicResource SqlxBorderSubtle}" BorderThickness="1"
+                                     MaxHeight="240" MinHeight="20"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     SelectionMode="Multiple"
+                                     SelectionChanged="DatabaseList_SelectionChanged">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource SqlxTextChrome}"/>
+                                        <Setter Property="Padding" Value="4,2"/>
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border Background="{TemplateBinding Background}"
+                                                            Padding="{TemplateBinding Padding}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <CheckBox IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                                                      Foreground="{DynamicResource SqlxTextChrome}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                                            <ContentPresenter VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource SqlxRowHover}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                            </ListBox>
+                        </StackPanel>
+                    </Border>
+                </Popup>
             </Grid>
 
-            <!-- Type multi-select checkboxes -->
-            <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                <TextBlock Text="{loc:Loc L_Types_1c02047b}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11" Margin="0,0,0,2"/>
-                <CheckBox x:Name="ChkTypeTables" Content="{loc:Loc L_Tables_193daf13}" Style="{StaticResource DarkCheck}"
-                          IsChecked="True" FontSize="11" Margin="0,1"/>
-                <CheckBox x:Name="ChkTypeViews" Content="{loc:Loc L_Views_24be6128}" Style="{StaticResource DarkCheck}"
-                          IsChecked="True" FontSize="11" Margin="0,1"/>
-                <CheckBox x:Name="ChkTypeProcs" Content="{loc:Loc L_Procedures_d682fc9d}" Style="{StaticResource DarkCheck}"
-                          IsChecked="True" FontSize="11" Margin="0,1"/>
-                <CheckBox x:Name="ChkTypeFunctions" Content="{loc:Loc L_Functions_2b961dea}" Style="{StaticResource DarkCheck}"
-                          IsChecked="True" FontSize="11" Margin="0,1"/>
-            </StackPanel>
+            <!-- Type multi-select -->
+            <Grid Grid.Column="1" Margin="0,0,8,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{loc:Loc L_Types_1c02047b}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11"
+                           VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <Button x:Name="TypesDropDownButton" Grid.Column="1" Style="{StaticResource ToolButton}"
+                        Click="ToggleTypesDropDown_Click" FontSize="11" Padding="6,2">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="TypesSummaryText" Text="{loc:Loc L_All_types_30c8a0fc}" VerticalAlignment="Center"/>
+                        <TextBlock Text="&#x25BE;" FontSize="10" Margin="6,0,0,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SqlxTextSubtle}"/>
+                    </StackPanel>
+                </Button>
+                <Popup x:Name="TypesPopup" Placement="Bottom" PlacementTarget="{Binding ElementName=TypesDropDownButton}"
+                       StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
+                    <Border Background="{DynamicResource SqlxSurfaceRaised}" BorderBrush="{DynamicResource SqlxBorderStrong}"
+                            BorderThickness="1" Padding="6" MinWidth="190">
+                        <StackPanel>
+                            <Button x:Name="TypesSelectAllButton" Content="{loc:Loc Search_All}" Style="{StaticResource ToolButton}"
+                                    Click="ToggleAllTypes_Click" FontSize="10" Padding="4,1" HorizontalAlignment="Left" Margin="0,0,0,4"/>
+                            <CheckBox x:Name="ChkTypeTables" Content="{loc:Loc L_Tables_193daf13}" Style="{StaticResource DarkCheck}"
+                                      IsChecked="True" FontSize="11" Margin="0,2"
+                                      Checked="TypeFilter_Changed" Unchecked="TypeFilter_Changed"/>
+                            <CheckBox x:Name="ChkTypeViews" Content="{loc:Loc L_Views_24be6128}" Style="{StaticResource DarkCheck}"
+                                      IsChecked="True" FontSize="11" Margin="0,2"
+                                      Checked="TypeFilter_Changed" Unchecked="TypeFilter_Changed"/>
+                            <CheckBox x:Name="ChkTypeProcs" Content="{loc:Loc L_Procedures_d682fc9d}" Style="{StaticResource DarkCheck}"
+                                      IsChecked="True" FontSize="11" Margin="0,2"
+                                      Checked="TypeFilter_Changed" Unchecked="TypeFilter_Changed"/>
+                            <CheckBox x:Name="ChkTypeFunctions" Content="{loc:Loc L_Functions_2b961dea}" Style="{StaticResource DarkCheck}"
+                                      IsChecked="True" FontSize="11" Margin="0,2"
+                                      Checked="TypeFilter_Changed" Unchecked="TypeFilter_Changed"/>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </Grid>
 
-            <!-- Search-in checkboxes -->
-            <StackPanel Grid.Column="2" Margin="8,0,0,0">
-                <TextBlock Text="{loc:Loc L_Search_in_7b13f34d}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11" Margin="0,0,0,2"/>
-                <CheckBox x:Name="SearchObjectNamesCheck" Content="{loc:Loc L_Names_2b7c08c3}" Style="{StaticResource DarkCheck}"
-                          IsChecked="True" FontSize="11" Margin="0,1"/>
-                <CheckBox x:Name="SearchColumnNamesCheck" Content="{loc:Loc L_Columns_cf723c59}" Style="{StaticResource DarkCheck}"
-                          IsChecked="True" FontSize="11" Margin="0,1"/>
-                <CheckBox x:Name="SearchDefinitionsCheck" Content="{loc:Loc L_Definitions_15225baa}" Style="{StaticResource DarkCheck}"
-                          IsChecked="True" FontSize="11" Margin="0,1"/>
-                <CheckBox x:Name="SearchJobStepsCheck" Content="{loc:Loc L_Agent_jobs_82295ea2}" Style="{StaticResource DarkCheck}"
-                          IsChecked="True" FontSize="11" Margin="0,1"
-                          ToolTip="{loc:Loc L_Search_SQL_Server_Agent_job_step_commands_0b79bff1}"/>
-            </StackPanel>
+            <!-- Search-in multi-select -->
+            <Grid Grid.Column="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{loc:Loc L_Search_in_7b13f34d}" Foreground="{DynamicResource SqlxTextSubtle}" FontSize="11"
+                           VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <Button x:Name="SearchInDropDownButton" Grid.Column="1" Style="{StaticResource ToolButton}"
+                        Click="ToggleSearchInDropDown_Click" FontSize="11" Padding="6,2">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="SearchInSummaryText" Text="{loc:Loc Search_All}" VerticalAlignment="Center"/>
+                        <TextBlock Text="&#x25BE;" FontSize="10" Margin="6,0,0,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SqlxTextSubtle}"/>
+                    </StackPanel>
+                </Button>
+                <Popup x:Name="SearchInPopup" Placement="Bottom" PlacementTarget="{Binding ElementName=SearchInDropDownButton}"
+                       StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
+                    <Border Background="{DynamicResource SqlxSurfaceRaised}" BorderBrush="{DynamicResource SqlxBorderStrong}"
+                            BorderThickness="1" Padding="6" MinWidth="210">
+                        <StackPanel>
+                            <Button x:Name="SearchInSelectAllButton" Content="{loc:Loc Search_All}" Style="{StaticResource ToolButton}"
+                                    Click="ToggleAllSearchIn_Click" FontSize="10" Padding="4,1" HorizontalAlignment="Left" Margin="0,0,0,4"/>
+                            <CheckBox x:Name="SearchObjectNamesCheck" Content="{loc:Loc L_Names_2b7c08c3}" Style="{StaticResource DarkCheck}"
+                                      IsChecked="True" FontSize="11" Margin="0,2"
+                                      Checked="SearchIn_Changed" Unchecked="SearchIn_Changed"/>
+                            <CheckBox x:Name="SearchColumnNamesCheck" Content="{loc:Loc L_Columns_cf723c59}" Style="{StaticResource DarkCheck}"
+                                      IsChecked="True" FontSize="11" Margin="0,2"
+                                      Checked="SearchIn_Changed" Unchecked="SearchIn_Changed"/>
+                            <CheckBox x:Name="SearchDefinitionsCheck" Content="{loc:Loc L_Definitions_15225baa}" Style="{StaticResource DarkCheck}"
+                                      IsChecked="True" FontSize="11" Margin="0,2"
+                                      Checked="SearchIn_Changed" Unchecked="SearchIn_Changed"/>
+                            <CheckBox x:Name="SearchJobStepsCheck" Content="{loc:Loc L_Agent_jobs_82295ea2}" Style="{StaticResource DarkCheck}"
+                                      IsChecked="True" FontSize="11" Margin="0,2"
+                                      Checked="SearchIn_Changed" Unchecked="SearchIn_Changed"
+                                      ToolTip="{loc:Loc L_Search_SQL_Server_Agent_job_step_commands_0b79bff1}"/>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </Grid>
         </Grid>
 
-        <!-- Row 3: Split panel — results list (top) and schema preview (bottom) -->
+        <!-- Row 3: Split panel — results table (top) and schema preview (bottom) -->
         <Grid Grid.Row="3">
             <Grid.RowDefinitions>
                 <RowDefinition Height="3*" MinHeight="80"/>
@@ -285,17 +389,17 @@
                 <RowDefinition Height="2*" MinHeight="60"/>
             </Grid.RowDefinitions>
 
-            <!-- Results list -->
-            <ListBox x:Name="ResultsList"
-                     Grid.Row="0"
-                     Background="{DynamicResource SqlxSurface}"
-                     BorderBrush="{DynamicResource SqlxBorderSubtle}"
-                     BorderThickness="1"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     ItemContainerStyle="{StaticResource ResultItem}"
-                     SelectionChanged="ResultsList_SelectionChanged"
-                     MouseDoubleClick="ResultsList_MouseDoubleClick">
-                <ListBox.ContextMenu>
+            <!-- Results table: one row per object (or per Agent job step), six columns. -->
+            <ListView x:Name="ResultsList"
+                      Grid.Row="0"
+                      Background="{DynamicResource SqlxSurface}"
+                      BorderBrush="{DynamicResource SqlxBorderSubtle}"
+                      BorderThickness="1"
+                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                      ItemContainerStyle="{StaticResource ResultItem}"
+                      SelectionChanged="ResultsList_SelectionChanged"
+                      MouseDoubleClick="ResultsList_MouseDoubleClick">
+                <ListView.ContextMenu>
                     <ContextMenu Background="{DynamicResource SqlxSurfaceRaised}" Foreground="{DynamicResource SqlxText}" BorderBrush="{DynamicResource SqlxBorderStrong}">
                         <MenuItem Header="{loc:Loc L_Open_in_Schema_Viewer_6eaf549b}" Click="ViewSchemaDialog_Click"/>
                         <MenuItem Header="{loc:Loc L_Open_Job_Properties_aaab22fa}" Click="OpenJobProperties_Click"/>
@@ -306,71 +410,68 @@
                         <Separator/>
                         <MenuItem Header="{loc:Loc L_Find_References_fd72f042}" Click="FindReferences_Click"/>
                     </ContextMenu>
-                </ListBox.ContextMenu>
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- Type icon -->
-                            <TextBlock Grid.Row="0" Grid.Column="0"
-                                       Text="{Binding TypeIcon}"
-                                       FontSize="12" Margin="0,0,6,0"
-                                       VerticalAlignment="Center"/>
-
-                            <!-- Object name -->
-                            <TextBlock Grid.Row="0" Grid.Column="1"
-                                       Visibility="{Binding ObjectNameVisibility, Mode=OneTime}"
-                                       FontFamily="Cascadia Code, Consolas, Courier New"
-                                       FontSize="13">
-                                <Run Text="{Binding DatabaseName, Mode=OneTime}" Foreground="{DynamicResource SqlxHeading}"/>
-                                <Run Text="." Foreground="{DynamicResource SqlxTextSubtle}"/>
-                                <Run Text="{Binding SchemaName, Mode=OneTime}" Foreground="{DynamicResource SqlxTextSubtle}"/>
-                                <Run Text="." Foreground="{DynamicResource SqlxTextSubtle}"/>
-                                <Run Text="{Binding ObjectName, Mode=OneTime}" Foreground="{DynamicResource SqlxText}" FontWeight="SemiBold"/>
-                                <Run Text="{Binding ColumnSuffix, Mode=OneTime}" Foreground="{DynamicResource SqlxHeading}"/>
-                            </TextBlock>
-
-                            <!-- Agent job step name: a job has no database or schema to qualify it with, so
-                                 the line is job name / step instead of the db.schema.object above. -->
-                            <TextBlock Grid.Row="0" Grid.Column="1"
-                                       Visibility="{Binding JobNameVisibility, Mode=OneTime}"
-                                       FontFamily="Cascadia Code, Consolas, Courier New"
-                                       FontSize="13"
-                                       TextTrimming="CharacterEllipsis">
-                                <Run Text="{Binding JobName, Mode=OneTime}" Foreground="{DynamicResource SqlxHeading}" FontWeight="SemiBold"/>
-                                <Run Text=" / " Foreground="{DynamicResource SqlxTextSubtle}"/>
-                                <Run Text="{Binding StepDisplay, Mode=OneTime}" Foreground="{DynamicResource SqlxText}"/>
-                                <Run Text="{Binding JobContext, Mode=OneTime}" Foreground="{DynamicResource SqlxTextMuted}"/>
-                            </TextBlock>
-
-                            <!-- Object type label -->
-                            <TextBlock Grid.Row="0" Grid.Column="2"
-                                       Text="{Binding TypeLabel}"
-                                       Foreground="{DynamicResource SqlxSynComment}"
-                                       FontSize="11"
-                                       VerticalAlignment="Center"
-                                       Margin="8,0,0,0"/>
-
-                            <!-- Match detail line -->
-                            <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3"
-                                       Text="{Binding MatchDescription}"
-                                       Foreground="{DynamicResource SqlxTextMuted}"
-                                       FontSize="11"
-                                       Margin="0,2,0,0"
-                                       TextTrimming="CharacterEllipsis"/>
-                        </Grid>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
+                </ListView.ContextMenu>
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="{loc:Loc L_Database_61074f1c}" Width="140"
+                                        HeaderContainerStyle="{StaticResource ResultHeader}">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding TableDatabase}" Foreground="{DynamicResource SqlxHeading}"
+                                               FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="{loc:Loc L_Type_Schema_cf3ba5d2}" Width="110"
+                                        HeaderContainerStyle="{StaticResource ResultHeader}">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding TableSchema}" Foreground="{DynamicResource SqlxTextSubtle}"
+                                               FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="{loc:Loc L_Object_name_6b8bc88a}" Width="230"
+                                        HeaderContainerStyle="{StaticResource ResultHeader}">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding TableObject}" Foreground="{DynamicResource SqlxText}"
+                                               FontFamily="Cascadia Code, Consolas, Courier New" FontSize="12" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="{loc:Loc L_Type_3deb7456}" Width="130"
+                                        HeaderContainerStyle="{StaticResource ResultHeader}">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding TableType}" Foreground="{DynamicResource SqlxSynComment}"
+                                               FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="{loc:Loc L_Match_on_26c00f28}" Width="110"
+                                        HeaderContainerStyle="{StaticResource ResultHeader}">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding TableMatchOn}" Foreground="{DynamicResource SqlxTextMuted}"
+                                               FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="{loc:Loc L_Detail_7c9a7c06}" Width="360"
+                                        HeaderContainerStyle="{StaticResource ResultHeader}">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding TableDetail}" Foreground="{DynamicResource SqlxTextMuted}"
+                                               FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                               ToolTip="{Binding TableDetail}"/>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                    </GridView>
+                </ListView.View>
+            </ListView>
 
             <!-- Adjustable splitter -->
             <GridSplitter Grid.Row="1"

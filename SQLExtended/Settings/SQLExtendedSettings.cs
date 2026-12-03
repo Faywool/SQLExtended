@@ -255,6 +255,21 @@ public sealed class SQLExtendedSettings
     // saved as it is toggled so a way of working survives an SSMS restart (as GridFind* does for Find in grid).
     public bool SearchMatchWholeWord { get; set; } = false;
 
+    // SQL Search's "Wildcard" box: the same last-state rule as Match whole word. Off by default, so the box
+    // stays literal text until the user asks for * / ? / % / _.
+    public bool SearchWildcard { get; set; } = false;
+
+    // SQL Search's type filter, CSV of sys.objects type letters (U, V, P, FN, IF, TF). The whole set is the
+    // same as no filter, which is what the search box starts with.
+    public string SearchTypeFilter { get; set; } = "U,V,P,FN,IF,TF";
+
+    // SQL Search's "Search in" boxes, CSV of N (names), C (columns), D (definitions) and J (Agent jobs).
+    public string SearchInFlags { get; set; } = "N,C,D,J";
+
+    // SQL Search's database selection, CSV of database names. Empty means every database on the server, which
+    // keeps the setting harmless when the server has not been connected to yet.
+    public string SearchDatabases { get; set; } = "";
+
     // --- Schema View ---
 
     public bool TempTableDropIfExists { get; set; } = true;

@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using SQLExtended.Cache.Models;
 using SQLExtended.Decryption;
 using System;
@@ -457,7 +457,7 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
             {
                 foreach (var obj in data.Objects)
                 {
-                    if (SearchTextMatcher.Contains(obj.ObjectName, searchTerm, options.WholeWord))
+                    if (SearchTextMatcher.Matches(obj.ObjectName, searchTerm, options.WholeWord, options.Wildcard))
                     {
                         if (typeFilters != null && !typeFilters.Contains(obj.ObjectType))
                             continue;
@@ -483,7 +483,7 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
 
                 foreach (var col in data.Columns)
                 {
-                    if (SearchTextMatcher.Contains(col.ColumnName, searchTerm, options.WholeWord))
+                    if (SearchTextMatcher.Matches(col.ColumnName, searchTerm, options.WholeWord, options.Wildcard))
                     {
                         if (objectTypes == null)
                         {
@@ -523,6 +523,7 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
                     SearchDefinitions = true,
                     TypeFilter = options.TypeFilter,
                     WholeWord = options.WholeWord,
+                    Wildcard = options.Wildcard,
                     ExcludeNameMatchesFromDefinitions = options.SearchObjectNames,
                     MaxResults = options.MaxResults - results.Count
                 });

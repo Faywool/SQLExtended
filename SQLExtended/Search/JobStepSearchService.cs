@@ -83,7 +83,7 @@ internal static class JobStepSearchService
         return builder.ConnectionString;
     }
 
-    public static async Task<Result> SearchAsync(string connectionString, string searchTerm, int maxResults, bool wholeWord, CancellationToken ct)
+    public static async Task<Result> SearchAsync(string connectionString, string searchTerm, int maxResults, bool wholeWord, bool wildcard, CancellationToken ct)
     {
         var result = new Result();
         if (string.IsNullOrWhiteSpace(searchTerm) || string.IsNullOrEmpty(connectionString))
@@ -98,7 +98,7 @@ internal static class JobStepSearchService
                 if (!await ProbeAsync(conn, result, ct).ConfigureAwait(false))
                     return result;
 
-                await ReadStepsAsync(conn, result, searchTerm, maxResults, wholeWord, ct).ConfigureAwait(false);
+                await ReadStepsAsync(conn, result, searchTerm, maxResults, wholeWord, wildcard, ct).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) { throw; }
@@ -146,15 +146,16 @@ internal static class JobStepSearchService
         return true;
     }
 
-    private static async Task ReadStepsAsync(SqlConnection conn, Result result, string searchTerm, int maxResults, bool wholeWord, CancellationToken ct)
+    private static async Task ReadStepsAsync(SqlConnection conn, Result result, string searchTerm, int maxResults, bool wholeWord, bool wildcard, CancellationToken ct)
     {
-        // Whole word has no LIKE form: LIKE narrows to the substring matches and Classify makes the word check.
-        // TOP then has to stop limiting, or substring-only rows would fill it ahead of the real hits — the cap
-        // is applied here instead, after the check. sysjobsteps is small enough that this costs nothing.
+        // Whole word and wildcard both need the client to be the final judge (whole word always, wildcard where
+        // whole word is also on): LIKE narrows and Classify decides. TOP then has to stop limiting, or rows the
+        // client rejects would fill it ahead of the real hits — the cap is applied here instead, after the
+        // check. sysjobsteps is small enough that this costs nothing.
         using (var cmd = new SqlCommand(StepsSql, conn) { CommandTimeout = CommandTimeoutSeconds })
         {
-            cmd.Parameters.Add("@pattern", System.Data.SqlDbType.NVarChar, 4000).Value = BuildLikePattern(searchTerm);
-            cmd.Parameters.Add("@max", System.Data.SqlDbType.Int).Value = wholeWord ? int.MaxValue : Math.Max(1, maxResults);
+            cmd.Parameters.Add("@pattern", System.Data.SqlDbType.NVarChar, 4000).Value = BuildLikePattern(searchTerm, wildcard);
+            cmd.Parameters.Add("@max", System.Data.SqlDbType.Int).Value = wholeWord || wildcard ? int.MaxValue : Math.Max(1, maxResults);
 
             using (var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
             {
@@ -172,7 +173,7 @@ internal static class JobStepSearchService
                         Command = reader["command"] as string
                     };
 
-                    if (Classify(match, searchTerm, wholeWord))
+                    if (Classify(match, searchTerm, wholeWord, wildcard))
                         result.Matches.Add(match);
                 }
             }
@@ -187,11 +188,12 @@ internal static class JobStepSearchService
     ///
     /// <para>Except under whole word, where the server only matched substrings and this <i>is</i> the match:
     /// a row with no whole-word hit in any field is rejected (returns false). The few rows CI and
-    /// OrdinalIgnoreCase disagree on go with it — whole word is a narrowing the user asked for.</para>
+    /// OrdinalIgnoreCase disagree on go with it — whole word is a narrowing the user asked for. Wildcard keeps
+    /// the generic-label fallback: the server's LIKE already applied the same wildcards.</para>
     /// </summary>
-    internal static bool Classify(JobStepMatch match, string searchTerm, bool wholeWord = false)
+    internal static bool Classify(JobStepMatch match, string searchTerm, bool wholeWord = false, bool wildcard = false)
     {
-        int inCommand = SearchTextMatcher.IndexOf(match.Command, searchTerm, 0, wholeWord);
+        int inCommand = SearchTextMatcher.IndexOf(match.Command, searchTerm, 0, wholeWord, wildcard);
         if (inCommand >= 0)
         {
             match.MatchedIn = "Command";
@@ -199,8 +201,8 @@ internal static class JobStepSearchService
             return true;
         }
 
-        if (SearchTextMatcher.Contains(match.StepName, searchTerm, wholeWord)) { match.MatchedIn = "StepName"; return true; }
-        if (SearchTextMatcher.Contains(match.JobName, searchTerm, wholeWord)) { match.MatchedIn = "JobName"; return true; }
+        if (SearchTextMatcher.Matches(match.StepName, searchTerm, wholeWord, wildcard)) { match.MatchedIn = "StepName"; return true; }
+        if (SearchTextMatcher.Matches(match.JobName, searchTerm, wholeWord, wildcard)) { match.MatchedIn = "JobName"; return true; }
 
         if (wholeWord) return false;
         match.MatchedIn = "JobStep";
@@ -245,15 +247,29 @@ internal static class JobStepSearchService
     /// Wraps the term in wildcards, escaping the ones LIKE would otherwise interpret. <c>[</c> has to be
     /// escaped as well as <c>%</c> and <c>_</c> — a search for a bracketed identifier is a normal thing to
     /// type here, and unescaped it opens a character class that swallows the rest of the pattern.
+    ///
+    /// <para>With <paramref name="wildcard"/> the term is a user wildcard pattern: <c>*</c> becomes <c>%</c>,
+    /// <c>?</c> becomes <c>_</c>, and a typed <c>%</c>/<c>_</c> stays a wildcard, matching what the search
+    /// tooltip promises. <c>[</c> and the escape character are still escaped so they stay literal.</para>
     /// </summary>
-    internal static string BuildLikePattern(string searchTerm)
+    internal static string BuildLikePattern(string searchTerm, bool wildcard = false)
     {
         var sb = new StringBuilder(searchTerm.Length + 8);
         sb.Append('%');
         foreach (char c in searchTerm)
         {
-            if (c == '%' || c == '_' || c == '[' || c == LikeEscape) sb.Append(LikeEscape);
-            sb.Append(c);
+            if (wildcard)
+            {
+                if (c == '*' || c == '%') sb.Append('%');
+                else if (c == '?' || c == '_') sb.Append('_');
+                else if (c == '[' || c == LikeEscape) { sb.Append(LikeEscape).Append(c); }
+                else sb.Append(c);
+            }
+            else
+            {
+                if (c == '%' || c == '_' || c == '[' || c == LikeEscape) sb.Append(LikeEscape);
+                sb.Append(c);
+            }
         }
         sb.Append('%');
         return sb.ToString();

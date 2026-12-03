@@ -662,14 +662,16 @@ internal sealed class SchemaCacheSqliteStore : IDisposable
     {
         var results = new List<SearchResult>();
         int maxResults = options?.MaxResults ?? 200;
-        string likePattern = SearchTextMatcher.BuildSqliteLikePattern(searchTerm);
+        string likePattern = options?.Wildcard == true ? SearchTextMatcher.BuildWildcardLikePattern(searchTerm) : SearchTextMatcher.BuildSqliteLikePattern(searchTerm);
         var (typeClause, addTypeParams) = BuildTypeFilterClause(options?.TypeFilter);
 
         // Whole word has no LIKE form, so LIKE narrows to the substring matches and the word check runs here.
         // The SQL LIMIT then has to go (-1 is SQLite's "no limit"): applied before the check, substring-only
-        // rows would fill it and the whole-word ones behind them would never be read.
+        // rows would fill it and the whole-word ones behind them would never be read. Wildcard gets the same
+        // treatment because Match whole word can be on at the same time.
         bool wholeWord = options?.WholeWord == true;
-        int SqlLimit(int remaining) => wholeWord ? -1 : remaining;
+        bool wildcard = options?.Wildcard == true;
+        int SqlLimit(int remaining) => wholeWord || wildcard ? -1 : remaining;
 
         // Search object names
         if (options?.SearchObjectNames != false)
@@ -687,7 +689,7 @@ internal sealed class SchemaCacheSqliteStore : IDisposable
             using var reader = cmd.ExecuteReader();
             while (reader.Read() && results.Count < maxResults)
             {
-                if (wholeWord && !SearchTextMatcher.Contains(reader.GetString(1), searchTerm, true)) continue;
+                if ((wholeWord || wildcard) && !SearchTextMatcher.Matches(reader.GetString(1), searchTerm, wholeWord, wildcard)) continue;
                 results.Add(new SearchResult
                 {
                     SchemaName = reader.GetString(0),
@@ -737,7 +739,7 @@ internal sealed class SchemaCacheSqliteStore : IDisposable
             using var reader = cmd.ExecuteReader();
             while (reader.Read() && results.Count < maxResults)
             {
-                if (wholeWord && !SearchTextMatcher.Contains(reader.GetString(2), searchTerm, true)) continue;
+                if ((wholeWord || wildcard) && !SearchTextMatcher.Matches(reader.GetString(2), searchTerm, wholeWord, wildcard)) continue;
                 results.Add(new SearchResult
                 {
                     SchemaName = reader.GetString(0),
@@ -752,14 +754,14 @@ internal sealed class SchemaCacheSqliteStore : IDisposable
 
         // Search definitions. When a name pass ran, an object whose name matches is left out, as that pass lists
         // it; without one (Find References is definitions-only) it is the answer, and leaving it out lost a
-        // vPerson that uses Person. Under whole word both halves are word checks and run here, not in SQL: a
-        // substring NOT LIKE on the name would drop a vPersonAddress whose definition uses "person" as a word,
-        // though its name is no whole-word hit. The definition is only read back for that check — it can be large.
+        // vPerson that uses Person. Under whole word or wildcard both halves run here, not in SQL: a substring
+        // NOT LIKE on the name would drop a vPersonAddress whose definition uses "person" as a word, though its
+        // name is no whole-word hit. The definition is only read back for that check — it can be large.
         if (options?.SearchDefinitions != false && results.Count < maxResults)
         {
             bool excludeNameMatches = options?.ExcludeNameMatchesFromDefinitions == true;
-            string selectDefinition = wholeWord ? ", definition" : "";
-            string excludeName = wholeWord || !excludeNameMatches ? "" : @" AND object_name NOT LIKE @pattern ESCAPE '\' COLLATE NOCASE";
+            string selectDefinition = wholeWord || wildcard ? ", definition" : "";
+            string excludeName = wholeWord || wildcard || !excludeNameMatches ? "" : @" AND object_name NOT LIKE @pattern ESCAPE '\' COLLATE NOCASE";
             using var cmd = new SQLiteCommand(
                 $@"SELECT schema_name, object_name, object_type{selectDefinition} FROM cache_objects
                   WHERE connection_key = @ck AND database_name = @db
@@ -773,8 +775,8 @@ internal sealed class SchemaCacheSqliteStore : IDisposable
             using var reader = cmd.ExecuteReader();
             while (reader.Read() && results.Count < maxResults)
             {
-                if (wholeWord && ((excludeNameMatches && SearchTextMatcher.Contains(reader.GetString(1), searchTerm, true))
-                                  || reader.IsDBNull(3) || !SearchTextMatcher.Contains(reader.GetString(3), searchTerm, true)))
+                if ((wholeWord || wildcard) && ((excludeNameMatches && SearchTextMatcher.Matches(reader.GetString(1), searchTerm, wholeWord, wildcard))
+                                  || reader.IsDBNull(3) || !SearchTextMatcher.Matches(reader.GetString(3), searchTerm, wholeWord, wildcard)))
                     continue;
                 results.Add(new SearchResult
                 {

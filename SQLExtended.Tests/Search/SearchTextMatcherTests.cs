@@ -118,4 +118,94 @@ public class SearchTextMatcherTests
         Assert.True(JobStepSearchService.Classify(step, "person", wholeWord: true));
         Assert.Equal("JobName", step.MatchedIn);
     }
+
+    /// <summary>
+    /// The wildcard box is off by default: with it off a <c>*</c> is just a character, and with it on the same
+    /// term spans a run. Everything else about the match — the word boundaries included — is unchanged.
+    /// </summary>
+    [Fact]
+    public void Wildcard_IsOffByDefaultSoItsCharactersAreLiteral()
+    {
+        Assert.True(SearchTextMatcher.Matches("PersonAddress", "person", wholeWord: false, wildcard: false));
+        Assert.False(SearchTextMatcher.Matches("PersonAddress", "person*", wholeWord: false, wildcard: false));
+        Assert.True(SearchTextMatcher.Matches("PersonAddress", "person*", wholeWord: false, wildcard: true));
+    }
+
+    [Theory]
+    [InlineData("SELECT * FROM dbo.person", "dbo.*n")]
+    [InlineData("dbo.person", "dbo.p%n")]
+    [InlineData("UPDATE x SET y = 1; DELETE dbo.person", "d*person")]
+    public void Wildcard_StarAndPercentSpanAnyRun(string text, string term) => Assert.True(SearchTextMatcher.Matches(text, term, wholeWord: false, wildcard: true));
+
+    [Theory]
+    [InlineData("col1", "col?")]
+    [InlineData("colx1", "col_1")]
+    [InlineData("dbo.person", "dbo?person")]
+    [InlineData("axb", "a?b")]
+    public void Wildcard_QuestionAndUnderscoreSpanOneCharacter(string text, string term) => Assert.True(SearchTextMatcher.Matches(text, term, wholeWord: false, wildcard: true));
+
+    [Theory]
+    [InlineData("ab", "a?b")]
+    [InlineData("axb", "a.b")]
+    [InlineData("person", "person?")]
+    [InlineData("axb", "a[bc]b")]
+    public void Wildcard_QuestionIsOneCharacterAndOtherCharactersStayLiteral(string text, string term) => Assert.False(SearchTextMatcher.Matches(text, term, wholeWord: false, wildcard: true));
+
+    [Fact]
+    public void Wildcard_SpansNewlinesInADefinition() => Assert.True(SearchTextMatcher.Matches("CREATE VIEW v AS\nSELECT 1;", "VIEW*SELECT", wholeWord: false, wildcard: true));
+
+    /// <summary>
+    /// Only the edges of the pattern that are literal word characters draw a boundary; an edge that is a wildcard
+    /// has nothing to bound.
+    /// </summary>
+    [Fact]
+    public void Wildcard_WholeWordBoundsOnlyTheLiteralEdges()
+    {
+        Assert.True(SearchTextMatcher.Matches("dbo.person p", "*person", wholeWord: true, wildcard: true));
+        Assert.True(SearchTextMatcher.Matches("xperson;", "*person", wholeWord: true, wildcard: true));
+        // A wildcard on the left draws no boundary, so any prefix is fine; a literal left edge still does.
+        Assert.True(SearchTextMatcher.Matches("xperson_id", "*person*", wholeWord: true, wildcard: true));
+        Assert.False(SearchTextMatcher.Matches("xperson", "person*", wholeWord: true, wildcard: true));
+        Assert.False(SearchTextMatcher.Matches("xperson_id", "*person", wholeWord: true, wildcard: true));
+    }
+
+    /// <summary>A pattern the matcher cannot compile returns no match rather than throwing out of a search.</summary>
+    [Fact]
+    public void Wildcard_NeverThrowsOnOddPatterns()
+    {
+        Assert.False(SearchTextMatcher.Matches("abc", "[", wholeWord: false, wildcard: true));
+        Assert.False(SearchTextMatcher.Matches("abc", @"\", wholeWord: false, wildcard: true));
+        Assert.True(SearchTextMatcher.Matches("abc", "*", wholeWord: true, wildcard: true));
+        Assert.Equal(-1, SearchTextMatcher.IndexOf(null, "*", 0, wholeWord: false, wildcard: true));
+        Assert.Equal(-1, SearchTextMatcher.IndexOf("abc", "", 0, wholeWord: false, wildcard: true));
+    }
+
+    /// <summary>
+    /// The LIKE pattern for a wildcard search translates <c>*</c> and <c>?</c> and then puts a <c>%</c> around the
+    /// result, so a user-typed <c>%</c> or <c>_</c> deliberately stays a wildcard.
+    /// </summary>
+    [Theory]
+    [InlineData("person", "%person%")]
+    [InlineData("per*on", "%per%on%")]
+    [InlineData("per?on", "%per_on%")]
+    [InlineData("50%", "%50%%")]
+    [InlineData("person_id", "%person_id%")]
+    [InlineData(@"C:\Data", @"%C:\\Data%")]
+    [InlineData("[dbo]", "%[dbo]%")]
+    public void BuildWildcardLikePattern_TranslatesTheWildcards(string term, string expected) =>
+        Assert.Equal(expected, SearchTextMatcher.BuildWildcardLikePattern(term));
+
+    [Fact]
+    public void JobStep_Wildcard_TranslatesItsLikePatternAndClassifiesOnTheClient()
+    {
+        Assert.Equal("%per%on%", JobStepSearchService.BuildLikePattern("per*on", wildcard: true));
+
+        var step = Step("EXEC dbo.person_load;");
+        Assert.True(JobStepSearchService.Classify(step, "per*", wildcard: true));
+        Assert.Equal("Command", step.MatchedIn);
+
+        // Under whole word the wildcard still has to land on a word start, so Classify drops the substring row.
+        Assert.False(JobStepSearchService.Classify(Step("EXEC dbo.usp_Personal;"), "person*", wholeWord: true, wildcard: true));
+        Assert.True(JobStepSearchService.Classify(Step("EXEC dbo.Person_Load;"), "person*", wholeWord: true, wildcard: true));
+    }
 }
