@@ -14,6 +14,9 @@ public class SqlContextAnalyzerTests
     [InlineData("SELECT * FROM MyDb.dbo.")]          // three-part: database.schema.<object>
     [InlineData("SELECT * FROM MyDb.dbo.Cust")]      // three-part with partial object
     [InlineData("SELECT * FROM MyDb.")]              // database.<schema-or-object>
+    [InlineData("SELECT * FROM MyDb..Or")]           // empty schema part
+    [InlineData("SELECT * FROM [MyDb].[dbo].Ord")]   // bracketed four-part
+    [InlineData("SELECT * FROM [MyDb].[dbo].[Ord")]  // bracketed, partial itself unbracketed
     public void Analyze_TableNameContext_ReturnsTableName(string sql)
     {
         var result = SqlContextAnalyzer.Analyze(sql, sql.Length);
@@ -28,10 +31,31 @@ public class SqlContextAnalyzerTests
     [InlineData("SELECT * FROM MyDb.dbo.", new[] { "MyDb", "dbo" })]
     [InlineData("SELECT * FROM MyDb.dbo.Cust", new[] { "MyDb", "dbo" })]
     [InlineData("SELECT * FROM [My Db].[dbo].", new[] { "My Db", "dbo" })]
+    [InlineData("SELECT * FROM MyDb..Ord", new[] { "MyDb", "" })]                  // empty schema part is kept empty here
+    [InlineData("SELECT * FROM MyDb..", new[] { "MyDb", "" })]
+    [InlineData("SELECT * FROM [OtherDb].[dbo].[Ord", new[] { "OtherDb", "dbo" })]  // unclosed '[' is the partial
+    [InlineData("SELECT * FROM [OtherDb].[dbo].", new[] { "OtherDb", "dbo" })]
+    [InlineData("SELECT * FROM [LNK\\INS].[Sales].[dbo].[Ord", new[] { "LNK\\INS", "Sales", "dbo" })]
     public void GetQualifierParts_ReturnsTypedPrefixSegments(string textBefore, string[] expected)
     {
         var parts = SqlCompletionContext.GetQualifierParts(textBefore);
         Assert.Equal(expected, parts.ToArray());
+    }
+
+    /// <summary>
+    /// An omitted schema part in a three-part name means dbo, so the completion list must be dbo's tables.
+    /// Filtering on the empty string matched no schema at all and the list came back empty, which reads exactly
+    /// like OtherDb having no tables.
+    /// </summary>
+    [Theory]
+    [InlineData(null, "dbo")]
+    [InlineData("", "dbo")]
+    [InlineData("   ", "dbo")]
+    [InlineData("dbo", "dbo")]
+    [InlineData("Sales", "Sales")]
+    public void ResolveSchemaPart_TreatsAnOmittedPartAsDbo(string schemaPart, string expected)
+    {
+        Assert.Equal(expected, SqlCompletionContext.ResolveSchemaPart(schemaPart));
     }
 
     [Theory]

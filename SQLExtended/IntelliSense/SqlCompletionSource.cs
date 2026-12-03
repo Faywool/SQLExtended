@@ -430,9 +430,9 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
         SnapshotPoint triggerLocation, IReadOnlyList<LocalTableScanner.LocalTable> localTables)
     {
         // Determine the already-typed qualifier before the cursor:
-        //   []                  \u2192 current-db tables/views + server databases
-        //   [X]                 \u2192 schema X tables (current db) and/or, if X is a database, its schemas
-        //   [Db, Schema]        \u2192 tables/views in Db.Schema
+        //   []                  → current-db tables/views + server databases
+        //   [X]                 → schema X tables (current db) and/or, if X is a database, its schemas
+        //   [Db, Schema]        → tables/views in Db.Schema
         int pos = triggerLocation.Position;
         int lookBack = Math.Min(pos, 500);
         string textBefore = triggerLocation.Snapshot.GetText(pos - lookBack, lookBack);
@@ -468,22 +468,24 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
             string qualifier = parts[0];
 
-            // Interpretation A: a schema in the current database \u2192 its tables/views.
+            // Interpretation A: a schema in the current database → its tables/views.
             AppendObjectItems(items, cache, connKey, currentDb, schemaFilter: qualifier, qualifyWithSchema: false, aliasTaken: aliasTaken);
 
-            // Interpretation A': "sys." / "INFORMATION_SCHEMA." \u2014 the catalog views and DMVs, which
+            // Interpretation A': "sys." / "INFORMATION_SCHEMA." — the catalog views and DMVs, which
             // the schema cache does not hold (it loads is_ms_shipped = 0 only).
             AppendSystemObjectItems(items, connectionString, connKey, qualifier, aliasTaken);
 
-            // Interpretation B: a database on the server \u2192 its schemas (three-part naming).
+            // Interpretation B: a database on the server → its schemas (three-part naming).
             if (IsKnownDatabase(connectionString, qualifier))
                 AppendSchemaItems(items, cache, connectionString, connKey, qualifier);
         }
         else if (parts.Count == 2)
         {
-            // database.schema. \u2192 tables/views in that database+schema.
+            // database.schema. → tables/views in that database+schema.
             string db = parts[0];
-            string schema = parts[1];
+            // "MyDb..Orders" is "MyDb.dbo.Orders", T-SQL's own rule for an omitted part. Filtering the list on
+            // the empty string matches no schema at all, so the list came back empty with nothing to explain it.
+            string schema = SqlCompletionContext.ResolveSchemaPart(parts[1]);
             if (IsKnownDatabase(connectionString, db))
             {
                 AppendObjectItems(items, cache, connKey, db, schemaFilter: schema, qualifyWithSchema: false,
@@ -494,12 +496,12 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 AppendSystemObjectItems(items, connectionString, connKey, schema, aliasTaken);
             }
 
-            // linkedserver.database. \u2192 the schemas of that remote database.
+            // linkedserver.database. → the schemas of that remote database.
             AppendLinkedSchemaItems(items, connectionString, connKey, parts[0], parts[1]);
         }
         else if (parts.Count == 3)
         {
-            // linkedserver.database.schema. \u2192 the remote tables and views.
+            // linkedserver.database.schema. → the remote tables and views.
             AppendLinkedObjectItems(items, connectionString, connKey, parts[0], parts[1], parts[2], aliasTaken);
         }
 
@@ -539,16 +541,27 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
     /// the inserted text is "schema.object" (no qualifier typed yet); otherwise just the object name
     /// (a schema/database qualifier was already typed and stays put). If the target database is not
     /// yet cached and <paramref name="ensureConnectionString"/> is supplied, a background load is
-    /// kicked off and no items are added this pass.
+    /// kicked off and this pass reads the one schema directly (<see cref="CrossDatabaseLookup"/>)
+    /// rather than showing nothing.
     /// </summary>
     private void AppendObjectItems(
         List<CompletionItem> items, ISchemaCache cache, string connKey, string database,
         string schemaFilter, bool qualifyWithSchema, string ensureConnectionString = null, ISet<string> aliasTaken = null)
     {
+        IReadOnlyList<CachedObject> objects;
         if (ensureConnectionString != null && !EnsureDatabaseLoaded(cache, ensureConnectionString, connKey, database))
-            return;
+        {
+            // The load has just been started, but it reads every object, column, index and foreign key in the
+            // database and does not finish inside one keystroke — so waiting for it would answer this list
+            // with nothing, which is the failure this path exists to remove. The one schema being completed is
+            // read directly instead; CrossDatabaseLookup memoises the answer, success and failure alike.
+            objects = CrossDatabaseLookup.GetObjects(ensureConnectionString, database, schemaFilter);
+        }
+        else
+        {
+            objects = cache.GetObjects(connKey, database);
+        }
 
-        var objects = cache.GetObjects(connKey, database);
         if (objects == null || objects.Count == 0)
             return;
 
@@ -729,22 +742,31 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
     /// <summary>
     /// Appends one item per schema in the given database. Picking one inserts the schema name;
-    /// the user types '.' to reach its tables. Loads the database in the background if needed.
+    /// the user types '.' to reach its tables. Loads the database in the background if needed, and
+    /// reads the schema list directly for this keystroke when the load has not finished.
     /// </summary>
     private void AppendSchemaItems(
         List<CompletionItem> items, ISchemaCache cache, string connectionString, string connKey, string database)
     {
-        if (!EnsureDatabaseLoaded(cache, connectionString, connKey, database))
-            return;
-
-        var objects = cache.GetObjects(connKey, database);
-        if (objects == null || objects.Count == 0)
-            return;
-
         var schemas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var obj in objects)
-            if (!string.IsNullOrEmpty(obj.SchemaName))
-                schemas.Add(obj.SchemaName);
+        if (!EnsureDatabaseLoaded(cache, connectionString, connKey, database))
+        {
+            // Same trade as AppendObjectItems: the load was started but cannot finish inside this keystroke,
+            // so "OtherDb." is answered by a direct read of the schema list. A read that fails adds nothing —
+            // exactly what a failed cache load did before — and the two system schemas below still appear.
+            var direct = CrossDatabaseLookup.GetSchemas(connectionString, database);
+            if (direct != null)
+                foreach (var schema in direct)
+                    schemas.Add(schema);
+        }
+        else
+        {
+            var objects = cache.GetObjects(connKey, database);
+            if (objects != null)
+                foreach (var obj in objects)
+                    if (!string.IsNullOrEmpty(obj.SchemaName))
+                        schemas.Add(obj.SchemaName);
+        }
 
         // sys and INFORMATION_SCHEMA exist in every database but own no cached object, so they would
         // never appear from the loop above — and "MyDb." offering every schema except the two the
@@ -763,7 +785,10 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 filters: SchemaFilter,
                 suffix: Loc.Instance.Format("L_Schema_0_97be3af0", database),
                 insertText: insertText,
-                sortText: $"schema_{schema}",
+                // dbo leads the list: it is the default schema and what an unqualified name resolves to, so a
+                // three-part name is nearly always about it. Alphabetically it falls in the middle of the list,
+                // behind every "app" and "archive" schema the user has to scroll past.
+                sortText: string.Equals(schema, "dbo", StringComparison.OrdinalIgnoreCase) ? $"schema_0_{schema}" : $"schema_1_{schema}",
                 filterText: schema,
                 attributeIcons: ImmutableArray<ImageElement>.Empty));
         }
@@ -771,8 +796,9 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
     /// <summary>
     /// Ensures the given database's schema is cached. Returns true if it is ready; otherwise
-    /// kicks off a background load (when not already loading) and returns false so the caller
-    /// adds no items this pass \u2014 they appear once the user re-triggers after the load completes.
+    /// kicks off a background load (when not already loading) and returns false, and the caller
+    /// either adds nothing (the load's result appears on a later keystroke) or answers this one
+    /// from a direct read through <see cref="CrossDatabaseLookup"/>.
     /// </summary>
     private static bool EnsureDatabaseLoaded(ISchemaCache cache, string connectionString, string connKey, string database)
     {
@@ -2297,7 +2323,16 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
         }
 
         if (columns == null || columns.Count == 0)
-            return Array.Empty<(CachedColumn, bool, bool)>();
+        {
+            // The table is missing from the cache: the database is still loading (EnsureDatabaseLoaded above
+            // started it), or the table is newer than the cache. Reading that one table's columns answers this
+            // keystroke, where the full load takes seconds and would leave "o." with nothing. The flags are
+            // false until the cache has the table, which is the same trade the system-catalog path takes.
+            var direct = CrossDatabaseLookup.GetColumns(connectionString, database, schema, tableName);
+            if (direct == null || direct.Count == 0)
+                return Array.Empty<(CachedColumn, bool, bool)>();
+            return direct.Select(c => (Column: c, IsPrimaryKey: false, IsForeignKey: false)).ToList();
+        }
 
         // Build PK column set from indexes
         var pkColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

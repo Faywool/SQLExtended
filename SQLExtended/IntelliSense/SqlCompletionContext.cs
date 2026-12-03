@@ -47,6 +47,15 @@ internal static class SqlCompletionContext
     }
 
     /// <summary>
+    /// Resolves the schema segment of a multi-part name: an omitted part means <c>dbo</c>.
+    /// <c>SELECT * FROM MyDb..Orders</c> is <c>MyDb.dbo.Orders</c> as far as the server is concerned, so completion
+    /// must offer dbo's tables. Filtering the list on the empty string instead finds no schema at all, and the
+    /// result is an empty list — indistinguishable on screen from OtherDb having no tables.
+    /// </summary>
+    public static string ResolveSchemaPart(string schemaPart)
+        => string.IsNullOrWhiteSpace(schemaPart) ? "dbo" : schemaPart;
+
+    /// <summary>
     /// Returns the qualifier segments that appear before the final dot at the cursor,
     /// i.e. the already-typed prefix of a (possibly multi-part) object reference. The
     /// trailing partial being typed after the last dot is NOT included.
@@ -56,6 +65,7 @@ internal static class SqlCompletionContext
     ///   "FROM dbo.Cust"          → ["dbo"]
     ///   "FROM MyDb.dbo."         → ["MyDb", "dbo"]
     ///   "FROM MyDb.dbo.Cust"     → ["MyDb", "dbo"]
+    ///   "FROM [MyDb].[dbo].[Cus" → ["MyDb", "dbo"]   (the unclosed "[" belongs to the partial)
     /// Brackets are stripped from each segment.
     /// </summary>
     public static System.Collections.Generic.List<string> GetQualifierParts(string textBeforeCursor)
@@ -79,6 +89,10 @@ internal static class SqlCompletionContext
                 continue;
             }
             if (c == ']') { inBracket = true; i--; continue; }
+            // An unclosed '[' is the partial being typed ("[Ord"), not a boundary. Without this the scan stops
+            // there, "[MyDb].[dbo].[Ord" reports no qualifiers at all, and the list is the bare FROM list
+            // instead of that database's tables — the bracketed form of the same context, answered differently.
+            if (c == '[') { i--; continue; }
             if (char.IsLetterOrDigit(c) || c == '_' || c == '.' || c == '#' || c == '@') { i--; continue; }
             break;
         }

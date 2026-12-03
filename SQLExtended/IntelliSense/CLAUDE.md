@@ -430,6 +430,44 @@ gets the columns from `AddMissingObjectColumns`, with NULLs until the next full 
 - `SynonymTarget.Parse` splits the name the way PARSENAME does. `SynonymTargetTests` pins it, because a wrong
   split looks columns up in the wrong place, and that just shows up as an empty list.
 
+## IntelliSense: cross-database names
+
+`MyDb.dbo.`, `MyDb..` and `SELECT o. FROM OtherDb.dbo.Orders o` were all recognised as the right context and
+still listed nothing. Every one of those branches only *starts* the database's load: `EnsureDatabaseLoaded` sets
+`LoadDatabaseAsync` going and returns false, and the full load reads every object, column, index and foreign key
+in that database — far longer than a keystroke. The empty list that arrived meanwhile is indistinguishable on
+screen from `OtherDb` having no tables, so the fix is one rule per form, each of which was silent on its own:
+
+- **The keystroke is answered by a direct read, and the load still runs.** `Cache/CrossDatabaseLookup.cs` reads
+  exactly what was asked for — one database's schema list, one schema's tables/views, or one table's columns —
+  through `SqlConnectionFactory.Create` with `InitialCatalog` switched by `ConnectionHelper.GetConnectionStringForDatabase`,
+  `CommandTimeout` 3 s. Success is memoised for 60 s and failure for 120 s, per connection key and database, so a
+  login that cannot read it is not retried on every character (the rule `SystemCatalogCache` follows). Waiting for
+  the full load instead would leave the list empty for seconds at the exact moment the user asked for it.
+- **An empty schema part means `dbo`.** `MyDb..Orders` is `MyDb.dbo.Orders`; filtering the object list on the empty
+  string matched no schema and produced the same empty list. `SqlCompletionContext.ResolveSchemaPart`.
+- **An unclosed bracket is the partial being typed, not a boundary.** `GetQualifierParts` scanned back to the `[`
+  of `[Ord` and stopped, so `[OtherDb].[dbo].[Ord` reported no qualifiers at all and offered the bare `FROM` names
+  instead of that database's tables — the bracketed spelling of the same context, answered differently. The scan now
+  steps over a `[` it is not inside of; a token that is only an unclosed bracket (`FROM [My Ta`) still yields none.
+- **`OtherDb.` offers that database's schemas with `dbo` first** (sortText `schema_0_…`), because `dbo` is what an
+  unqualified name resolves to and alphabetical order buried it behind every `app`/`archive` schema. `sys` and
+  `INFORMATION_SCHEMA` are added from `SystemCatalogCache.SystemSchemas`, since they own no cached object.
+- **A cross-database alias needs nothing new in `AliasResolver`.** `TableReference.Database`/`Schema` already come
+  from ScriptDom's `DatabaseIdentifier`/`SchemaIdentifier`, so `o.` reaches `GetColumnsWithFlags` with
+  `database = OtherDb`; when the cache has no columns for it, the direct read answers before the empty list is
+  returned. `(PK)`/`(FK)` flags are missing until the cache has the table — the same trade the `sys.` fallback takes.
+- **The direct read is shaped like the cache's own**, or the same table would list differently depending on which
+  path answered: objects restricted to `U`/`V`/`SN` with `is_ms_shipped = 0`, columns read from `sys.columns` joined
+  to `sys.types` on `user_type_id` and formatted with `SchemaCacheLoader.FormatDataType`, so widths match.
+
+`Cache/CrossDatabaseSql.cs` holds the three statements, free of SqlClient so the test project links it, the same
+split `SystemCatalogSql.cs` exists for: `CrossDatabaseSqlTests` parses each one with ScriptDom and pins the
+`is_ms_shipped` filter and the `sys.objects`-based schema test. A query that drops its schema predicate still
+parses and returns another schema's tables — the quiet version of the failure being fixed. **None of the direct
+queries have been run against a live instance**; linked servers are unchanged and still go through
+`LinkedServerCache` for the four-part form.
+
 ## IntelliSense: linked servers
 
 `Cache/LinkedServerCache.cs` holds three levels, and the `LinkedServerCompletion` setting (Off / Names / Databases /
