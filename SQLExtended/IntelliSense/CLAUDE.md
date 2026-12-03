@@ -192,12 +192,27 @@ The ladder, first match wins, lower rank listed first:
 - **Rank 7 sits below the hump rule on purpose.** Every subsequence match is a looser claim than a hump match
   (`PL` starts each word; `PLT` merely appears in order), so keeping them in one rank would let the weaker
   match sort above the stronger one. It also means turning humps off does not silently promote subsequences.
-- **Three guards, each for a match that looks like a false positive on screen.** The typed text must be at
-  least **3** characters (`pr` matches half the catalog); the **first** character must be the candidate's first
-  (`ist` must not find `ProductList` — an anchorless scan matches nearly everything); and the match must land
-  within `typed × 2 + 2` characters (`abc` must not find `AxxxxxxxxBxC` is the *inverse*: a budget that stops a
-  three-letter word matching a forty-character identifier). The budget is measured on the *end* position of the
-  match, so the skipped characters between hits are what it bounds.
+- **Two guards reject, the rest rank.** The typed text must be at least **3** characters (`pr` matches half
+  the catalog), and the **first** character must be the candidate's first (`ist` must not find `ProductList`
+  — an anchorless scan matches nearly everything). Everything else feeds a score: +24 for the anchored first
+  character, +12 for a word start (after `_`, after a digit, or a hump), +8 for an adjacency, −1 per skipped
+  character up to −10. Below `typed × 4` the match is dropped — roughly, every character has to have bought
+  a word start or an adjacency rather than merely an appearance.
+- **The score replaced a hard cap on the matched span, and the cap was the bug.** It read
+  `span ≤ typed × 2 + 2`, which is right for `ProductList` and wrong for the catalog: `bprm` against
+  `BS_ProductReleaseMapping` consumes 18 characters against a budget of 10, and a long identifier is exactly
+  where a person abbreviates. The four tables `bprm` matches now all match; the cap rejected three of them.
+- **The score is also the only thing that can order them, and the list is now sorted by rank first.** Every
+  subsequence match shares rank 7, so without a secondary value the answer to a fuzzy search is the same
+  rows in alphabetical order — which reads as "the ranking does nothing". `MatchScore.Quality` carries it and
+  `UpdateCompletionListAsync` orders by rank, then quality, then `SortText`; equal rank and quality still come
+  back alphabetically, so a plain prefix search looks unchanged. For `bprm`: `BS_ProductReleaseMapping` first
+  (rank 6 — its letters land on the initials `B…P…R…M`, so the hump rule owns it), then
+  `BS_ProductMappingPORConfig` (49 — `p` and `r` adjacent, `m` five characters later), then
+  `BS_ProductHierarchyMapping` (44), then `BS_SpecFeatureProcessorIdMapping` (16).
+- **An uppercase letter after a lowercase one is a word start**, so `abc` scores higher against
+  `AxxxxxxxxBxC` (39) than against `aXbXc` (22) — the letters land on humps in the first. "The letters are far
+  apart" is not the same claim as "the match is weak" once humps count, and `SubsequenceMatchTests` pins it.
 - **Case is folded with `char.ToUpperInvariant`, not `OrdinalIgnoreCase`**, because the scan compares one
   character at a time and needs the invariant fold, not culture-sensitive collation. SQL identifiers are
   ASCII in practice; the invariant fold is what keeps `İ`/`i` from behaving differently per machine.
@@ -211,9 +226,9 @@ The ladder, first match wins, lower rank listed first:
   characters in and still no list — is the common one; off restores the previous ladder exactly, leaving the
   "nothing matched, dismiss" path as it was.
 
-`SubsequenceMatchTests` pins the rules and the guards' boundaries (`ordt` inside the budget, `pr` under the
-minimum, `ist` unanchored, `abc` past the budget) plus one item: the camel rule stays stricter than this one,
-so `PL` and `prolist` are not the same claim.
+`SubsequenceMatchTests` pins the rules, the two guards' boundaries (`pr` under the minimum, `ist` unanchored),
+the four `bprm` tables and the order the weights put them in, and one item: the camel rule stays stricter
+than this one, so `PL` and `prolist` are not the same claim.
 
 ## IntelliSense: recasing while typing edits *after* the keystroke, not during it
 

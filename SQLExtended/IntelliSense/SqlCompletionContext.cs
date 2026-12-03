@@ -165,36 +165,59 @@ internal static class SqlCompletionContext
     /// <summary>Shortest typed text that may match by skipping characters ("pro" is already a prefix).</summary>
     private const int SubsequenceMinTypedLength = 3;
 
+    /// <summary>Score a match must reach per typed character, or it is treated as no match at all.</summary>
+    private const int SubsequenceMinQualityPerCharacter = 4;
+
+    // Weights of the quality score. A match at the candidate's first character, at a word boundary, or
+    // immediately after the previous one is what a person means by "this is the name I was typing"; a gap is
+    // what they mean by "it is only in there somewhere". Ordering by the score is what makes the difference
+    // visible, since every subsequence match shares one rank.
+    private const int SubsequenceAnchoredBonus = 24;
+    private const int SubsequenceWordStartBonus = 12;
+    private const int SubsequenceConsecutiveBonus = 8;
+    private const int SubsequenceMaxGapPenalty = 10;
+
     /// <summary>
     /// True when <paramref name="typedText"/> occurs inside <paramref name="candidateName"/> as a
     /// <b>subsequence</b> — its characters in order, but with characters left out: <c>prolist</c> matches
     /// <c>ProductList</c>, which is neither a prefix nor a substring. Typing every character of a long name
     /// is the case this exists for.
     /// </summary>
+    public static bool IsSubsequenceMatch(string typedText, string candidateName)
+        => MatchSubsequence(typedText, candidateName) > 0;
+
+    /// <summary>
+    /// Scores <paramref name="typedText"/> as a subsequence of <paramref name="candidateName"/>: 0 when it is
+    /// not one (or is a poor enough one to be noise), otherwise higher for a match that starts the name, lands
+    /// on word boundaries and keeps its characters together.
+    /// </summary>
     /// <remarks>
-    /// <para>Three guards keep it from becoming the rule that matches everything, which on screen is a list
-    /// that no longer narrows:</para>
-    /// <list type="bullet">
-    /// <item>at least three characters typed — two letters are a subsequence of most of the list;</item>
-    /// <item>the first typed character must be the candidate's first. Unanchored, <c>ist</c> matches
-    /// <c>ProductList</c>, and every short word matches a page of names;</item>
-    /// <item>the matched span (first to last matched character) may not exceed twice the typed length plus
-    /// two, so a three-letter word cannot reach across a forty-character identifier.</item>
-    /// </list>
+    /// <para>The score replaced a hard cap on the matched span. The cap was <c>typed × 2 + 2</c>, which rejects
+    /// exactly the names this rule exists for: <c>bprm</c> against <c>BS_ProductReleaseMapping</c> consumes 18
+    /// characters against a budget of 10, and a long identifier is where a person abbreviates instead of
+    /// typing every character. The span is now priced into the score instead of disqualifying the match.</para>
+    /// <para>Two guards remain, because they reject a match rather than rank it: at least three characters
+    /// typed (two letters are a subsequence of most of the list), and the first typed character must be the
+    /// candidate's first — unanchored, <c>ist</c> finds <c>ProductList</c> and every short word finds a page of
+    /// names. Below <see cref="SubsequenceMinQualityPerCharacter"/> the match is dropped: roughly, a character
+    /// must have bought a word start or an adjacency, not merely an appearance.</para>
     /// <para>Deliberately case-insensitive character by character rather than hump-aware: the hump rule is
     /// <see cref="IsCamelCaseMatch"/> and ranks above this one, because "pl" meaning ProductList is a stronger
     /// signal than the same letters happening to appear in order.</para>
     /// </remarks>
-    public static bool IsSubsequenceMatch(string typedText, string candidateName)
+    public static int MatchSubsequence(string typedText, string candidateName)
     {
         if (string.IsNullOrEmpty(typedText) || string.IsNullOrEmpty(candidateName))
-            return false;
+            return 0;
         if (typedText.Length < SubsequenceMinTypedLength || candidateName.Length < typedText.Length)
-            return false;
+            return 0;
         if (char.ToUpperInvariant(typedText[0]) != char.ToUpperInvariant(candidateName[0]))
-            return false;
+            return 0;
 
+        int score = 0;
         int candidateIdx = 0;
+        int previousMatch = -1;
+
         for (int i = 0; i < typedText.Length; i++)
         {
             char target = char.ToUpperInvariant(typedText[i]);
@@ -202,21 +225,46 @@ internal static class SqlCompletionContext
 
             while (candidateIdx < candidateName.Length)
             {
+                int index = candidateIdx;
                 char c = candidateName[candidateIdx];
                 candidateIdx++;
 
-                if (char.ToUpperInvariant(c) == target)
+                if (char.ToUpperInvariant(c) != target)
+                    continue;
+
+                found = true;
+                if (previousMatch < 0)
                 {
-                    found = true;
-                    break;
+                    score += SubsequenceAnchoredBonus;
                 }
+                else
+                {
+                    if (index == previousMatch + 1)
+                        score += SubsequenceConsecutiveBonus;
+                    if (IsWordStart(candidateName, index))
+                        score += SubsequenceWordStartBonus;
+
+                    int gap = index - previousMatch - 1;
+                    score -= gap > SubsequenceMaxGapPenalty ? SubsequenceMaxGapPenalty : gap;
+                }
+
+                previousMatch = index;
+                break;
             }
 
-            if (!found) return false;
+            if (!found) return 0;
         }
 
-        // candidateIdx is now one past the last character consumed: the span the match covers, from the
-        // candidate's first character because that is where the first typed character had to land.
-        return candidateIdx <= (typedText.Length * 2) + 2;
+        return score >= typedText.Length * SubsequenceMinQualityPerCharacter ? score : 0;
+    }
+
+    /// <summary>True at the first character of a word: the start, after an underscore or digit, or a hump.</summary>
+    private static bool IsWordStart(string name, int index)
+    {
+        if (index <= 0)
+            return true;
+
+        char previous = name[index - 1];
+        return previous == '_' || char.IsDigit(previous) || (char.IsUpper(name[index]) && !char.IsUpper(previous));
     }
 }

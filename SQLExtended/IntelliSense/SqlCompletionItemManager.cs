@@ -74,28 +74,28 @@ internal sealed class SqlCompletionItemManager : IAsyncCompletionItemManager
                 UpdateSelectionHint.SoftSelected, centerSelection: false, uniqueItem: null));
         }
 
-        // Pick the best-ranked item (lowest rank; tiebreak by sortText)
-        int bestIdx = 0;
-        for (int i = 1; i < scored.Count; i++)
-        {
-            int cmp = scored[i].Score.Rank.CompareTo(scored[bestIdx].Score.Rank);
-            if (cmp < 0 || (cmp == 0 && string.Compare(
-                scored[i].Item.SortText ?? scored[i].Item.DisplayText,
-                scored[bestIdx].Item.SortText ?? scored[bestIdx].Item.DisplayText,
-                StringComparison.OrdinalIgnoreCase) < 0))
-            {
-                bestIdx = i;
-            }
-        }
+        // Order by rank, then by the quality of the match, then alphabetically. Before this, the list kept the
+        // alphabetical order it started in and only the selection respected the rank: a fuzzy search answered
+        // with the same rows in catalog order, which reads as "the ranking does not do anything". Items of the
+        // same rank and quality still come back alphabetically, so a plain prefix search looks unchanged.
+        var ordered = scored
+            .OrderBy(x => x.Score.Rank)
+            .ThenByDescending(x => x.Score.Quality)
+            .ThenBy(x => x.Item.SortText ?? x.Item.DisplayText, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
-        var filtered = scored
+        // The best item is now the first one; the comparison that used to live here would have to agree with
+        // the ordering above or the list and the selection would name different items.
+        int bestIdx = 0;
+
+        var filtered = ordered
             .Select(x => new CompletionItemWithHighlight(x.Item))
             .ToImmutableArray();
 
         // Hard-select only when the user has typed the start of the best item's name. With nothing typed, or when
         // the best item merely contains the typed text (FROM inside DATEFROMPARTS, issue #11), soft-select so
         // finishing the word with Space does not accept it.
-        var best = scored[bestIdx].Item;
+        var best = ordered[bestIdx].Item;
         var hint = CompletionCommitRules.IsWordStartMatch(typedText, best.DisplayText, best.FilterText)
             ? UpdateSelectionHint.Selected
             : UpdateSelectionHint.SoftSelected;
@@ -109,6 +109,7 @@ internal sealed class SqlCompletionItemManager : IAsyncCompletionItemManager
     {
         public bool Matched;
         public int Rank; // lower is better
+        public int Quality; // higher is better, only set where a rank holds more than one kind of match
     }
 
     /// <summary>
@@ -164,12 +165,19 @@ internal sealed class SqlCompletionItemManager : IAsyncCompletionItemManager
             return new MatchScore { Matched = true, Rank = 6 };
 
         // 7: subsequence — every typed character appears in the name, in order, with characters skipped
-        // between them ("prolist" → ProductList, "cstmr" → Customer). The loosest rule in the list, so it
-        // ranks below the hump rule and below everything else; the guards that keep it from matching half the
-        // catalogue live in SqlCompletionContext.IsSubsequenceMatch. Best-effort (soft) selection only, so
+        // between them ("prolist" → ProductList, "bprm" → BS_ProductReleaseMapping). The loosest rule in the
+        // list, so it ranks below the hump rule and below everything else. Every item it admits shares this
+        // rank, so the score it returns orders them among themselves: a match that starts the name, lands on
+        // word boundaries and keeps its characters together beats one whose letters are merely present. That
+        // ordering is what the caller sorts by — without it, the four tables "bprm" matches would come back
+        // alphabetically, which is not an answer to a fuzzy search. Best-effort (soft) selection only, so
         // Space cannot commit a name the user has not actually started typing.
-        if (fuzzy && SqlCompletionContext.IsSubsequenceMatch(typed, primaryName))
-            return new MatchScore { Matched = true, Rank = 7 };
+        if (fuzzy)
+        {
+            int quality = SqlCompletionContext.MatchSubsequence(typed, primaryName);
+            if (quality > 0)
+                return new MatchScore { Matched = true, Rank = 7, Quality = quality };
+        }
 
         return new MatchScore { Matched = false };
     }
