@@ -161,4 +161,62 @@ internal static class SqlCompletionContext
 
         return true;
     }
+
+    /// <summary>Shortest typed text that may match by skipping characters ("pro" is already a prefix).</summary>
+    private const int SubsequenceMinTypedLength = 3;
+
+    /// <summary>
+    /// True when <paramref name="typedText"/> occurs inside <paramref name="candidateName"/> as a
+    /// <b>subsequence</b> — its characters in order, but with characters left out: <c>prolist</c> matches
+    /// <c>ProductList</c>, which is neither a prefix nor a substring. Typing every character of a long name
+    /// is the case this exists for.
+    /// </summary>
+    /// <remarks>
+    /// <para>Three guards keep it from becoming the rule that matches everything, which on screen is a list
+    /// that no longer narrows:</para>
+    /// <list type="bullet">
+    /// <item>at least three characters typed — two letters are a subsequence of most of the list;</item>
+    /// <item>the first typed character must be the candidate's first. Unanchored, <c>ist</c> matches
+    /// <c>ProductList</c>, and every short word matches a page of names;</item>
+    /// <item>the matched span (first to last matched character) may not exceed twice the typed length plus
+    /// two, so a three-letter word cannot reach across a forty-character identifier.</item>
+    /// </list>
+    /// <para>Deliberately case-insensitive character by character rather than hump-aware: the hump rule is
+    /// <see cref="IsCamelCaseMatch"/> and ranks above this one, because "pl" meaning ProductList is a stronger
+    /// signal than the same letters happening to appear in order.</para>
+    /// </remarks>
+    public static bool IsSubsequenceMatch(string typedText, string candidateName)
+    {
+        if (string.IsNullOrEmpty(typedText) || string.IsNullOrEmpty(candidateName))
+            return false;
+        if (typedText.Length < SubsequenceMinTypedLength || candidateName.Length < typedText.Length)
+            return false;
+        if (char.ToUpperInvariant(typedText[0]) != char.ToUpperInvariant(candidateName[0]))
+            return false;
+
+        int candidateIdx = 0;
+        for (int i = 0; i < typedText.Length; i++)
+        {
+            char target = char.ToUpperInvariant(typedText[i]);
+            bool found = false;
+
+            while (candidateIdx < candidateName.Length)
+            {
+                char c = candidateName[candidateIdx];
+                candidateIdx++;
+
+                if (char.ToUpperInvariant(c) == target)
+                {
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) return false;
+        }
+
+        // candidateIdx is now one past the last character consumed: the span the match covers, from the
+        // candidate's first character because that is where the first typed character had to land.
+        return candidateIdx <= (typedText.Length * 2) + 2;
+    }
 }

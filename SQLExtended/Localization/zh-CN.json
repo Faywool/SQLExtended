@@ -821,6 +821,7 @@
   "L_With_the_cursor_straight_after_a_or_alias_bf067937": "当光标紧跟在 SELECT 列表中的 * 或 alias.* 之后时，按 Tab 会将其替换为各列，每列都带上所属表的别名前缀，并会为没有别名的表补一个别名。布局按格式化程序的列和逗号设置生成。需要已加载架构缓存；COUNT(*) 绝不会被改动。",
   "L_Matching_5150558e": "匹配",
   "L_CamelCase_matching_e_g_OD_matches_OrderDet_50044f8a": "CamelCase 匹配（例如 OD 可匹配 OrderDetails）",
+  "L_Fuzzy_matching_e_g_prolist_matches_Product_a8c4e309": "模糊匹配（例如 prolist 可匹配 ProductList）",
   "L_Display_574ff9b0": "显示",
   "L_Show_column_type_info_in_completion_detail_cc51c9ad": "在补全详细信息中显示列类型信息",
   "L_Show_row_counts_for_tables_views_3b6961ef": "显示表/视图的行数",

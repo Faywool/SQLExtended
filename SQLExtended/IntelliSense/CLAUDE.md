@@ -154,10 +154,11 @@ innocent is a wrong answer delivered confidently, and it costs the whole diagnos
   is a `return default` from `InitializeCompletion` when the applicable span is empty and the trigger is not
   an explicit Ctrl+Space. `ColumnAfterDot` is exempt: that list opened because the user typed `.`, which is
   not a keyword trigger and not what the checkbox names.
-- **`CamelCaseMatching` ranks last (6), below every exact and substring rule.** `IsCamelCaseMatch` had been
+- **`CamelCaseMatching` ranks 6, below every exact and substring rule.** `IsCamelCaseMatch` had been
   sitting in `SqlCompletionContext` unreferenced, so nothing had ever called it — `CamelCaseMatchTests`
   pins it now. Every item it admits is one the five rules above already rejected, so turning it on can only
   add to the bottom of the list; turning it off leaves the "nothing matched, dismiss" path exactly as it was.
+- **`FuzzyMatching` ranks 7, below the hump rule** — see "matching characters that were not typed" below.
 - **The display settings are read once per session, on the UI thread.** `SqlCompletionSource` captures the
   settings object in `InitializeCompletion` and the background phases read that copy, because
   `GetCompletionContextAsync` — where the items and their suffixes are built — is a worker thread and
@@ -166,6 +167,53 @@ innocent is a wrong answer delivered confidently, and it costs the whole diagnos
   those are not type information, and they are what people scan the line for.
 
 A dialog that shows a switch which does nothing is indistinguishable from the feature behind it being broken.
+
+## IntelliSense: matching characters that were not typed
+
+`SqlCompletionItemManager.Score` is the whole filter, and it is ours: the MEF part claims the `SQL` content type
+`[Order(Before = "default")]`, so the shell's own item manager never runs and a rule missing here is a table
+missing from the list, with nothing on screen naming the rule. It used to answer only exact, prefix and
+substring, so `prolist` for `ProductList` matched **nothing** — not a short list, the "nothing matched" path
+that dismisses the session, which reads as completion being broken rather than as a rule being strict.
+
+The ladder, first match wins, lower rank listed first:
+
+| Rank | Rule | `ProductList` reached by |
+|------|------|--------------------------|
+| 0 | display text exactly | `ProductList` |
+| 1 | primary name exactly (after the last `.`) | `b.ProductList` → `ProductList` |
+| 2 | display text prefix | `Prod` |
+| 3 | primary name prefix | `b.Prod` |
+| 4 | primary name substring | `list`, `uctLi` |
+| 5 | any `filterText` substring | `[ProductList]`, a snippet body |
+| 6 | camel humps — `CamelCaseMatching` | `PL` |
+| 7 | **subsequence** — `FuzzyMatching` | `prolist`, `prl`, `prdct` |
+
+- **Rank 7 sits below the hump rule on purpose.** Every subsequence match is a looser claim than a hump match
+  (`PL` starts each word; `PLT` merely appears in order), so keeping them in one rank would let the weaker
+  match sort above the stronger one. It also means turning humps off does not silently promote subsequences.
+- **Three guards, each for a match that looks like a false positive on screen.** The typed text must be at
+  least **3** characters (`pr` matches half the catalog); the **first** character must be the candidate's first
+  (`ist` must not find `ProductList` — an anchorless scan matches nearly everything); and the match must land
+  within `typed × 2 + 2` characters (`abc` must not find `AxxxxxxxxBxC` is the *inverse*: a budget that stops a
+  three-letter word matching a forty-character identifier). The budget is measured on the *end* position of the
+  match, so the skipped characters between hits are what it bounds.
+- **Case is folded with `char.ToUpperInvariant`, not `OrdinalIgnoreCase`**, because the scan compares one
+  character at a time and needs the invariant fold, not culture-sensitive collation. SQL identifiers are
+  ASCII in practice; the invariant fold is what keeps `İ`/`i` from behaving differently per machine.
+- **It is a subsequence, not edit distance.** Levenshtein would make `ProdutcLis` match, but it cannot be
+  evaluated in one forward scan over an item list built per keystroke, and a transposition match is a
+  *typo* correction — a different feature with a different cost.
+- **Soft selection only.** Rank 7 is not a word-start match, so `CompletionCommitRules` keeps it out of the
+  hard-selected slot and Space cannot commit it; Tab and Enter still can. Committing a subsequence match over
+  a word the user typed in full is how `DELETE FROM` + Space became `DELETE DATEFROMPARTS` (issue #11).
+- **On by default** (`SQLExtendedSettings.FuzzyMatching`), because the failure it removes — a name four
+  characters in and still no list — is the common one; off restores the previous ladder exactly, leaving the
+  "nothing matched, dismiss" path as it was.
+
+`SubsequenceMatchTests` pins the rules and the guards' boundaries (`ordt` inside the budget, `pr` under the
+minimum, `ist` unanchored, `abc` past the budget) plus one item: the camel rule stays stricter than this one,
+so `PL` and `prolist` are not the same claim.
 
 ## IntelliSense: recasing while typing edits *after* the keystroke, not during it
 

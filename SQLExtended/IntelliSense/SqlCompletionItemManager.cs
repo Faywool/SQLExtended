@@ -55,10 +55,11 @@ internal sealed class SqlCompletionItemManager : IAsyncCompletionItemManager
         // SQLExtendedSettings.Current must not be faulted in (Diagnostics/CLAUDE.md) - it cannot be here,
         // because SqlCompletionSource.InitializeCompletion read it on the UI thread to open this session.
         bool camelCase = Settings.SQLExtendedSettings.Current.CamelCaseMatching;
+        bool fuzzy = Settings.SQLExtendedSettings.Current.FuzzyMatching;
 
         // Score every item against the typed text
         var scored = data.InitialSortedItemList
-            .Select(item => new { Item = item, Score = Score(item, typedText, camelCase) })
+            .Select(item => new { Item = item, Score = Score(item, typedText, camelCase, fuzzy) })
             .Where(x => x.Score.Matched)
             .ToList();
 
@@ -112,9 +113,10 @@ internal sealed class SqlCompletionItemManager : IAsyncCompletionItemManager
 
     /// <summary>
     /// Ranks an item against typed text. Lower rank wins.
-    /// Exact name match beats prefix match beats substring match beats a camelCase hump match.
+    /// Exact name match beats prefix match beats substring match beats a camelCase hump match beats a
+    /// subsequence match (characters typed in order, some skipped: "prolist" → ProductList).
     /// </summary>
-    private static MatchScore Score(CompletionItem item, string typed, bool camelCase)
+    private static MatchScore Score(CompletionItem item, string typed, bool camelCase, bool fuzzy)
     {
         // Empty query — everything matches, keep original sort order
         if (string.IsNullOrEmpty(typed))
@@ -160,6 +162,14 @@ internal sealed class SqlCompletionItemManager : IAsyncCompletionItemManager
         // who did not ask for hump matching.
         if (camelCase && SqlCompletionContext.IsCamelCaseMatch(typed, primaryName))
             return new MatchScore { Matched = true, Rank = 6 };
+
+        // 7: subsequence — every typed character appears in the name, in order, with characters skipped
+        // between them ("prolist" → ProductList, "cstmr" → Customer). The loosest rule in the list, so it
+        // ranks below the hump rule and below everything else; the guards that keep it from matching half the
+        // catalogue live in SqlCompletionContext.IsSubsequenceMatch. Best-effort (soft) selection only, so
+        // Space cannot commit a name the user has not actually started typing.
+        if (fuzzy && SqlCompletionContext.IsSubsequenceMatch(typed, primaryName))
+            return new MatchScore { Matched = true, Rank = 7 };
 
         return new MatchScore { Matched = false };
     }

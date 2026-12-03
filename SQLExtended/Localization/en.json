@@ -821,6 +821,7 @@
   "L_With_the_cursor_straight_after_a_or_alias_bf067937": "With the cursor straight after a * or alias.* in a SELECT list, Tab replaces it with the columns, each prefixed with its table's alias, and gives a table without an alias one. Laid out by the formatter's column and comma settings. Needs the schema cache loaded; COUNT(*) is never touched.",
   "L_Matching_5150558e": "Matching",
   "L_CamelCase_matching_e_g_OD_matches_OrderDet_50044f8a": "CamelCase matching (e.g., OD matches OrderDetails)",
+  "L_Fuzzy_matching_e_g_prolist_matches_Product_a8c4e309": "Fuzzy matching (e.g., prolist matches ProductList)",
   "L_Display_574ff9b0": "Display",
   "L_Show_column_type_info_in_completion_detail_cc51c9ad": "Show column type info in completion details",
   "L_Show_row_counts_for_tables_views_3b6961ef": "Show row counts for tables/views",

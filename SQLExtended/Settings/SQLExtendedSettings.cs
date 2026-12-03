@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using System;
 using System.Collections.Generic;
@@ -31,6 +31,14 @@ public sealed class SQLExtendedSettings
     public bool IntelliSenseEnabled { get; set; } = true;
     public bool SuppressBuiltInIntelliSense { get; set; } = false;
     public bool CamelCaseMatching { get; set; } = true;
+
+    /// <summary>
+    /// Rank items whose name contains the typed characters in order, with characters skipped: "prolist"
+    /// matches ProductList. On by default because typing a long identifier in full and watching the list
+    /// dismiss is the commonest complaint about the matcher; it ranks last, so it only ever adds items below
+    /// the exact, prefix, substring and camel-hump matches.
+    /// </summary>
+    public bool FuzzyMatching { get; set; } = true;
     public bool ShowColumnTypeInfo { get; set; } = true;
     public bool ShowRowCounts { get; set; } = true;
     public bool AutoTriggerAfterKeyword { get; set; } = true;

@@ -32,9 +32,11 @@ are decisions, not a backlog.
 The editor already has formatting, qualification, alignment, snippets, completion and signature help. What
 it lacks is the part that makes completion feel native rather than approximate.
 
-- **Ranking and filtering of suggestions.** Today the list comes back in catalog order. Order by: exact
-  prefix match, then prefix, then substring; recently used; then table-alias-owned columns before others.
-  Add a filter-as-you-type box and make `Ctrl+Space` re-open with the broader set.
+- **Ranking and filtering of suggestions.** The ladder shipped: exact, prefix, substring, then camel humps
+  (`CamelCaseMatching`) and character subsequences (`FuzzyMatching`, so `prolist` reaches `ProductList`), each
+  with a rank of its own in `SqlCompletionItemManager`. What is still missing is the part that needs usage
+  data rather than name shape: **recently used first**, and a **filter-as-you-type box** on the list, with
+  `Ctrl+Space` re-opening a broader set instead of the context's own list.
   **Size: M.**
 - **JOIN awareness.** In `FROM a JOIN `, offer only tables that have a foreign key either way against the
   tables already in scope (from the cache's FK metadata), then insert the `ON` clause. This is the single

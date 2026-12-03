@@ -1,4 +1,4 @@
-﻿<Window x:Class="SQLExtended.Settings.SQLExtendedSettingsDialog"
+<Window x:Class="SQLExtended.Settings.SQLExtendedSettingsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:SQLExtended.Localization"
@@ -271,6 +271,8 @@
 
                         <CheckBox x:Name="ChkCamelCase" Content="{loc:Loc L_CamelCase_matching_e_g_OD_matches_OrderDet_50044f8a}"
                                   Style="{StaticResource DarkCheck}"/>
+                        <CheckBox x:Name="ChkFuzzyMatch" Content="{loc:Loc L_Fuzzy_matching_e_g_prolist_matches_Product_a8c4e309}"
+                                  Style="{StaticResource DarkCheck}" Margin="0,4,0,0"/>
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Display_574ff9b0}"/>
 
