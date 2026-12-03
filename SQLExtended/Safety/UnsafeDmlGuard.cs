@@ -4,6 +4,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using SQLExtended.Diagnostics;
+using SQLExtended.History;
 using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
@@ -79,6 +80,12 @@ internal static class UnsafeDmlGuard
         catch (Exception ex)
         {
             SQLExtendedLog.Error(Source, "Check failed; execution allowed", ex);
+        }
+        finally
+        {
+            // The one place the history records an execution, and only for a run that actually happens: an execution the
+            // guard cancelled is not a revision. CaptureBeforeExecute is a no-op when tab history is off, and fails open.
+            if (!cancelDefault) ExecutionCapture.CaptureBeforeExecute();
         }
     }
 

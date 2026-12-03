@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable"
               xmlns:xs="http://www.w3.org/2001/XMLSchema">
 
@@ -684,6 +684,10 @@
     </CommandPlacement>
     <!-- Toolbar: Format SQL button -->
     <CommandPlacement guid="guidSsmsSchemaViewerCmdSet" id="FormatSqlCommandId" priority="0x0200">
+      <Parent guid="guidSsmsSchemaViewerCmdSet" id="ToolbarCommandsGroup"/>
+    </CommandPlacement>
+    <!-- Toolbar: SQL History button. The Button itself is defined once (under SQLExtendedSearchGroup); this is what puts it on the toolbar. -->
+    <CommandPlacement guid="guidSsmsSchemaViewerCmdSet" id="SqlHistoryCommandId" priority="0x0300">
       <Parent guid="guidSsmsSchemaViewerCmdSet" id="ToolbarCommandsGroup"/>
     </CommandPlacement>
 

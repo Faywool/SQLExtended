@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="SQLExtended.History.SqlHistoryControl"
+<UserControl x:Class="SQLExtended.History.SqlHistoryControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sqlxtheme="clr-namespace:SQLExtended.Theme"
              xmlns:loc="clr-namespace:SQLExtended.Localization"
@@ -72,6 +72,14 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <!-- The column strip above the list. Widths are the same literals the item template uses, so the two line up. -->
+        <Style x:Key="HistoryColumnHeader" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SqlxTextSubtle}"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
         </Style>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -148,63 +156,125 @@
                 <RowDefinition Height="3*" MinHeight="80"/>
             </Grid.RowDefinitions>
 
-            <ListBox x:Name="ResultsList"
-                     Grid.Row="0"
-                     Background="{DynamicResource SqlxSurface}"
-                     BorderBrush="{DynamicResource SqlxBorderSubtle}"
-                     BorderThickness="1"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     ItemContainerStyle="{StaticResource HistoryItem}"
-                     SelectionChanged="ResultsList_SelectionChanged"
-                     MouseDoubleClick="ResultsList_MouseDoubleClick">
-                <ListBox.ContextMenu>
-                    <ContextMenu Background="{DynamicResource SqlxSurfaceRaised}" Foreground="{DynamicResource SqlxText}" BorderBrush="{DynamicResource SqlxBorderStrong}">
-                        <MenuItem Header="{loc:Loc History_OpenInNewWindow}" Click="OpenInNewWindow_Click"/>
-                        <MenuItem Header="{loc:Loc History_CopyToClipboard}" Click="CopyText_Click"/>
-                        <Separator/>
-                        <MenuItem Header="{loc:Loc History_Delete}" Click="Delete_Click"/>
-                    </ContextMenu>
-                </ListBox.ContextMenu>
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
+            <Grid Grid.Row="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
 
-                            <TextBlock Grid.Row="0" Grid.Column="0"
-                                       Text="{Binding TimeDisplay}"
-                                       Foreground="{DynamicResource SqlxHeading}" FontSize="11"
-                                       FontFamily="Cascadia Code, Consolas, Courier New"
-                                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <Grid Grid.Row="0" Margin="8,0,8,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="130"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="96"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{loc:Loc L_Server_cb0cb170}" Style="{StaticResource HistoryColumnHeader}"/>
+                    <TextBlock Grid.Column="1" Text="{loc:Loc L_Script_ee6d6afa}" Style="{StaticResource HistoryColumnHeader}"/>
+                    <TextBlock Grid.Column="2" Text="{loc:Loc L_Time_6c82e6dd}" Style="{StaticResource HistoryColumnHeader}"
+                               HorizontalAlignment="Right"/>
+                </Grid>
 
-                            <TextBlock Grid.Row="0" Grid.Column="1"
-                                       Text="{Binding DocumentTitle}"
-                                       Foreground="{DynamicResource SqlxText}" FontSize="12"
-                                       FontWeight="SemiBold"
-                                       TextTrimming="CharacterEllipsis"/>
+                <ListBox x:Name="ResultsList"
+                         Grid.Row="1"
+                         Background="{DynamicResource SqlxSurface}"
+                         BorderBrush="{DynamicResource SqlxBorderSubtle}"
+                         BorderThickness="1"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ItemContainerStyle="{StaticResource HistoryItem}"
+                         SelectionChanged="ResultsList_SelectionChanged"
+                         MouseDoubleClick="ResultsList_MouseDoubleClick">
+                    <ListBox.ContextMenu>
+                        <ContextMenu Background="{DynamicResource SqlxSurfaceRaised}" Foreground="{DynamicResource SqlxText}" BorderBrush="{DynamicResource SqlxBorderStrong}">
+                            <MenuItem Header="{loc:Loc History_OpenInNewWindow}" Click="OpenInNewWindow_Click"/>
+                            <MenuItem Header="{loc:Loc History_CopyToClipboard}" Click="CopyText_Click"/>
+                            <Separator/>
+                            <MenuItem Header="{loc:Loc History_Delete}" Click="Delete_Click"/>
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <!-- An execution gets an accent bar down its left edge, so a run reads differently from an edit. -->
+                            <Border BorderThickness="2,0,0,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="BorderBrush" Value="Transparent"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsExecution}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource SqlxAccent}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Grid Margin="6,0,0,0">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="130"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="96"/>
+                                    </Grid.ColumnDefinitions>
 
-                            <TextBlock Grid.Row="0" Grid.Column="2"
-                                       Text="{Binding LengthDisplay}"
-                                       Foreground="{DynamicResource SqlxSynComment}" FontSize="11"
-                                       Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="0"
+                                               Text="{Binding ServerDisplay}"
+                                               Foreground="{DynamicResource SqlxHeading}" FontSize="11"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding ServerDisplay}"/>
 
-                            <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3"
-                                       Text="{Binding PreviewLine}"
-                                       Foreground="{DynamicResource SqlxTextMuted}" FontSize="11"
-                                       FontFamily="Cascadia Code, Consolas, Courier New"
-                                       Margin="0,2,0,0"
-                                       TextTrimming="CharacterEllipsis"/>
-                        </Grid>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
+                                    <TextBlock Grid.Row="0" Grid.Column="1"
+                                               Text="{Binding DocumentTitle}"
+                                               Foreground="{DynamicResource SqlxText}" FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Margin="4,0,4,0"
+                                               TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding DocumentTitle}"/>
+
+                                    <TextBlock Grid.Row="0" Grid.Column="2"
+                                               Text="{Binding TimeDisplay}"
+                                               Foreground="{DynamicResource SqlxHeading}" FontSize="11"
+                                               FontFamily="Cascadia Code, Consolas, Courier New"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"/>
+
+                                    <!-- The kind and revision of this row: "Edit #12", "Execution #13". -->
+                                    <TextBlock Grid.Row="1" Grid.Column="0"
+                                               Text="{Binding BadgeDisplay}"
+                                               FontSize="10"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource SqlxTextSubtle}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsExecution}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource SqlxAccent}"/>
+                                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+
+                                    <TextBlock Grid.Row="1" Grid.Column="1"
+                                               Text="{Binding PreviewLine}"
+                                               Foreground="{DynamicResource SqlxTextMuted}" FontSize="11"
+                                               FontFamily="Cascadia Code, Consolas, Courier New"
+                                               Margin="4,2,4,0"
+                                               TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding PreviewLine}"/>
+
+                                    <TextBlock Grid.Row="1" Grid.Column="2"
+                                               Text="{Binding LengthDisplay}"
+                                               Foreground="{DynamicResource SqlxSynComment}" FontSize="10"
+                                               HorizontalAlignment="Right"
+                                               Margin="0,2,0,0" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
 
             <GridSplitter Grid.Row="1"
                           Height="5"

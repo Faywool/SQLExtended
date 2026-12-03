@@ -1,182 +1,211 @@
 using EnvDTE;
 using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.History.Models;
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace SQLExtended.History;
 
 /// <summary>
-/// Polls all open DTE text documents every second, computes a hash of each, and once a
-/// document's text has been stable for the configured debounce interval, hands it to
-/// <see cref="HistoryService"/> for capture. Mirrors the polling pattern used by
-/// <see cref="DatabaseChangeMonitor"/>.
+/// Snapshots every open query window whose text changed, once every <see cref="HistoryService.SnapshotIntervalMs"/>.
 /// </summary>
+/// <remarks>
+/// The timer never touches a buffer itself: it marshals to the UI thread for the reads, because EnvDTE is
+/// apartment-bound, and then hashes and writes on a pool thread. An idle window costs one buffer read and one hash per
+/// tick and writes nothing — <see cref="HistoryService.Capture"/> compares the hash against the newest revision the
+/// store already holds. One scan is in flight at a time, so a slow disk cannot stack ticks into duplicate captures.
+/// </remarks>
 internal sealed class TabHistoryTracker : IDisposable
 {
+    private static readonly TimeSpan StartDelay = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// What the active window was connected to when it was last sampled, remembered against that window's script key.
+    /// <see cref="ConnectionHelper"/> can only report the connection of the active query window, so this is the only way
+    /// a background tab keeps a server — the same approach Environment Tabs takes.
+    /// </summary>
+    private readonly Dictionary<string, TabConnection> _connectionByScript = new(StringComparer.OrdinalIgnoreCase);
+
     private Timer _timer;
-    private readonly Dictionary<string, DocState> _docs = new(StringComparer.OrdinalIgnoreCase);
+    private int _scanning;
 
-    private const int TickIntervalMs = 1000;
-
-    private sealed class DocState
+    private sealed class TabConnection
     {
-        public string LastHash;
-        public DateTime LastChangedUtc;
-        public string LastSnappedHash;
-        public bool SeenInitial;
+        public string ConnectionKey { get; set; }
+        public string DatabaseName { get; set; }
+        public string ServerName { get; set; }
+    }
+
+    private sealed class CaptureRequest
+    {
+        public string DocumentPath { get; set; }
+        public string DocumentTitle { get; set; }
+        public string Text { get; set; }
+        public string ConnectionKey { get; set; }
+        public string DatabaseName { get; set; }
+        public string ServerName { get; set; }
     }
 
     public void Start()
     {
-        _timer = new Timer(Tick, null, TimeSpan.FromSeconds(3), TimeSpan.FromMilliseconds(TickIntervalMs));
+        _timer ??= new Timer(Tick, null, StartDelay, TimeSpan.FromMilliseconds(HistoryService.SnapshotIntervalMs));
     }
 
+    /// <summary>
+    /// One tick: read the open windows on the UI thread, hand the changed text to a pool thread. The guard stays held
+    /// until that thread is done, so a tick that outruns the interval is dropped rather than queued.
+    /// </summary>
     private void Tick(object state)
     {
+        if (Interlocked.CompareExchange(ref _scanning, 1, 0) != 0) return;
+
+        bool handedOff = false;
         try
         {
-            if (!HistoryService.Instance.IsInitialized) return;
-            var settings = HistoryService.Instance.Settings;
-            if (!settings.HistoryEnabled) return;
+            HistoryService service = HistoryService.Instance;
+            if (!service.IsInitialized || !service.Settings.HistoryEnabled) return;
 
+            var batch = new List<CaptureRequest>();
             ThreadHelper.JoinableTaskFactory.Run(async () =>
             {
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-                ScanDocumentsOnUiThread(settings.HistoryDebounceMs);
+                CollectOnUiThread(batch);
             });
+
+            if (batch.Count > 0)
+            {
+                // CaptureAll owns the guard from here: it hashes and writes off the UI thread and releases it when done.
+                handedOff = true;
+                Task.Run(() => CaptureAll(batch));
+            }
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[SQLExtended] TabHistoryTracker tick failed: {ex.Message}");
         }
+        finally
+        {
+            // Every exit that does not hand the batch to CaptureAll must release the guard, or the next tick is dropped
+            // for the rest of the session and history silently stops recording.
+            if (!handedOff) Interlocked.Exchange(ref _scanning, 0);
+        }
     }
 
-    private void ScanDocumentsOnUiThread(int debounceMs)
+    /// <summary>Hashes and writes one tick's captures. Runs on a pool thread; releases the scan guard when it is done.</summary>
+    private void CaptureAll(List<CaptureRequest> batch)
+    {
+        try
+        {
+            HistoryService service = HistoryService.Instance;
+            foreach (CaptureRequest request in batch)
+            {
+                service.Capture(request.DocumentPath, request.DocumentTitle, request.Text,
+                    request.ConnectionKey, request.DatabaseName, request.ServerName, HistorySnapshotKind.Edit);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SQLExtended] TabHistoryTracker capture failed: {ex.Message}");
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _scanning, 0);
+        }
+    }
+
+    /// <summary>UI thread only: reads every SQL window's buffer and remembers the active window's connection.</summary>
+    private void CollectOnUiThread(List<CaptureRequest> batch)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-
-        DTE2 dte;
-        try { dte = (DTE2)Package.GetGlobalService(typeof(DTE)); }
-        catch { return; }
+        var dte = (DTE2)Package.GetGlobalService(typeof(DTE));
         if (dte?.Documents == null) return;
 
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        string connectionKey = null;
-        string databaseName = null;
-        try { connectionKey = ConnectionHelper.GetActiveConnectionString(); } catch { }
-        try { databaseName = ConnectionHelper.GetCurrentDatabaseName(); } catch { }
+        SampleActiveConnection(dte);
 
-        foreach (Document doc in dte.Documents)
+        var open = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Document document in dte.Documents)
         {
-            string key;
-            string title;
-            string path;
-            string text;
+            if (!DocumentText.IsSqlDocument(document)) continue;
 
-            try
+            string documentPath = document.FullName;
+            string documentTitle = document.Name;
+            string scriptKey = ScriptIdentity.Key(documentPath, documentTitle);
+            open.Add(scriptKey);
+
+            if (!DocumentText.TryRead(document, out string text) || string.IsNullOrWhiteSpace(text)) continue;
+
+            _connectionByScript.TryGetValue(scriptKey, out TabConnection connection);
+            batch.Add(new CaptureRequest
             {
-                if (!IsSqlDocument(doc)) continue;
-
-                path = doc.FullName;
-                title = doc.Name;
-                key = !string.IsNullOrEmpty(path) ? "P:" + path : "T:" + title;
-
-                var td = doc.Object("TextDocument") as TextDocument;
-                if (td == null) continue;
-
-                var start = td.StartPoint.CreateEditPoint();
-                text = start.GetText(td.EndPoint);
-            }
-            catch
-            {
-                continue;
-            }
-
-            seen.Add(key);
-
-            if (!_docs.TryGetValue(key, out var st))
-            {
-                st = new DocState();
-                _docs[key] = st;
-            }
-
-            string hash = HistoryService.ComputeHash(text);
-
-            if (!st.SeenInitial)
-            {
-                // Don't snapshot the initial content — only capture changes.
-                st.LastHash = hash;
-                st.LastSnappedHash = hash;
-                st.LastChangedUtc = DateTime.UtcNow;
-                st.SeenInitial = true;
-                continue;
-            }
-
-            if (!string.Equals(hash, st.LastHash, StringComparison.Ordinal))
-            {
-                st.LastHash = hash;
-                st.LastChangedUtc = DateTime.UtcNow;
-                continue;
-            }
-
-            // Hash is stable. Capture if it's a new value we haven't snapshotted yet
-            // and the debounce window has elapsed.
-            if (!string.Equals(hash, st.LastSnappedHash, StringComparison.Ordinal)
-                && (DateTime.UtcNow - st.LastChangedUtc).TotalMilliseconds >= debounceMs)
-            {
-                HistoryService.Instance.CaptureIfChanged(
-                    documentPath: !string.IsNullOrEmpty(path) ? path : null,
-                    documentTitle: title,
-                    text: text,
-                    connectionKey: connectionKey,
-                    databaseName: databaseName);
-
-                st.LastSnappedHash = hash;
-            }
+                DocumentPath = documentPath,
+                DocumentTitle = documentTitle,
+                Text = text,
+                ConnectionKey = connection?.ConnectionKey,
+                DatabaseName = connection?.DatabaseName,
+                ServerName = connection?.ServerName
+            });
         }
 
-        // Drop state for closed documents so the dictionary doesn't grow forever.
-        if (_docs.Count > seen.Count)
+        // Only a window that is really gone loses its server. A tab that is merely not active must keep the one it was
+        // last seen on, or the column empties for every background tab — exactly when it is worth reading.
+        foreach (string scriptKey in new List<string>(_connectionByScript.Keys))
         {
-            var toRemove = new List<string>();
-            foreach (var k in _docs.Keys)
-                if (!seen.Contains(k)) toRemove.Add(k);
-            foreach (var k in toRemove) _docs.Remove(k);
+            if (!open.Contains(scriptKey)) _connectionByScript.Remove(scriptKey);
         }
     }
 
-    private static bool IsSqlDocument(Document doc)
+    /// <summary>
+    /// Remembers what the active window is connected to. Called once per tick: a window's connection changes with no
+    /// document event at all when another database is picked from the toolbar, so it has to be sampled, not subscribed to.
+    /// </summary>
+    private void SampleActiveConnection(DTE2 dte)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
+
+        Document active;
+        string scriptKey;
         try
         {
-            string lang = doc.Language;
-            if (!string.IsNullOrEmpty(lang) &&
-                (lang.IndexOf("SQL", StringComparison.OrdinalIgnoreCase) >= 0))
-                return true;
+            active = dte.ActiveDocument;
+            if (active == null) return;
+            scriptKey = ScriptIdentity.Key(active.FullName, active.Name);
         }
-        catch { }
-
-        try
+        catch (COMException)
         {
-            string name = doc.Name;
-            if (!string.IsNullOrEmpty(name) &&
-                name.EndsWith(".sql", StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            // SSMS query windows are named "SQLQuery1.sql" etc., but in some cases
-            // Language returns "T-SQL90". Both paths above catch the common cases.
+            return;
         }
-        catch { }
+        catch (ArgumentException)
+        {
+            return;
+        }
 
-        return false;
+        string connectionKey = null;
+        string databaseName = null;
+        try { connectionKey = ConnectionHelper.GetActiveConnectionString(); }
+        catch (Exception) { }
+        try { databaseName = ConnectionHelper.GetCurrentDatabaseName(); }
+        catch (Exception) { }
+
+        string serverName = ScriptIdentity.ServerFromConnectionString(connectionKey);
+        if (connectionKey == null && databaseName == null && serverName == null) return;
+
+        _connectionByScript[scriptKey] = new TabConnection
+        {
+            ConnectionKey = connectionKey,
+            DatabaseName = databaseName,
+            ServerName = serverName
+        };
     }
 
     public void Dispose()
     {
-        _timer?.Dispose();
+        Timer timer = _timer;
         _timer = null;
+        timer?.Dispose();
+        _connectionByScript.Clear();
     }
 }

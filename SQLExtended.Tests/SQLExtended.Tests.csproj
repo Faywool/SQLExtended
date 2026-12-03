@@ -27,6 +27,12 @@
       subtly wrong and impossible to check against a live server in CI. Version tracks the main project.
     -->
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
+    <!--
+      Needed only so the History store below compiles: it is the real SQLite schema, so the migration off an
+      older history.db can be exercised against a temp file rather than by reading the SQL. Nothing else here
+      opens a database; every other linked file is pure.
+    -->
+    <PackageReference Include="System.Data.SQLite.Core" Version="1.0.119" />
   </ItemGroup>
 
   <!-- The WPF palette is pure data; ThemePaletteTests checks it against every key the XAML asks for. -->
@@ -47,6 +53,13 @@
   <!-- The UPDATE/DELETE-without-WHERE check; the DTE hook beside it is not linked. -->
   <ItemGroup>
     <Compile Include="..\SQLExtended\Safety\UnsafeDmlAnalyzer.cs" Link="Safety\UnsafeDmlAnalyzer.cs" />
+    <!-- History: the store, its migration off an older history.db, the chain ordering and the server parse are the parts
+         whose failures are silent, so they are linked here and exercised against a temp SQLite file instead of in SSMS. -->
+    <Compile Include="..\SQLExtended\History\HistoryStore.cs" Link="History\HistoryStore.cs" />
+    <Compile Include="..\SQLExtended\History\Models\HistorySnapshot.cs" Link="History\Models\HistorySnapshot.cs" />
+    <Compile Include="..\SQLExtended\History\Models\HistorySnapshotKind.cs" Link="History\Models\HistorySnapshotKind.cs" />
+    <Compile Include="..\SQLExtended\History\RevisionChain.cs" Link="History\RevisionChain.cs" />
+    <Compile Include="..\SQLExtended\History\ScriptIdentity.cs" Link="History\ScriptIdentity.cs" />
   </ItemGroup>
 
   <!-- Include formatting source files directly to avoid VSIX dependencies -->

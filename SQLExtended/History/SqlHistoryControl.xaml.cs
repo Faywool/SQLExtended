@@ -108,6 +108,7 @@ public partial class SqlHistoryControl : UserControl
         {
             string term = SearchTextBox.Text?.Trim();
             var since = GetDateFilterCutoff();
+            // HistoryService returns the rows already walked chain by chain, newest revision first inside each one.
             var snaps = HistoryService.Instance.Query(term, since, 500);
             _items = snaps.Select(s => new HistoryItemViewModel(s)).ToList();
             ResultsList.ItemsSource = _items;
@@ -133,7 +134,7 @@ public partial class SqlHistoryControl : UserControl
         {
             var full = HistoryService.Instance.GetById(vm.Id);
             PreviewEditor.Text = full?.Text ?? "";
-            PreviewHeader.Text = $"{vm.DocumentTitle} — {vm.FullTimeDisplay}";
+            PreviewHeader.Text = vm.DetailHeader;
         }
         catch (Exception ex)
         {
@@ -232,6 +233,9 @@ public partial class SqlHistoryControl : UserControl
 /// <summary>Row VM for the history list. Holds enough to render without re-querying.</summary>
 public sealed class HistoryItemViewModel
 {
+    // "Edit #12" / "Execution #13": the localized kind word, then the revision number in the chain.
+    private const string RevisionFormat = "L_0____1_5de6c3c1";
+
     public HistoryItemViewModel(HistorySnapshot snap)
     {
         Id = snap.Id;
@@ -241,6 +245,12 @@ public sealed class HistoryItemViewModel
         FullTimeDisplay = local.ToString("yyyy-MM-dd HH:mm:ss");
         LengthDisplay = FormatLength(snap.TextLength);
         PreviewLine = snap.Preview;
+        IsExecution = snap.Kind == HistorySnapshotKind.Execution;
+        Revision = snap.Revision;
+        ServerDisplay = string.IsNullOrWhiteSpace(snap.ServerName) ? "\u2014" : snap.ServerName;
+        KindLabel = Loc.Instance[IsExecution ? "L_Execution_6d525b71" : "L_Edit_5301648d"];
+        BadgeDisplay = Revision > 0 ? Loc.Instance.Format(RevisionFormat, KindLabel, Revision) : KindLabel;
+        DetailHeader = $"{DocumentTitle} — {BadgeDisplay} — {FullTimeDisplay}";
     }
 
     public long Id { get; }
@@ -249,6 +259,21 @@ public sealed class HistoryItemViewModel
     public string FullTimeDisplay { get; }
     public string LengthDisplay { get; }
     public string PreviewLine { get; }
+    public string ServerDisplay { get; }
+
+    /// <summary>True for a snapshot taken because the script ran, which the list paints differently.</summary>
+    public bool IsExecution { get; }
+
+    /// <summary>Position of this snapshot in its script's chain, 1 being the oldest.</summary>
+    public int Revision { get; }
+
+    public string KindLabel { get; }
+
+    /// <summary>"Edit #12" — what the row calls itself.</summary>
+    public string BadgeDisplay { get; }
+
+    /// <summary>Header of the preview pane: script, kind and revision, timestamp.</summary>
+    public string DetailHeader { get; }
 
     private static bool IsToday(DateTime local) => local.Date == DateTime.Now.Date;
 

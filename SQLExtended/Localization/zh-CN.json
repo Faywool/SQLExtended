@@ -1302,6 +1302,7 @@
   "Search_MatchJobStep": "匹配：作业步骤",
   "Search_MatchOther": "匹配：{0}",
   "Search_MoreHits": "另有 {0} 处命中",
+  "L_0____1_5de6c3c1": "{0} #{1}",
   "L_0_1_4d3c418a": "{0}：{1}",
   "L_0_1_7aaeb811": "{0}：{1}。",
   "L_0_1_has_no_definition_to_script_a_synonym_a356bb46": "“{0}.{1}”没有可生成脚本的定义（可能是同义词，或你缺少它的 VIEW DEFINITION 权限）。",

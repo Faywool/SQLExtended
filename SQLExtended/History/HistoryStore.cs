@@ -2,37 +2,73 @@ using SQLExtended.History.Models;
 using System;
 using System.Collections.Generic;
 using System.Data.SQLite;
+using System.Globalization;
 using System.IO;
+using System.Text;
 
 namespace SQLExtended.History;
 
 /// <summary>
-/// SQLite persistence for tab history snapshots. Stored at
-/// %APPDATA%\SQLExtended\SSMS\history.db so history survives SSMS restarts.
+/// SQLite persistence for tab history. Stored at %APPDATA%\SQLExtended\SSMS\history.db so history survives SSMS restarts.
 /// </summary>
+/// <remarks>
+/// Schema v2 turned the table into a revision chain: <c>script_key</c> says which script a row belongs to,
+/// <c>revision</c> orders the chain and <c>kind</c> says why the revision exists. <see cref="Initialize"/> upgrades a v1
+/// file in place — the missing columns are added and every existing row is backfilled as an <c>Edit</c> with its
+/// sequential revision number — so an existing history.db is never dropped and never fails to open. Every step of that
+/// upgrade is idempotent, so an interrupted one simply continues on the next start.
+/// </remarks>
 internal sealed class HistoryStore : IDisposable
 {
+    /// <summary>Every column <see cref="Query"/>, <see cref="GetById"/> and <see cref="GetLatestForScript"/> read. Reads are by name, so order is free.</summary>
+    private const string Columns =
+        "id, captured_at, document_path, document_title, connection_key, database_name, server_name, script_key, revision, kind, text_hash, text_length, was_executed";
+
+    /// <summary>Same as <see cref="Columns"/> with the text: only the list needs the buffer, and a dedupe check must not pull megabytes.</summary>
+    private const string ColumnsWithText = Columns + ", text";
+
     private readonly string _dbPath;
     private SQLiteConnection _conn;
     private readonly object _writeLock = new();
 
     public HistoryStore()
+        : this(DefaultDatabasePath)
     {
-        string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        string dir = Path.Combine(appData, "SQLExtended", "SSMS");
-        Directory.CreateDirectory(dir);
-        _dbPath = Path.Combine(dir, "history.db");
+    }
+
+    /// <summary>Lets a test point the store at a temp file instead of the real %APPDATA% one.</summary>
+    public HistoryStore(string dbPath)
+    {
+        if (string.IsNullOrWhiteSpace(dbPath)) throw new ArgumentException("A database path is required.", nameof(dbPath));
+        string directory = Path.GetDirectoryName(dbPath);
+        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        _dbPath = dbPath;
+    }
+
+    private static string DefaultDatabasePath
+    {
+        get
+        {
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            return Path.Combine(appData, "SQLExtended", "SSMS", "history.db");
+        }
     }
 
     public string DatabasePath => _dbPath;
 
     public void Initialize()
     {
+        if (_conn != null) return;
         _conn = new SQLiteConnection($"Data Source={_dbPath};Version=3;Journal Mode=WAL;");
         _conn.Open();
         CreateSchema();
+        MigrateSchema();
     }
 
+    /// <summary>
+    /// The current shape. <c>CREATE TABLE IF NOT EXISTS</c> is a no-op on a v1 file, which is why <see cref="MigrateSchema"/>
+    /// exists; on a new file this is the whole schema.
+    /// </summary>
     private void CreateSchema()
     {
         const string ddl = @"
@@ -43,6 +79,10 @@ internal sealed class HistoryStore : IDisposable
                 document_title  TEXT    NOT NULL,
                 connection_key  TEXT,
                 database_name   TEXT,
+                server_name     TEXT,
+                script_key      TEXT,
+                revision        INTEGER NOT NULL DEFAULT 0,
+                kind            INTEGER NOT NULL DEFAULT 0,
                 text_hash       TEXT    NOT NULL,
                 text            TEXT    NOT NULL,
                 text_length     INTEGER NOT NULL,
@@ -57,112 +97,171 @@ internal sealed class HistoryStore : IDisposable
     }
 
     /// <summary>
-    /// Inserts a snapshot and returns the new id.
+    /// Brings a pre-v2 file up to date: adds the columns it lacks, then backfills them so every old row becomes an
+    /// <c>Edit</c> with its sequential revision number in its script's chain. Idempotent by construction — the ALTERs are
+    /// skipped for columns that exist and the backfills are written as <c>WHERE … IS NULL</c>.
     /// </summary>
-    public long Insert(HistorySnapshot snap)
+    private void MigrateSchema()
     {
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var info = new SQLiteCommand("PRAGMA table_info(history);", _conn))
+        using (SQLiteDataReader reader = info.ExecuteReader())
+        {
+            while (reader.Read()) existing.Add(reader.GetString(1));
+        }
+
+        AddColumn(existing, "server_name", "TEXT");
+        AddColumn(existing, "script_key", "TEXT");
+        AddColumn(existing, "revision", "INTEGER NOT NULL DEFAULT 0");
+        AddColumn(existing, "kind", "INTEGER NOT NULL DEFAULT 0");
+
+        // After the columns, so a v1 file indexes the new chain; on a fresh file this is the only chain index.
+        Execute("CREATE INDEX IF NOT EXISTS idx_history_script ON history(script_key, revision);");
+
+        // A row with no script key is a pre-v2 row: give it the same identity the live tracker would.
+        Execute(@"UPDATE history SET script_key = CASE
+                     WHEN document_path IS NOT NULL AND document_path <> '' THEN 'P:' || document_path
+                     ELSE 'T:' || document_title
+                 END
+                 WHERE script_key IS NULL OR script_key = '';");
+
+        // Oldest row of a script is revision 1. The subquery scans one script's partition through idx_history_script,
+        // so this is linear in the table rather than quadratic.
+        Execute(@"UPDATE history SET revision = (
+                     SELECT COUNT(*) FROM history AS older
+                     WHERE older.script_key = history.script_key AND older.id <= history.id
+                 )
+                 WHERE revision IS NULL OR revision <= 0;");
+
+        // was_executed is the only trace of intent a v1 row can carry; shipping code never set it, so in practice this
+        // is every row as Edit, which is what those rows were.
+        Execute(@"UPDATE history SET kind = CASE WHEN was_executed <> 0 THEN 1 ELSE 0 END WHERE kind IS NULL;");
+    }
+
+    private void AddColumn(HashSet<string> existing, string name, string definition)
+    {
+        if (existing.Contains(name)) return;
+        Execute($"ALTER TABLE history ADD COLUMN {name} {definition};");
+        existing.Add(name);
+    }
+
+    private void Execute(string sql)
+    {
+        using var cmd = new SQLiteCommand(sql, _conn);
+        cmd.ExecuteNonQuery();
+    }
+
+    private SQLiteConnection Connection => _conn ?? throw new InvalidOperationException("HistoryStore.Initialize must be called before the store is used.");
+
+    /// <summary>
+    /// Appends a revision and returns the new id.
+    /// </summary>
+    /// <param name="maxRevisionsPerScript">
+    /// When greater than zero the script is trimmed to its newest this-many revisions plus its first one as soon as the
+    /// insert passes that, so a long editing session cannot grow the file without bound between daily purges.
+    /// </param>
+    public long Insert(HistorySnapshot snap, int maxRevisionsPerScript = 0)
+    {
+        if (snap == null) throw new ArgumentNullException(nameof(snap));
+
         lock (_writeLock)
         {
-            using var cmd = new SQLiteCommand(
-                @"INSERT INTO history (captured_at, document_path, document_title, connection_key, database_name, text_hash, text, text_length, was_executed)
-                  VALUES (@ts, @path, @title, @ck, @db, @hash, @text, @len, @ex);
-                  SELECT last_insert_rowid();", _conn);
+            SQLiteConnection connection = Connection;
+            string scriptKey = string.IsNullOrEmpty(snap.ScriptKey) ? ScriptIdentity.Key(snap.DocumentPath, snap.DocumentTitle) : snap.ScriptKey;
 
-            cmd.Parameters.AddWithValue("@ts", snap.CapturedAtUtc.ToString("o"));
-            cmd.Parameters.AddWithValue("@path", (object)snap.DocumentPath ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@title", snap.DocumentTitle ?? "");
-            cmd.Parameters.AddWithValue("@ck", (object)snap.ConnectionKey ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@db", (object)snap.DatabaseName ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@hash", snap.TextHash);
-            cmd.Parameters.AddWithValue("@text", snap.Text ?? "");
-            cmd.Parameters.AddWithValue("@len", snap.TextLength);
-            cmd.Parameters.AddWithValue("@ex", snap.WasExecuted ? 1 : 0);
+            using (var revision = new SQLiteCommand("SELECT COALESCE(MAX(revision), 0) + 1 FROM history WHERE script_key = @key;", connection))
+            {
+                revision.Parameters.AddWithValue("@key", scriptKey);
+                snap.Revision = Convert.ToInt32(revision.ExecuteScalar(), CultureInfo.InvariantCulture);
+            }
 
-            long id = (long)cmd.ExecuteScalar();
-            snap.Id = id;
-            return id;
+            snap.ScriptKey = scriptKey;
+
+            using (var cmd = new SQLiteCommand(@"
+                INSERT INTO history (captured_at, document_path, document_title, connection_key, database_name, server_name,
+                                     script_key, revision, kind, text_hash, text, text_length, was_executed)
+                VALUES (@ts, @path, @title, @ck, @db, @server, @key, @revision, @kind, @hash, @text, @len, @ex);
+                SELECT last_insert_rowid();", connection))
+            {
+                cmd.Parameters.AddWithValue("@ts", snap.CapturedAtUtc.ToString("o", CultureInfo.InvariantCulture));
+                cmd.Parameters.AddWithValue("@path", (object)snap.DocumentPath ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@title", snap.DocumentTitle ?? "");
+                cmd.Parameters.AddWithValue("@ck", (object)snap.ConnectionKey ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@db", (object)snap.DatabaseName ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@server", (object)snap.ServerName ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@key", scriptKey);
+                cmd.Parameters.AddWithValue("@revision", snap.Revision);
+                cmd.Parameters.AddWithValue("@kind", (int)snap.Kind);
+                cmd.Parameters.AddWithValue("@hash", snap.TextHash ?? "");
+                cmd.Parameters.AddWithValue("@text", snap.Text ?? "");
+                cmd.Parameters.AddWithValue("@len", snap.TextLength);
+                cmd.Parameters.AddWithValue("@ex", snap.WasExecuted ? 1 : 0);
+                snap.Id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+            }
+
+            TrimScript(connection, scriptKey, snap.Revision, maxRevisionsPerScript);
+            return snap.Id;
         }
     }
 
-    /// <summary>
-    /// Returns the most recent text hash for the given document (by path, or by title for untitled).
-    /// Used to dedupe consecutive identical snapshots.
-    /// </summary>
-    public string GetLatestHashForDocument(string documentPath, string documentTitle)
+    /// <summary>Keeps the newest <paramref name="keep"/> revisions plus the script's first one.</summary>
+    private static void TrimScript(SQLiteConnection connection, string scriptKey, int newestRevision, int keep)
     {
-        SQLiteCommand cmd;
-        if (!string.IsNullOrEmpty(documentPath))
-        {
-            cmd = new SQLiteCommand(
-                "SELECT text_hash FROM history WHERE document_path = @path ORDER BY id DESC LIMIT 1", _conn);
-            cmd.Parameters.AddWithValue("@path", documentPath);
-        }
-        else
-        {
-            cmd = new SQLiteCommand(
-                "SELECT text_hash FROM history WHERE document_path IS NULL AND document_title = @title ORDER BY id DESC LIMIT 1", _conn);
-            cmd.Parameters.AddWithValue("@title", documentTitle ?? "");
-        }
-
-        using (cmd)
-        {
-            var result = cmd.ExecuteScalar();
-            return result == null || result == DBNull.Value ? null : result.ToString();
-        }
+        if (keep <= 0 || newestRevision <= keep + 1) return;
+        using var cmd = new SQLiteCommand("DELETE FROM history WHERE script_key = @key AND revision < @floor AND revision > 1;", connection);
+        cmd.Parameters.AddWithValue("@key", scriptKey);
+        cmd.Parameters.AddWithValue("@floor", newestRevision - keep + 1);
+        cmd.ExecuteNonQuery();
     }
 
     /// <summary>
-    /// Returns snapshots matching the optional search term and date filter, newest first.
-    /// Search matches against title and text content (LIKE).
+    /// The newest revision of a script without its text — enough to decide whether an incoming capture is a duplicate.
     /// </summary>
-    public List<HistorySnapshot> Query(string searchTerm, DateTime? sinceUtc, int maxResults)
+    public HistorySnapshot GetLatestForScript(string scriptKey)
+    {
+        if (_conn == null || string.IsNullOrEmpty(scriptKey)) return null;
+        using var cmd = new SQLiteCommand($"SELECT {Columns} FROM history WHERE script_key = @key ORDER BY revision DESC, id DESC LIMIT 1;", _conn);
+        cmd.Parameters.AddWithValue("@key", scriptKey);
+        using SQLiteDataReader reader = cmd.ExecuteReader();
+        return reader.Read() ? ReadSnapshot(reader, includeText: false) : null;
+    }
+
+    public List<HistorySnapshot> Query(string searchTerm, DateTime? sinceUtc, int maxResults = 500)
     {
         var results = new List<HistorySnapshot>();
+        if (_conn == null) return results;
 
-        var sql = new System.Text.StringBuilder(
-            @"SELECT id, captured_at, document_path, document_title, connection_key, database_name,
-                     text_hash, text, text_length, was_executed
-              FROM history WHERE 1=1");
-
+        var sql = new StringBuilder("SELECT ").Append(ColumnsWithText).Append(" FROM history WHERE 1 = 1");
         if (!string.IsNullOrWhiteSpace(searchTerm))
-            sql.Append(" AND (document_title LIKE @pattern COLLATE NOCASE OR text LIKE @pattern COLLATE NOCASE)");
-
-        if (sinceUtc.HasValue)
-            sql.Append(" AND captured_at >= @since");
-
-        sql.Append(" ORDER BY id DESC LIMIT @limit");
+            sql.Append(" AND (document_title LIKE @pattern COLLATE NOCASE OR server_name LIKE @pattern COLLATE NOCASE OR text LIKE @pattern COLLATE NOCASE)");
+        if (sinceUtc.HasValue) sql.Append(" AND captured_at >= @since");
+        sql.Append(" ORDER BY id DESC LIMIT @limit;");
 
         using var cmd = new SQLiteCommand(sql.ToString(), _conn);
-        if (!string.IsNullOrWhiteSpace(searchTerm))
-            cmd.Parameters.AddWithValue("@pattern", $"%{searchTerm}%");
-        if (sinceUtc.HasValue)
-            cmd.Parameters.AddWithValue("@since", sinceUtc.Value.ToString("o"));
-        cmd.Parameters.AddWithValue("@limit", maxResults <= 0 ? 500 : maxResults);
+        if (!string.IsNullOrWhiteSpace(searchTerm)) cmd.Parameters.AddWithValue("@pattern", "%" + searchTerm.Trim() + "%");
+        if (sinceUtc.HasValue) cmd.Parameters.AddWithValue("@since", sinceUtc.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
+        cmd.Parameters.AddWithValue("@limit", Math.Max(1, maxResults));
 
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read())
-            results.Add(ReadSnapshot(reader));
-
+        using SQLiteDataReader reader = cmd.ExecuteReader();
+        while (reader.Read()) results.Add(ReadSnapshot(reader, includeText: true));
         return results;
     }
 
     public HistorySnapshot GetById(long id)
     {
-        using var cmd = new SQLiteCommand(
-            @"SELECT id, captured_at, document_path, document_title, connection_key, database_name,
-                     text_hash, text, text_length, was_executed
-              FROM history WHERE id = @id", _conn);
+        if (_conn == null) return null;
+        using var cmd = new SQLiteCommand($"SELECT {ColumnsWithText} FROM history WHERE id = @id;", _conn);
         cmd.Parameters.AddWithValue("@id", id);
-
-        using var reader = cmd.ExecuteReader();
-        return reader.Read() ? ReadSnapshot(reader) : null;
+        using SQLiteDataReader reader = cmd.ExecuteReader();
+        return reader.Read() ? ReadSnapshot(reader, includeText: true) : null;
     }
 
     public void DeleteById(long id)
     {
+        if (_conn == null) return;
         lock (_writeLock)
         {
-            using var cmd = new SQLiteCommand("DELETE FROM history WHERE id = @id", _conn);
+            using var cmd = new SQLiteCommand("DELETE FROM history WHERE id = @id;", Connection);
             cmd.Parameters.AddWithValue("@id", id);
             cmd.ExecuteNonQuery();
         }
@@ -170,80 +269,109 @@ internal sealed class HistoryStore : IDisposable
 
     public void ClearAll()
     {
+        if (_conn == null) return;
         lock (_writeLock)
         {
-            using var cmd = new SQLiteCommand("DELETE FROM history; VACUUM;", _conn);
-            cmd.ExecuteNonQuery();
+            Execute("DELETE FROM history;");
+            Execute("VACUUM;");
         }
     }
 
     /// <summary>
-    /// Removes rows older than <paramref name="retentionDays"/> and caps each document at
-    /// <paramref name="maxPerDocument"/> rows (keeping the most recent).
+    /// Applies the retention policy: drops rows older than <paramref name="retentionDays"/> and trims every script to its
+    /// newest <paramref name="maxPerDocument"/> revisions plus its first. A value of zero means "no limit" for that rule.
     /// </summary>
     public int Purge(int retentionDays, int maxPerDocument)
     {
+        if (_conn == null) return 0;
+
         lock (_writeLock)
         {
-            int deleted = 0;
+            int removed = 0;
 
             if (retentionDays > 0)
             {
-                string cutoff = DateTime.UtcNow.AddDays(-retentionDays).ToString("o");
-                using var cmd = new SQLiteCommand("DELETE FROM history WHERE captured_at < @cutoff", _conn);
-                cmd.Parameters.AddWithValue("@cutoff", cutoff);
-                deleted += cmd.ExecuteNonQuery();
+                using var byAge = new SQLiteCommand("DELETE FROM history WHERE captured_at < @cutoff;", Connection);
+                byAge.Parameters.AddWithValue("@cutoff", DateTime.UtcNow.AddDays(-retentionDays).ToString("o", CultureInfo.InvariantCulture));
+                removed += byAge.ExecuteNonQuery();
             }
 
             if (maxPerDocument > 0)
             {
-                // Delete all but the most recent N rows per document_path (NULL grouped by title).
-                const string sql = @"
+                // rn counts revisions newest-first inside a script and cnt is the script's total; keeping rn == cnt is the
+                // only way to keep the first revision, which the per-script cap must not throw away.
+                using var byCount = new SQLiteCommand(@"
                     DELETE FROM history WHERE id IN (
                         SELECT id FROM (
                             SELECT id,
-                                   ROW_NUMBER() OVER (
-                                       PARTITION BY COALESCE(document_path, '__null__' || document_title)
-                                       ORDER BY id DESC
-                                   ) AS rn
-                            FROM history
-                        ) WHERE rn > @cap
-                    );";
-                using var cmd = new SQLiteCommand(sql, _conn);
-                cmd.Parameters.AddWithValue("@cap", maxPerDocument);
-                deleted += cmd.ExecuteNonQuery();
+                                   ROW_NUMBER() OVER (PARTITION BY script_key ORDER BY revision DESC, id DESC) AS rn,
+                                   COUNT(*)     OVER (PARTITION BY script_key)                            AS cnt
+                            FROM history)
+                        WHERE rn > @cap AND rn < cnt);", Connection);
+                byCount.Parameters.AddWithValue("@cap", maxPerDocument);
+                removed += byCount.ExecuteNonQuery();
             }
 
-            return deleted;
+            return removed;
         }
     }
 
     public long GetRowCount()
     {
-        using var cmd = new SQLiteCommand("SELECT COUNT(*) FROM history", _conn);
-        return Convert.ToInt64(cmd.ExecuteScalar());
+        if (_conn == null) return 0;
+        using var cmd = new SQLiteCommand("SELECT COUNT(*) FROM history;", _conn);
+        return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
-    private static HistorySnapshot ReadSnapshot(SQLiteDataReader r)
+    /// <summary>
+    /// Reads one row by column name, so a SELECT that leaves out the text cannot silently shift every field one to the left.
+    /// </summary>
+    private static HistorySnapshot ReadSnapshot(SQLiteDataReader r, bool includeText)
     {
-        return new HistorySnapshot
+        var snapshot = new HistorySnapshot
         {
-            Id = r.GetInt64(0),
-            CapturedAtUtc = DateTime.Parse(r.GetString(1)).ToUniversalTime(),
-            DocumentPath = r.IsDBNull(2) ? null : r.GetString(2),
-            DocumentTitle = r.IsDBNull(3) ? "" : r.GetString(3),
-            ConnectionKey = r.IsDBNull(4) ? null : r.GetString(4),
-            DatabaseName = r.IsDBNull(5) ? null : r.GetString(5),
-            TextHash = r.IsDBNull(6) ? null : r.GetString(6),
-            Text = r.IsDBNull(7) ? "" : r.GetString(7),
-            TextLength = r.IsDBNull(8) ? 0 : r.GetInt32(8),
-            WasExecuted = !r.IsDBNull(9) && r.GetInt32(9) != 0
+            Id = r.GetInt64(r.GetOrdinal("id")),
+            CapturedAtUtc = ParseTimestamp(GetString(r, "captured_at")),
+            DocumentPath = GetString(r, "document_path"),
+            DocumentTitle = GetString(r, "document_title") ?? "",
+            ConnectionKey = GetString(r, "connection_key"),
+            DatabaseName = GetString(r, "database_name"),
+            ServerName = GetString(r, "server_name"),
+            ScriptKey = GetString(r, "script_key"),
+            Revision = GetInt32(r, "revision"),
+            Kind = (HistorySnapshotKind)GetInt32(r, "kind"),
+            TextHash = GetString(r, "text_hash"),
+            TextLength = GetInt32(r, "text_length")
         };
+
+        if (includeText) snapshot.Text = GetString(r, "text");
+        return snapshot;
+    }
+
+    private static string GetString(SQLiteDataReader reader, string column)
+    {
+        int ordinal = reader.GetOrdinal(column);
+        return reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
+    }
+
+    private static int GetInt32(SQLiteDataReader reader, string column)
+    {
+        int ordinal = reader.GetOrdinal(column);
+        return reader.IsDBNull(ordinal) ? 0 : Convert.ToInt32(reader.GetValue(ordinal), CultureInfo.InvariantCulture);
+    }
+
+    private static DateTime ParseTimestamp(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return DateTime.MinValue;
+        return DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime parsed)
+            ? parsed.ToUniversalTime()
+            : DateTime.MinValue;
     }
 
     public void Dispose()
     {
-        _conn?.Dispose();
+        SQLiteConnection connection = _conn;
         _conn = null;
+        connection?.Dispose();
     }
 }
