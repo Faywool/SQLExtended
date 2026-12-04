@@ -60,3 +60,18 @@ settles, so the wait became a permanent cancellation. A transparent 12 px wrappe
 (to bridge the gap between the identifier and the tip) changed what the presenter measured and the tip
 stopped appearing at all. VS owns both the dwell and the dismissal timer; the source is expected to
 answer quickly, which is what dropping the row count achieves.
+
+## The viewer reads the database the object is in
+
+`TableDetailsService.Load` switches the connection to `database` before it runs anything
+(`ConnectionHelper.GetConnectionStringForDatabase`). Without it `OBJECT_ID(@object)` resolved a
+three-part name against whichever database the connection happened to be on, so a Summary of
+`OtherDb.dbo.Orders` read the *current* database's object with the same id - a real table, with
+real columns, and not the one under the cursor. The catalog views in the same batch inherited the
+same mistake, which is why the fix is one line at the top rather than a schema argument per
+statement.
+
+`TableScriptService.ScriptCreate` disconnects the SMO `Server` it opened in a `finally`. This runs
+once per table selected in the viewer, and each `Server` holds its own pooled connection; `Server`
+is not `IDisposable` in this SMO build, so `ConnectionContext.Disconnect()` is the release. A failed
+disconnect is swallowed - it must not replace a script that was already produced.

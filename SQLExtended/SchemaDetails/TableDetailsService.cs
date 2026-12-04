@@ -64,6 +64,14 @@ internal static class TableDetailsService
         {
             string qualifiedName = Qualify(database, schema, table);
 
+            // The catalog views below are the *current* database's: OBJECT_ID resolves a three-part name
+            // against the named database, so leaving the connection on the query window's database would
+            // read this database's sys.columns for another database's object_id — either nothing, or a
+            // different table that happens to hold the same id. Switching the connection is the same move
+            // CrossDatabaseLookup makes.
+            if (!string.IsNullOrEmpty(database))
+                connectionString = ConnectionHelper.GetConnectionStringForDatabase(connectionString, database);
+
             using var conn = SqlConnectionFactory.Create(connectionString);
             conn.Open();
 

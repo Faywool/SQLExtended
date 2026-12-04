@@ -344,6 +344,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
         <Icon guid="guidVsImageCatalog" id="DatabaseModelRefresh" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>刷新所有数据库</ButtonText>
           <ToolTipText>刷新所有已连接数据库的架构缓存</ToolTipText>
@@ -355,6 +356,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
         <Icon guid="guidVsImageCatalog" id="Trash" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>清除架构缓存</ButtonText>
           <ToolTipText>清除所有缓存的架构数据</ToolTipText>

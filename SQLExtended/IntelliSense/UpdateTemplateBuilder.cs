@@ -73,7 +73,7 @@ internal static class UpdateTemplateBuilder
         return sb.ToString();
     }
 
-    private static bool IsRowVersion(string dataType)
+    internal static bool IsRowVersion(string dataType)
     {
         string type = (dataType ?? string.Empty).Trim();
         return string.Equals(type, "timestamp", StringComparison.OrdinalIgnoreCase)

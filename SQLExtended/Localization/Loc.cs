@@ -122,6 +122,18 @@ public sealed class Loc : INotifyPropertyChanged
                ?? new Dictionary<string, string>(StringComparer.Ordinal);
     }
 
+    /// <summary>
+    /// The text of <paramref name="key"/> in a named catalogue, without switching the current language. Only the
+    /// command-bar localizer needs it: it has to recognise the caption the shell painted, and that one comes from
+    /// the satellite table of the shell's UI culture, not from the language the setting selected.
+    /// </summary>
+    internal static string TextFor(string language, string key)
+    {
+        if (string.IsNullOrEmpty(key)) return null;
+        Dictionary<string, string> strings = ReadStrings(Normalize(language));
+        return strings.TryGetValue(key, out string text) ? text : null;
+    }
+
     private static string ResolveInitialLanguage()
     {
         // The variable wins over the setting: the tests pin English with it, and a scratch run uses it to see

@@ -345,6 +345,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
         <Icon guid="guidVsImageCatalog" id="DatabaseModelRefresh" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Refresh All Databases</ButtonText>
           <ToolTipText>Refresh the schema cache for all connected databases</ToolTipText>
@@ -356,6 +357,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
         <Icon guid="guidVsImageCatalog" id="Trash" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Clear Schema Cache</ButtonText>
           <ToolTipText>Clear all cached schema data</ToolTipText>

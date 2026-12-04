@@ -914,7 +914,10 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 InitialCatalog = "master",
                 ConnectTimeout = 5
             };
-            using var conn = new Microsoft.Data.SqlClient.SqlConnection(builder.ConnectionString);
+            // Through the factory, not "new SqlConnection": an Entra sign-in arrives as a credential-free string and
+            // only the factory attaches the token, so a direct new here fails to log in on Azure — and this list is
+            // what decides whether "OtherDb." is offered at all.
+            using var conn = SqlConnectionFactory.Create(builder.ConnectionString);
             conn.Open();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = @"SELECT name FROM sys.databases
@@ -1035,7 +1038,8 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
         try
         {
             var builder = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connectionString) { ConnectTimeout = 5 };
-            using var conn = new Microsoft.Data.SqlClient.SqlConnection(builder.ConnectionString);
+            // The factory attaches the Entra token; a direct new SqlConnection has no credentials for one.
+            using var conn = SqlConnectionFactory.Create(builder.ConnectionString);
             conn.Open();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT name, description FROM sys.fn_helpcollations() ORDER BY name";
@@ -1069,7 +1073,8 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
         try
         {
             var builder = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connectionString) { ConnectTimeout = 5 };
-            using var conn = new Microsoft.Data.SqlClient.SqlConnection(builder.ConnectionString);
+            // Same reason as the other two: an Entra sign-in is credential-free on the connection string.
+            using var conn = SqlConnectionFactory.Create(builder.ConnectionString);
             conn.Open();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT CONVERT(sysname, DATABASEPROPERTYEX(@db, 'Collation'))";
@@ -1382,6 +1387,11 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             // An aliased table prefixes its columns even when it is alone, so "FROM dbo.Company c WHERE " offers c.ACTIVE.
             string prefix = multipleTables || (_sessionSettings.AutoAliasTables && !string.IsNullOrEmpty(tableRef.Alias)) ? tableRef.ReferenceName : null;
 
+            // The prefix is the alias when the statement declared one, otherwise the table's own name — and a table
+            // called [Order] or [Ongoing Qty] reaches here as bare text, so "Order.Id" was inserted without the
+            // brackets that make it parse. QuoteObjectIfNeeded leaves @table and #temp prefixes alone.
+            if (prefix != null) prefix = SqlIdentifierQuoting.QuoteObjectIfNeeded(prefix);
+
             var columns = GetColumnsForReference(cache, connectionString, connKey, currentDb, tableRef, localTables);
             foreach (var (col, isPk, isFk) in columns)
             {
@@ -1593,8 +1603,12 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
         int n = Math.Min(lc.Length, rc.Length);
 
         var parts = new List<string>(n);
+        // The two sides are table references (an alias or the table's own name), so they need the same quoting the
+        // columns get: a table called [Order] pairs as "[Order].Id = o.OrderId", not "Order.Id = …", which no longer parses.
+        string left = SqlIdentifierQuoting.QuoteObjectIfNeeded(leftRef);
+        string right = SqlIdentifierQuoting.QuoteObjectIfNeeded(rightRef);
         for (int i = 0; i < n; i++)
-            parts.Add($"{leftRef}.{SqlIdentifierQuoting.QuoteIfNeeded(lc[i].Trim())} = {rightRef}.{SqlIdentifierQuoting.QuoteIfNeeded(rc[i].Trim())}");
+            parts.Add($"{left}.{SqlIdentifierQuoting.QuoteIfNeeded(lc[i].Trim())} = {right}.{SqlIdentifierQuoting.QuoteIfNeeded(rc[i].Trim())}");
 
         return string.Join(" AND ", parts);
     }
@@ -1624,8 +1638,9 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
         if (columns == null || columns.Count == 0)
             return CompletionContext.Empty;
 
-        // Filter out identity and computed columns — they cannot be inserted.
-        var insertable = columns.Where(c => !c.IsIdentity && !c.IsComputed).ToList();
+        // Filter out identity, computed and rowversion columns — they cannot be inserted into: all three fail the
+        // whole statement, and the UPDATE template already skipped rowversion for the same reason.
+        var insertable = columns.Where(c => !c.IsIdentity && !c.IsComputed && !UpdateTemplateBuilder.IsRowVersion(c.DataType)).ToList();
         if (insertable.Count == 0)
             return CompletionContext.Empty;
 
@@ -2321,8 +2336,9 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             string displayText = string.IsNullOrEmpty(obj.Schema) ? obj.Name : $"{obj.Schema}.{obj.Name}";
             // "LS.db." has no schema segment of its own, so the schema is part of the inserted name — dbo
             // included, since a bare remote name resolves to the remote login's default schema. "LS.db.." passes
-            // the empty schema (every schema applies) and inserts bare, as no schema part was resolved there.
-            bool qualify = qualifyWithSchema && schema == null && !string.IsNullOrEmpty(obj.Schema);
+            // the empty schema (every schema applies) and must qualify as well: the list shows "Final.T", so a bare
+            // insert would commit the wrong object's name whenever the default schema is not the one shown.
+            bool qualify = qualifyWithSchema && string.IsNullOrEmpty(schema) && !string.IsNullOrEmpty(obj.Schema);
             string insertText = (qualify ? $"{SqlIdentifierQuoting.QuoteIfNeeded(obj.Schema)}.{quotedName}" : quotedName) + AliasSuffix(obj.Name, aliasTaken);
 
             items.Add(new CompletionItem(
@@ -2526,10 +2542,30 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 start--;
         }
 
+        // A bracket that opens before the span is part of the name being typed: "[My Ta|" has to replace
+        // "[My Ta", not "Ta" — the inserted text brings its own brackets, so a leftover opener produces
+        // "FROM [My dbo.[My Table]". The backward scans above stop at the space inside the bracket.
+        start = IncludeOpenBracket(snapshot, start);
+
         return new SnapshotSpan(snapshot, start, end - start);
     }
 
-    // --- Keyword and snippet completion (Phase 5) ---
+    /// <summary>
+    /// Extends <paramref name="start"/> back to an unclosed <c>[</c> on the same line, so the whole partially typed
+    /// bracketed identifier is replaced. Returns the same value when no bracket is open.
+    /// </summary>
+    private static int IncludeOpenBracket(ITextSnapshot snapshot, int start)
+    {
+        for (int i = start - 1; i >= 0; i--)
+        {
+            char c = snapshot[i];
+            if (c == ']') return start;          // the name before the span is closed — nothing to take
+            if (c == '[') return i;              // the bracket itself is the start of the segment
+            if (c == '\n' || c == '\r') return start;
+        }
+
+        return start;
+    }
 
     private CompletionContext BuildKeywordAndSnippetCompletion(string fullText, int position)
     {

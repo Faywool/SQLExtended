@@ -305,10 +305,17 @@ internal sealed class HistoryStore : IDisposable
     public HistorySnapshot GetLatestForScript(string scriptKey)
     {
         if (_conn == null || string.IsNullOrEmpty(scriptKey)) return null;
-        using var cmd = new SQLiteCommand($"SELECT {Columns} FROM history WHERE script_key = @key ORDER BY revision DESC, id DESC LIMIT 1;", _conn);
-        cmd.Parameters.AddWithValue("@key", scriptKey);
-        using SQLiteDataReader reader = cmd.ExecuteReader();
-        return reader.Read() ? ReadSnapshot(reader, includeText: false) : null;
+
+        // Reads take the same lock as the writes: there is one SQLiteConnection for the store, and SQLite does not
+        // allow one connection to be used from two threads at once. Captures arrive on the thread pool while the
+        // history window queries from the UI thread, so an unlocked read here is a real concurrent use.
+        lock (_writeLock)
+        {
+            using var cmd = new SQLiteCommand($"SELECT {Columns} FROM history WHERE script_key = @key ORDER BY revision DESC, id DESC LIMIT 1;", _conn);
+            cmd.Parameters.AddWithValue("@key", scriptKey);
+            using SQLiteDataReader reader = cmd.ExecuteReader();
+            return reader.Read() ? ReadSnapshot(reader, includeText: false) : null;
+        }
     }
 
     public List<HistorySnapshot> Query(string searchTerm, DateTime? sinceUtc, int maxResults = 500)
@@ -322,13 +329,17 @@ internal sealed class HistoryStore : IDisposable
         if (sinceUtc.HasValue) sql.Append(" AND captured_at >= @since");
         sql.Append(" ORDER BY id DESC LIMIT @limit;");
 
-        using var cmd = new SQLiteCommand(sql.ToString(), _conn);
-        if (!string.IsNullOrWhiteSpace(searchTerm)) cmd.Parameters.AddWithValue("@pattern", "%" + searchTerm.Trim() + "%");
-        if (sinceUtc.HasValue) cmd.Parameters.AddWithValue("@since", sinceUtc.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
-        cmd.Parameters.AddWithValue("@limit", Math.Max(1, maxResults));
+        lock (_writeLock)
+        {
+            using var cmd = new SQLiteCommand(sql.ToString(), _conn);
+            if (!string.IsNullOrWhiteSpace(searchTerm)) cmd.Parameters.AddWithValue("@pattern", "%" + searchTerm.Trim() + "%");
+            if (sinceUtc.HasValue) cmd.Parameters.AddWithValue("@since", sinceUtc.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
+            cmd.Parameters.AddWithValue("@limit", Math.Max(1, maxResults));
 
-        using SQLiteDataReader reader = cmd.ExecuteReader();
-        while (reader.Read()) results.Add(ReadSnapshot(reader, includeText: true));
+            using SQLiteDataReader reader = cmd.ExecuteReader();
+            while (reader.Read()) results.Add(ReadSnapshot(reader, includeText: true));
+        }
+
         return results;
     }
 
@@ -366,18 +377,21 @@ internal sealed class HistoryStore : IDisposable
         if (sinceUtc.HasValue) cmd.Parameters.AddWithValue("@since", sinceUtc.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
         cmd.Parameters.AddWithValue("@limit", Math.Max(1, maxResults));
 
-        using SQLiteDataReader reader = cmd.ExecuteReader();
-        while (reader.Read())
+        lock (_writeLock)
         {
-            results.Add(new HistoryScriptSummary
+            using SQLiteDataReader reader = cmd.ExecuteReader();
+            while (reader.Read())
             {
-                ScriptKey = GetString(reader, "script_key") ?? "",
-                DocumentPath = GetString(reader, "document_path"),
-                DocumentTitle = GetString(reader, "document_title") ?? "",
-                ServerName = GetString(reader, "server_name"),
-                RevisionCount = GetInt32(reader, "revision_count"),
-                LastUsedUtc = ParseTimestamp(GetString(reader, "last_used"))
-            });
+                results.Add(new HistoryScriptSummary
+                {
+                    ScriptKey = GetString(reader, "script_key") ?? "",
+                    DocumentPath = GetString(reader, "document_path"),
+                    DocumentTitle = GetString(reader, "document_title") ?? "",
+                    ServerName = GetString(reader, "server_name"),
+                    RevisionCount = GetInt32(reader, "revision_count"),
+                    LastUsedUtc = ParseTimestamp(GetString(reader, "last_used"))
+                });
+            }
         }
 
         return results;
@@ -396,18 +410,27 @@ internal sealed class HistoryStore : IDisposable
         using var cmd = new SQLiteCommand($"SELECT {Columns} FROM history WHERE script_key = @key ORDER BY revision DESC, id DESC LIMIT @limit;", _conn);
         cmd.Parameters.AddWithValue("@key", scriptKey);
         cmd.Parameters.AddWithValue("@limit", Math.Max(1, maxResults));
-        using SQLiteDataReader reader = cmd.ExecuteReader();
-        while (reader.Read()) results.Add(ReadSnapshot(reader, includeText: false));
+
+        lock (_writeLock)
+        {
+            using SQLiteDataReader reader = cmd.ExecuteReader();
+            while (reader.Read()) results.Add(ReadSnapshot(reader, includeText: false));
+        }
+
         return results;
     }
 
     public HistorySnapshot GetById(long id)
     {
         if (_conn == null) return null;
-        using var cmd = new SQLiteCommand($"SELECT {ColumnsWithText} FROM history WHERE id = @id;", _conn);
-        cmd.Parameters.AddWithValue("@id", id);
-        using SQLiteDataReader reader = cmd.ExecuteReader();
-        return reader.Read() ? ReadSnapshot(reader, includeText: true) : null;
+
+        lock (_writeLock)
+        {
+            using var cmd = new SQLiteCommand($"SELECT {ColumnsWithText} FROM history WHERE id = @id;", _conn);
+            cmd.Parameters.AddWithValue("@id", id);
+            using SQLiteDataReader reader = cmd.ExecuteReader();
+            return reader.Read() ? ReadSnapshot(reader, includeText: true) : null;
+        }
     }
 
     public void DeleteById(long id)

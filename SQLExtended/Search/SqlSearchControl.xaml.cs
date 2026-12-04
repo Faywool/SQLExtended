@@ -26,6 +26,9 @@ namespace SQLExtended.Search;
 public partial class SqlSearchControl : UserControl
 {
     private CancellationTokenSource _searchCts;
+
+    /// <summary>Bumped whenever the preview is replaced, so a script that arrives late cannot paint over it.</summary>
+    private int _previewVersion;
     private System.Windows.Threading.DispatcherTimer _debounceTimer;
     private List<ObjectExplorerHelper.ServerInfo> _servers = new();
     private bool _isLoadingServers;
@@ -571,12 +574,21 @@ public partial class SqlSearchControl : UserControl
         // Store for later use
         serverInfo.ConnectionString = connStr;
 
+        // The read is a round trip, and the combo above it stays live: switching servers while it runs used to
+        // paint the previous server's databases under the new server's name, and the selection that followed was
+        // applied to a list the user was no longer looking at.
+        string requestedServer = serverInfo.ServerName;
+
         _ = Task.Run(() =>
         {
             var databases = ObjectExplorerHelper.GetDatabases(connStr);
 
             Dispatcher.BeginInvoke(new Action(() =>
             {
+                var current = GetSelectedServer();
+                if (current == null || !string.Equals(current.ServerName, requestedServer, StringComparison.OrdinalIgnoreCase))
+                    return;
+
                 DatabaseList.Items.Clear();
                 foreach (string db in databases)
                     DatabaseList.Items.Add(db);
@@ -659,6 +671,8 @@ public partial class SqlSearchControl : UserControl
         else if (e.Key == Key.Escape)
         {
             SearchTextBox.Clear();
+            CancelPendingSearch();
+            _previewVersion++;
             ResultsList.ItemsSource = null;
             ClearPreview();
             StatusText.Text = Loc.Instance["Search_Ready"];
@@ -675,6 +689,8 @@ public partial class SqlSearchControl : UserControl
         }
         else if (string.IsNullOrEmpty(SearchTextBox.Text))
         {
+            CancelPendingSearch();
+            _previewVersion++;
             ResultsList.ItemsSource = null;
             ClearPreview();
             StatusText.Text = Loc.Instance["Search_Ready"];
@@ -685,11 +701,27 @@ public partial class SqlSearchControl : UserControl
 
     private void Clear_Click(object sender, RoutedEventArgs e)
     {
+        // Clearing means the answer no longer matters. The run kept going, finished a minute later and repainted
+        // rows into a list the user had just emptied.
+        CancelPendingSearch();
+        _previewVersion++;
         SearchTextBox.Clear();
         ResultsList.ItemsSource = null;
         ClearPreview();
         StatusText.Text = Loc.Instance["Search_Ready"];
         SearchTextBox.Focus();
+    }
+
+    private void CancelPendingSearch()
+    {
+        try
+        {
+            _searchCts?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Already finished and disposed; there is nothing left to cancel.
+        }
     }
 
     private void ExecuteSearch()
@@ -983,6 +1015,7 @@ public partial class SqlSearchControl : UserControl
         TempTableEditor.Text = "";
 
         string targetConnStr = ConnectionHelper.GetConnectionStringForDatabase(vm.ConnectionString, vm.DatabaseName);
+        int version = ++_previewVersion;
 
         _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
         {
@@ -999,6 +1032,11 @@ public partial class SqlSearchControl : UserControl
             });
 
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+
+            // The user selected another row while this script was on its way. Rendering it now would show one
+            // object's script under the next object's heading, which reads as a wrong script rather than as a
+            // race.
+            if (version != _previewVersion) return;
 
             if (error != null)
             {
@@ -1032,6 +1070,7 @@ public partial class SqlSearchControl : UserControl
     private void ShowJobStepPreview(SearchResultViewModel vm)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
+        _previewVersion++;
 
         var step = vm.JobStep;
 
@@ -1056,6 +1095,7 @@ public partial class SqlSearchControl : UserControl
 
         _searchHighlighter.SearchTerm = SearchTextBox.Text?.Trim();
         _searchHighlighter.WholeWord = MatchWholeWordCheck.IsChecked == true;
+        _searchHighlighter.Wildcard = WildcardCheck.IsChecked == true;
         PreviewEditor.Text = sb.ToString();
         RevealFirstMatchInPreview(sb.ToString());
         TempTableEditor.Text = "";
@@ -1075,6 +1115,7 @@ public partial class SqlSearchControl : UserControl
 
             _searchHighlighter.SearchTerm = isError ? null : SearchTextBox.Text?.Trim();
             _searchHighlighter.WholeWord = MatchWholeWordCheck.IsChecked == true;
+            _searchHighlighter.Wildcard = WildcardCheck.IsChecked == true;
             PreviewEditor.Text = text;
             RevealFirstMatchInPreview(text);
         }));
@@ -1094,8 +1135,9 @@ public partial class SqlSearchControl : UserControl
         if (string.IsNullOrEmpty(term) || string.IsNullOrEmpty(text))
             return;
 
-        int index = SearchTextMatcher.IndexOf(text, term, 0, _searchHighlighter.WholeWord);
-        if (index < 0)
+        // The same matcher the highlighter paints with, wildcard included: looking for the literal text of
+        // "person*" found nothing, so the pane opened at line 1 with no selection and no highlight.
+        if (!SearchTextMatcher.TryFind(text, term, 0, _searchHighlighter.WholeWord, _searchHighlighter.Wildcard, out int index, out int length))
             return;
 
         try
@@ -1106,7 +1148,7 @@ public partial class SqlSearchControl : UserControl
 
             int offset = Math.Min(index, document.TextLength);
             PreviewEditor.ScrollToLine(document.GetLineByOffset(offset).LineNumber);
-            PreviewEditor.Select(offset, Math.Min(term.Length, document.TextLength - offset));
+            PreviewEditor.Select(offset, Math.Min(Math.Max(1, length), document.TextLength - offset));
         }
         catch (Exception ex)
         {
@@ -1117,6 +1159,7 @@ public partial class SqlSearchControl : UserControl
 
     private void ClearPreview()
     {
+        _previewVersion++;
         PreviewHeader.Text = Loc.Instance["Search_SelectResult"];
         PreviewHeader.SetResourceReference(ForegroundProperty, "SqlxTextMuted");
         _searchHighlighter.SearchTerm = null;

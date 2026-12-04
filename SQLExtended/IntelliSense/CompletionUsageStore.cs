@@ -57,7 +57,7 @@ internal sealed class CompletionUsageStore
         lock (_gate)
         {
             _entries.TryGetValue(key, out var entry);
-            _entries[key] = new Entry(entry.Count + 1, utcNow);
+            _entries[key] = new Entry(entry.Count + 1, utcNow, server, database, objectName);
         }
     }
 
@@ -123,7 +123,10 @@ internal sealed class CompletionUsageStore
         }
     }
 
-    /// <summary>One line per entry: <c>server|database|object|count|lastUsedUtc (round-trip)</c>.</summary>
+    /// <summary>
+    /// One line per entry: <c>server|database|object|count|lastUsedUtc</c>, each name escaped so that a
+    /// database or object whose own name contains the separator cannot shift the fields on the way back in.
+    /// </summary>
     internal IReadOnlyList<string> Serialize()
     {
         var lines = new List<string>();
@@ -132,7 +135,9 @@ internal sealed class CompletionUsageStore
             foreach (var pair in _entries)
             {
                 lines.Add(string.Join("|",
-                    pair.Key,
+                    Escape(pair.Value.Server),
+                    Escape(pair.Value.Database),
+                    Escape(pair.Value.ObjectName),
                     pair.Value.Count.ToString(CultureInfo.InvariantCulture),
                     pair.Value.LastUsedUtc.ToString("o", CultureInfo.InvariantCulture)));
             }
@@ -167,24 +172,39 @@ internal sealed class CompletionUsageStore
                 if (!DateTime.TryParse(parts[4], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime lastUsed))
                     continue;
 
-                _entries[Key(parts[0], parts[1], parts[2])] = new Entry(count, lastUsed);
+                _entries[Key(Unescape(parts[0]), Unescape(parts[1]), Unescape(parts[2]))] =
+                    new Entry(count, lastUsed, Unescape(parts[0]), Unescape(parts[1]), Unescape(parts[2]));
             }
         }
     }
+
+    private static string Escape(string value) => (value ?? string.Empty).Replace("%", "%25").Replace("|", "%7C");
+
+    private static string Unescape(string value) => (value ?? string.Empty).Replace("%7C", "|").Replace("%25", "%");
 
     internal static string Key(string server, string database, string objectName)
         => string.Concat(server ?? string.Empty, "|", database ?? string.Empty, "|", objectName ?? string.Empty);
 
     private readonly struct Entry
     {
-        public Entry(int count, DateTime lastUsedUtc)
+        public Entry(int count, DateTime lastUsedUtc, string server, string database, string objectName)
         {
             Count = count;
             LastUsedUtc = lastUsedUtc;
+            Server = server;
+            Database = database;
+            ObjectName = objectName;
         }
 
         public int Count { get; }
 
         public DateTime LastUsedUtc { get; }
+
+        /// <summary>Kept so the file can be written without re-splitting the key it was built from.</summary>
+        public string Server { get; }
+
+        public string Database { get; }
+
+        public string ObjectName { get; }
     }
 }

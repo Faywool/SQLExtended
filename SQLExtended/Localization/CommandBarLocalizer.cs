@@ -59,7 +59,7 @@ internal static class CommandBarLocalizer
             if (attempt < Attempts) await Task.Delay(1000);
         }
 
-        Diagnostics.SQLExtendedLog.Info("CommandBarLocalizer", "SQLExtended toolbar was not found; its captions and ScreenTips keep the shell's text");
+        Diagnostics.SQLExtendedLog.Info("CommandBarLocalizer", $"Gave up after {Attempts} s: the SQLExtended toolbar was not found, or some of its controls were not; those keep the shell's text");
     }
 
     private static bool TryApply()
@@ -98,7 +98,11 @@ internal static class CommandBarLocalizer
             Diagnostics.SQLExtendedLog.Info("CommandBarLocalizer", $"Localized {localized} of {Buttons.Length} toolbar controls");
         if (unknown > 0)
             Diagnostics.SQLExtendedLog.Info("CommandBarLocalizer", $"{unknown} toolbar controls were not found by either caption; left unlocalized");
-        return true;
+
+        // Not "true" while controls are missing: the bar is merged button by button, and the first poll can see some
+        // of them. Returning true here ended the retry after one second, so a button that appeared later — or one
+        // whose caption had not turned up yet — stayed in the shell's language for the whole session.
+        return unknown == 0;
     }
 
     private static CommandBar FindToolbar(CommandBars bars)
@@ -140,8 +144,12 @@ internal static class CommandBarLocalizer
 
     private static CommandBarControl FindControl(CommandBar bar, string captionKey)
     {
+        // Three spellings, not two: the shell paints the caption from the satellite table chosen by *its* UI
+        // culture, which is neither the setting's language nor English when the two differ — a Chinese SSMS with
+        // English selected in our settings paints 中文 here while the menu (TextChanges) already reads English.
         string target = Loc.Instance[captionKey];
         string english = Loc.Instance.EnglishText(captionKey);
+        string chinese = Loc.TextFor(Loc.SimplifiedChinese, captionKey);
 
         for (int i = 1; i <= bar.Controls.Count; i++)
         {
@@ -156,7 +164,12 @@ internal static class CommandBarLocalizer
             }
 
             if (control == null) continue;
-            if (SameCaption(control.Caption, target) || SameCaption(control.Caption, english)) return control;
+            if (SameCaption(control.Caption, target)
+                || SameCaption(control.Caption, english)
+                || SameCaption(control.Caption, chinese))
+            {
+                return control;
+            }
         }
 
         return null;

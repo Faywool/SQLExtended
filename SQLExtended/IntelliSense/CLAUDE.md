@@ -619,3 +619,23 @@ Objects, default **Names**) decides how far completion reaches:
 regex path), the type formatting, and the catalog filtering. **None of the remote calls have been run against a
 real linked server**, and the result column names (`CATALOG_NAME`, `TABLE_SCHEM`, `COLUMN_SIZE`, …) are taken from
 the documentation.
+
+## IntelliSense: what the review round changed
+
+- **A failed usage-file read is remembered** (`_readFailed`), not just a successful one. `EnsureLoaded` used
+  to set `_loaded` before the read, so a read that threw left the store believing it had the file and the next
+  flush overwrote whatever was in it — the user's history, silently, on the first run after a permissions change.
+- **The flush timer restarts only when it is armed** (`_dirtyArmed`). Every `Record` re-armed it, so a session
+  that kept completing never wrote anything: the 30 s window kept moving ahead of the work.
+- **Every connection goes through `SqlConnectionFactory.Create`**, including the database list, the collation
+  list and the default collation. Those three used `new SqlConnection`, which on an Entra connection string
+  carries no credentials — and `GetDatabaseNames` failing is what made `IsKnownDatabase` false and left the
+  whole `OtherDb.` path unreachable rather than merely wrong.
+- **A re-emitted qualifier is quoted**: a table or column whose name needs brackets (`[Order]`) must not lose
+  them when it is written back as a prefix or as one side of a generated key predicate.
+- **`FindApplicableSpan` starts at an open bracket.** It walked back over identifier characters only, so
+  `FROM [My Ta` kept the `[` out of the replaced span and the commit produced `[My dbo.[My Table]`.
+- **A linked server with an empty schema part inserts the schema too** (`LS.db..` used to display
+  `Final.T` and commit a bare `T`).
+- **The INSERT template skips rowversion/timestamp** as the UPDATE template already did — setting either one
+  fails the whole statement.

@@ -38,9 +38,11 @@ internal sealed class SchemaQuickInfoSource : IAsyncQuickInfoSource
     private readonly ITextStructureNavigatorSelectorService _navigatorService;
     private bool _disposed;
 
-    // SQL identifier pattern: supports multi-part names with brackets
+    // SQL identifier pattern: supports multi-part names with brackets, including a bracketed name that contains
+    // a space — [Ongoing Qty] is a legal identifier, and matching the brackets separately stopped the tip at
+    // "Ongoing" for the names most likely to need a tip.
     private static readonly Regex SqlIdentifierRegex = new Regex(
-        @"[\w@#\.\[\]]+",
+        @"(?:\[[^\]\r\n]*\]|[\w@#\.])+",
         RegexOptions.Compiled);
 
     // Context patterns: keywords after which an identifier is likely a table/view/proc reference

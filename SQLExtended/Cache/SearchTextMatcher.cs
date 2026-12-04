@@ -55,6 +55,29 @@ internal static class SearchTextMatcher
         return wildcard ? IndexOfWildcard(text, term, startIndex, wholeWord) : IndexOfLiteral(text, term, startIndex, wholeWord);
     }
 
+    /// <summary>
+    /// First match at or after <paramref name="startIndex"/> with its length, so a caller can highlight or select it.
+    /// Under a wildcard the pattern's length is not the match's — <c>person*</c> matches more than it spells.
+    /// </summary>
+    public static bool TryFind(string text, string term, int startIndex, bool wholeWord, bool wildcard, out int index, out int length)
+    {
+        index = -1;
+        length = 0;
+        if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(term)) return false;
+
+        index = wildcard
+            ? IndexOfWildcard(text, term, startIndex, wholeWord, out length)
+            : IndexOfLiteral(text, term, startIndex, wholeWord);
+        if (index < 0)
+        {
+            length = 0;
+            return false;
+        }
+
+        if (!wildcard) length = term.Length;
+        return true;
+    }
+
     private static int IndexOfLiteral(string text, string term, int startIndex, bool wholeWord)
     {
         bool checkStart = wholeWord && IsWordChar(term[0]);
@@ -73,8 +96,12 @@ internal static class SearchTextMatcher
         return -1;
     }
 
-    private static int IndexOfWildcard(string text, string term, int startIndex, bool wholeWord)
+    private static int IndexOfWildcard(string text, string term, int startIndex, bool wholeWord) =>
+        IndexOfWildcard(text, term, startIndex, wholeWord, out _);
+
+    private static int IndexOfWildcard(string text, string term, int startIndex, bool wholeWord, out int length)
     {
+        length = 0;
         if (startIndex < 0) startIndex = 0;
         if (startIndex > text.Length) return -1;
 
@@ -95,7 +122,12 @@ internal static class SearchTextMatcher
                 int end = index + match.Length;
                 bool startOk = !checkStart || index == 0 || !IsWordChar(text[index - 1]);
                 bool endOk = !checkEnd || end == text.Length || !IsWordChar(text[end]);
-                if (startOk && endOk) return index;
+                if (startOk && endOk)
+                {
+                    length = match.Length;
+                    return index;
+                }
+
                 match = match.NextMatch();
             }
         }

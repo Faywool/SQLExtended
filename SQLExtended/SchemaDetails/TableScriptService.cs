@@ -28,9 +28,11 @@ internal static class TableScriptService
     {
         if (string.IsNullOrWhiteSpace(connectionString) || string.IsNullOrWhiteSpace(table)) return null;
 
+        Server server = null;
+
         try
         {
-            var server = new Server(new ServerConnection { ConnectionString = connectionString });
+            server = new Server(new ServerConnection { ConnectionString = connectionString });
             Database db = ResolveDatabase(server, database);
             if (db == null) return null;
 
@@ -82,6 +84,21 @@ internal static class TableScriptService
         {
             SQLExtendedLog.Warning("SchemaDetails", $"Could not script {database}.{schema}.{table} with SMO", ex);
             return null;
+        }
+        finally
+        {
+            // SMO keeps its own pooled connection open on the Server object. The viewer runs this once per
+            // table selected, and a connection nobody closes is what fills the pool after an afternoon.
+            try
+            {
+                // Server is not IDisposable in this SMO build; disconnecting its connection is what releases
+                // the pooled connection it opened.
+                server?.ConnectionContext?.Disconnect();
+            }
+            catch
+            {
+                // A failed disconnect is not worth replacing the answer that was already computed.
+            }
         }
     }
 

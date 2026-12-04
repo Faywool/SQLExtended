@@ -74,8 +74,11 @@ internal static class ObjectExplorerMenuService
             _hooked = true;
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            // Still never fatal — but a hook that silently fails once stays failed for the session, and the
+            // submenu simply never appearing was the one symptom nobody could explain.
+            Diagnostics.SQLExtendedLog.Warning("ObjectExplorer", "The Object Explorer menu hook could not be attached", ex);
             return false;
         }
     }
@@ -98,9 +101,11 @@ internal static class ObjectExplorerMenuService
             strip.Opening += OnContextMenuOpening;
             Decorate(strip);
         }
-        catch
+        catch (Exception ex)
         {
-            // Never let a menu-building failure crash the SSMS shell.
+            // Never let a menu-building failure crash the SSMS shell, but do not lose it either: the strip is
+            // rebuilt constantly, and a failure here is "our items are not on the menu" with nothing recorded.
+            Diagnostics.SQLExtendedLog.Warning("ObjectExplorer", "The Object Explorer context menu could not be decorated", ex);
         }
     }
 
@@ -116,9 +121,10 @@ internal static class ObjectExplorerMenuService
             if (sender is ContextMenuStrip strip)
                 Decorate(strip);
         }
-        catch
+        catch (Exception ex)
         {
-            // A menu that cannot be extended is still a usable menu.
+            // A menu that cannot be extended is still a usable menu; the log is what makes that visible.
+            Diagnostics.SQLExtendedLog.Warning("ObjectExplorer", "The SQLExtended section could not be placed on the context menu", ex);
         }
     }
 

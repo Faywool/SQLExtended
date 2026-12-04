@@ -70,3 +70,15 @@ an untitled window has no scratch chain to adopt; that window starts at `P:<path
 `SQLExtended.Tests\History\HistoryStoreTests.cs` pins the adoption and the backfill against a real SQLite file, plus the
 summary query (one row per script, the `since` filter following the chain, the name filter, newest-first revision
 metadata, and a script row disappearing when its last revision is deleted).
+
+## One connection, two threads
+
+`HistoryStore` opens **one** `SQLiteConnection` for the session. Writes already took `_writeLock`; the reads did
+not, and they do not run on the thread that writes: `ExecutionCapture` records from a `Task.Run` after a
+statement executes, while the History window reads from the UI thread. SQLite's connection is not thread-safe,
+so the two could collide exactly when the window was open while a query ran.
+
+Every read (`GetLatestForScript`, `Query`, `GetScriptSummaries`, `GetRevisionsForScript`, `GetById`) now runs
+its command and reader inside the same `_writeLock`. The lock is held across the reader, not just the command,
+because SQLite keeps the statement open until the reader is disposed. `GetScriptSummaries` builds its command
+outside the lock and opens it inside - the command object is ours, the connection is shared.

@@ -13,9 +13,12 @@ namespace SQLExtended;
 internal static class EditorHelper
 {
     // Valid SQL identifier characters (letters, digits, underscore, #, @)
-    // Plus brackets and dots for qualified names like [dbo].[TableName]
+    // Plus brackets and dots for qualified names like [dbo].[TableName].
+    // A bracketed name may contain spaces — [Ongoing Qty] is the ordinary warehouse spelling — so the bracket
+    // is matched whole instead of as punctuation: walking it character by character stopped at the space and
+    // handed the caller the half of the name before it.
     private static readonly Regex IdentifierPattern = new Regex(
-        @"[\w@#\.\[\]]+",
+        @"(?:\[[^\]\r\n]*\]|[\w@#\.])+",
         RegexOptions.Compiled);
 
     /// <summary>

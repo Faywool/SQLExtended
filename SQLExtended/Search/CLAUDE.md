@@ -203,3 +203,21 @@ The real one was `NullReferenceException`, raised from BAML during `InitializeCo
   reproduction that settled it is a throwaway net48 WPF harness in `%TEMP%` that `Assembly.LoadFrom`s the built
   DLL, stubs `ThreadHelper` and calls `Activator.CreateInstance` on the window: a ctor-time XAML failure is
   identical inside and outside SSMS, so it can be diagnosed without one.
+
+## SQL Search: a cleared search stays cleared
+
+`_searchCts` is replaced by every run and was never cancelled by **Clear** or **Escape** - both emptied the list
+and left the run in flight, so the rows arrived a minute later into a window the user had just cleared. The
+preview had the same shape: `LoadSchemaPreview` posts the script back through `Dispatcher.BeginInvoke` with no
+generation, so selecting a second row before the first script came back painted object A's script under
+object B's heading. Both are now versioned (`_previewVersion`, bumped by Clear, Escape, an emptied box, a job
+step preview and `ClearPreview`) and Clear/Escape cancel the run.
+
+`LoadDatabasesForSelectedServer` had the same race one level up: the server combo stays live while the database
+list is read, so switching servers mid-read painted the previous server's databases under the new server's
+name. The callback now re-reads the selected server and does nothing when it has moved on.
+
+`SearchTermHighlighter` and `RevealFirstMatchInPreview` matched with the literal rule while the search ran with
+the wildcard one, so under Wildcard the hit was neither highlighted nor scrolled to. `SearchTextMatcher.TryFind`
+returns the match's **length** as well as its index (a pattern's length is not the match's), and both callers use
+it with the same `WholeWord`/`Wildcard` flags the search used.

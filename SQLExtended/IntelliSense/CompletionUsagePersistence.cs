@@ -28,6 +28,7 @@ internal static class CompletionUsagePersistence
     private static readonly TimeSpan FlushDelay = TimeSpan.FromSeconds(30);
 
     private static bool _loaded;
+    private static bool _readFailed;
     private static bool _dirtyArmed;
     private static Timer _flushTimer;
 
@@ -45,25 +46,31 @@ internal static class CompletionUsagePersistence
 
         lock (Gate)
         {
-            if (_loaded)
+            if (_loaded || _readFailed)
                 return;
 
-            _loaded = true;
+            // _loaded is set only once the read has actually succeeded. Setting it first meant a file that was
+            // briefly locked (another SSMS instance, a scanner) counted as "read" and the first flush then wrote
+            // this session's handful of entries over everything the file held. A failed read now blocks writing
+            // for the session instead of overwriting.
             try
             {
-                if (!File.Exists(FilePath))
-                    return;
+                if (File.Exists(FilePath))
+                {
+                    var entries = JsonConvert.DeserializeObject<List<string>>(File.ReadAllText(FilePath, Encoding.UTF8));
+                    if (entries != null)
+                    {
+                        CompletionUsageStore.Instance.Deserialize(entries);
+                        CompletionUsageStore.Instance.Prune(DateTime.UtcNow);
+                    }
+                }
 
-                var entries = JsonConvert.DeserializeObject<List<string>>(File.ReadAllText(FilePath, Encoding.UTF8));
-                if (entries == null)
-                    return;
-
-                CompletionUsageStore.Instance.Deserialize(entries);
-                CompletionUsageStore.Instance.Prune(DateTime.UtcNow);
+                _loaded = true;
             }
             catch (Exception ex)
             {
-                SQLExtendedLog.Warning("IntelliSense", "The completion usage history could not be read; ranking starts empty", ex);
+                _readFailed = true;
+                SQLExtendedLog.Warning("IntelliSense", "The completion usage history could not be read; ranking starts empty and the file is left alone", ex);
             }
         }
     }
@@ -105,9 +112,11 @@ internal static class CompletionUsagePersistence
     {
         lock (Gate)
         {
+            // Armed once per dirty batch. Re-arming on every pick restarts the 30 seconds, so someone who accepts
+            // a completion every few seconds never reaches the flush at all — the history was lost on exit.
             if (_flushTimer == null)
                 _flushTimer = new Timer(Flush, null, FlushDelay, Timeout.InfiniteTimeSpan);
-            else
+            else if (!_dirtyArmed)
                 _flushTimer.Change(FlushDelay, Timeout.InfiniteTimeSpan);
 
             _dirtyArmed = true;
@@ -122,6 +131,12 @@ internal static class CompletionUsagePersistence
                 return;
 
             _dirtyArmed = false;
+
+            // The file could not be read at start-up, so it holds entries this session never saw. Writing now would
+            // replace them with the picks made since, which is the data loss the read-failure guard exists to avoid.
+            if (_readFailed)
+                return;
+
             try
             {
                 string directory = Path.GetDirectoryName(FilePath);
