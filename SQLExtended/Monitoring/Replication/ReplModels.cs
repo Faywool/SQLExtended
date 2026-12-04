@@ -259,8 +259,27 @@ internal sealed class ReplSubscriptionRow : ReplRowBase
     private ReplRunStatus _runStatus; public ReplRunStatus RunStatus { get => _runStatus; set { Set(ref _runStatus, value); Raise(nameof(RunStatusText)); Raise(nameof(IsUnhealthy)); Raise(nameof(IsWarning)); } }
     private string _lastComment; public string LastComment { get => _lastComment; set => Set(ref _lastComment, value); }
     private string _lastError; public string LastError { get => _lastError; set { Set(ref _lastError, value); Raise(nameof(IsUnhealthy)); } }
-    private DateTime? _lastActivity; public DateTime? LastActivity { get => _lastActivity; set { Set(ref _lastActivity, value); Raise(nameof(HoursSinceActivity)); } }
+    // LastActivity is the history row's own timestamp — the distributor's local time — and is only ever
+    // displayed. The elapsed time is measured in the query (DATEDIFF(second, h.[time], GETDATE())) and arrives
+    // as SecondsSinceActivity, because subtracting the workstation clock from a server timestamp is wrong in
+    // both directions: ahead it invents an approaching expiry, behind it turns the age negative and the row
+    // reads as healthy.
+    private DateTime? _lastActivity; public DateTime? LastActivity { get => _lastActivity; set => Set(ref _lastActivity, value); }
     private DateTime? _lastStart; public DateTime? LastStart { get => _lastStart; set => Set(ref _lastStart, value); }
+
+    private int? _secondsSinceActivity;
+    public int? SecondsSinceActivity
+    {
+        get => _secondsSinceActivity;
+        set
+        {
+            Set(ref _secondsSinceActivity, value);
+            Raise(nameof(HoursSinceActivity));
+            Raise(nameof(RetentionUsedFraction));
+            Raise(nameof(IsUnhealthy));
+            Raise(nameof(IsWarning));
+        }
+    }
 
     private long? _deliveredTransactions; public long? DeliveredTransactions { get => _deliveredTransactions; set => Set(ref _deliveredTransactions, value); }
     private long? _deliveredCommands; public long? DeliveredCommands { get => _deliveredCommands; set => Set(ref _deliveredCommands, value); }
@@ -295,15 +314,26 @@ internal sealed class ReplSubscriptionRow : ReplRowBase
             ? null
             : DistributionLatencySeconds.GetValueOrDefault() + LogReaderLatencySeconds.GetValueOrDefault();
 
-    public double? HoursSinceActivity => LastActivity == null ? null : (DateTime.Now - LastActivity.Value).TotalHours;
+    public double? HoursSinceActivity => SecondsSinceActivity == null ? null : SecondsSinceActivity.Value / 3600d;
 
     /// <summary>
     /// How much of the distribution retention window has been used up since the last activity. Past 1.0 the
     /// expiry job deactivates the subscription and it has to be reinitialized, so this is the number to watch on
     /// a subscription that has been down for a while.
     /// </summary>
+    /// <remarks>
+    /// Negative elapsed time is clamped to zero. Both ends of the measurement are now the server's clock, so a
+    /// negative value means the history row is stamped ahead of GETDATE() — a clock that says "in the future"
+    /// must not make the subscription look fresher than it is, and a negative fraction would render as "-4% of
+    /// the window" while sitting below every threshold, which is the silent-healthy reading the old client
+    /// clock produced. It is deliberately clamped at zero and not at an expiry: a bad timestamp is not evidence
+    /// of elapsed time, so inventing a critical finding from it would be a false alarm, whereas zero keeps the
+    /// row visible as "no time used" rather than a negative percentage.
+    /// </remarks>
     public double? RetentionUsedFraction =>
-        RetentionHours.GetValueOrDefault() > 0 && HoursSinceActivity != null ? HoursSinceActivity / RetentionHours : null;
+        RetentionHours.GetValueOrDefault() > 0 && SecondsSinceActivity != null
+            ? Math.Max(0d, SecondsSinceActivity.Value / 3600d) / RetentionHours
+            : null;
 
     public bool IsUnhealthy => RunStatus == ReplRunStatus.Failed
                             || StatusKind == ReplSubscriptionStatus.Inactive
@@ -370,6 +400,10 @@ internal sealed class ReplAgentRow : ReplRowBase
     private ReplRunStatus _runStatus; public ReplRunStatus RunStatus { get => _runStatus; set { Set(ref _runStatus, value); Raise(nameof(RunStatusText)); Raise(nameof(IsUnhealthy)); Raise(nameof(IsWarning)); } }
     private DateTime? _startTime; public DateTime? StartTime { get => _startTime; set => Set(ref _startTime, value); }
     private DateTime? _lastActivity; public DateTime? LastActivity { get => _lastActivity; set => Set(ref _lastActivity, value); }
+
+    // The same server-measured age the Subscription row judges; display-only here, but carried on the model for
+    // uniformity so no reader of the grids is tempted to subtract its own clock from LastActivity.
+    private int? _secondsSinceActivity; public int? SecondsSinceActivity { get => _secondsSinceActivity; set => Set(ref _secondsSinceActivity, value); }
     private long? _durationSeconds; public long? DurationSeconds { get => _durationSeconds; set => Set(ref _durationSeconds, value); }
     private string _comments; public string Comments { get => _comments; set => Set(ref _comments, value); }
     private string _lastError; public string LastError { get => _lastError; set { Set(ref _lastError, value); Raise(nameof(IsUnhealthy)); } }
@@ -450,11 +484,21 @@ internal sealed class ReplSubscriberDatabaseRow : ReplRowBase
     public string Publication { get; set; }
 
     private string _subscriptionType; public string SubscriptionType { get => _subscriptionType; set => Set(ref _subscriptionType, value); }
-    private DateTime? _lastApplied; public DateTime? LastApplied { get => _lastApplied; set { Set(ref _lastApplied, value); Raise(nameof(HoursSinceApplied)); } }
+    private DateTime? _lastApplied; public DateTime? LastApplied { get => _lastApplied; set => Set(ref _lastApplied, value); }
+
+    // Measured inside the subscriber database itself (DATEDIFF(second, [time], GETDATE())), for the same reason
+    // as SecondsSinceActivity: [time] is that server's local timestamp and only that server's clock may age it.
+    private int? _secondsSinceApplied;
+    public int? SecondsSinceApplied
+    {
+        get => _secondsSinceApplied;
+        set { Set(ref _secondsSinceApplied, value); Raise(nameof(HoursSinceApplied)); }
+    }
+
     private string _transactionTimestamp; public string TransactionTimestamp { get => _transactionTimestamp; set => Set(ref _transactionTimestamp, value); }
     private string _description; public string Description { get => _description; set => Set(ref _description, value); }
 
-    public double? HoursSinceApplied => LastApplied == null ? null : (DateTime.Now - LastApplied.Value).TotalHours;
+    public double? HoursSinceApplied => SecondsSinceApplied == null ? null : SecondsSinceApplied.Value / 3600d;
 }
 
 /// <summary>One row of MSrepl_errors — the error text the history tables only reference by id.</summary>

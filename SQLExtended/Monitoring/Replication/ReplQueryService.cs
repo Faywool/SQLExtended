@@ -314,7 +314,11 @@ SELECT
     da.job_id,
     dh.runstatus,
     dh.start_time,
+    -- The age is measured here, by the distributor, because that timestamp is its local time: a workstation
+    -- clock running ahead invents an approaching expiry, and one running behind makes the age negative, which
+    -- every threshold then reads as healthy. The timestamp itself is still the value to display.
     dh.time              AS last_activity,
+    DATEDIFF(second, dh.time, GETDATE()) AS seconds_since_activity,
     dh.comments,
     dh.delivered_transactions,
     dh.delivered_commands,
@@ -371,6 +375,7 @@ ORDER BY publisher, subs.publisher_db, subs.publication, subscriber, subs.subscr
                         RunStatus = ReplValueParser.ToRunStatus(Int(reader, "runstatus")),
                         LastStart = Date(reader, "start_time"),
                         LastActivity = Date(reader, "last_activity"),
+                        SecondsSinceActivity = Int(reader, "seconds_since_activity"),
                         LastComment = Str(reader, "comments"),
                         LastError = Str(reader, "error_text"),
                         DeliveredTransactions = Long(reader, "delivered_transactions"),
@@ -475,6 +480,7 @@ SELECT
     h.runstatus,
     h.start_time,
     h.time AS last_activity,
+    DATEDIFF(second, h.time, GETDATE()) AS seconds_since_activity,
     h.duration,
     h.comments,
     h.delivery_latency,
@@ -516,6 +522,7 @@ SELECT
     h.runstatus,
     h.start_time,
     h.time AS last_activity,
+    DATEDIFF(second, h.time, GETDATE()) AS seconds_since_activity,
     h.duration,
     h.comments,
     {ReplCapabilities.Column(caps.HasCurrentDeliveryLatency, "h.current_delivery_latency", "h.delivery_latency", "delivery_latency")},
@@ -546,6 +553,7 @@ SELECT
     h.runstatus,
     h.start_time,
     h.time AS last_activity,
+    DATEDIFF(second, h.time, GETDATE()) AS seconds_since_activity,
     h.duration,
     h.comments,
     h.delivery_rate,
@@ -599,6 +607,8 @@ SELECT
     h.runstatus,
     h.start_time,
     h.end_time AS last_activity,
+    -- A session still running has no end_time, so the age is NULL rather than a client-clock guess.
+    DATEDIFF(second, h.end_time, GETDATE()) AS seconds_since_activity,
     h.duration,
     mh.comments,
     h.delivery_rate,
@@ -657,6 +667,9 @@ ORDER BY publisher, ma.publisher_db, ma.publication, subscriber;";
     /// <summary>
     /// Reads one agent type's rows. The four queries deliberately share column aliases so one reader covers them
     /// all; columns a given type does not have are simply absent and come back null.
+    /// <c>SecondsSinceActivity</c> comes from <c>seconds_since_activity</c>, which every query computes as
+    /// <c>DATEDIFF(second, h.[time], GETDATE())</c> on the server — see the note on
+    /// <see cref="ReplSubscriptionRow.SecondsSinceActivity"/>. <c>last_activity</c> is display-only.
     /// </summary>
     private static async Task ReadAgentSetAsync(SqlDataReader reader, ReplSnapshot snapshot, ReplAgentType type, CancellationToken ct)
     {
@@ -676,6 +689,7 @@ ORDER BY publisher, ma.publisher_db, ma.publication, subscriber;";
                 RunStatus = ReplValueParser.ToRunStatus(Int(reader, "runstatus")),
                 StartTime = Date(reader, "start_time"),
                 LastActivity = Date(reader, "last_activity"),
+                SecondsSinceActivity = Int(reader, "seconds_since_activity"),
                 DurationSeconds = Long(reader, "duration"),
                 Comments = Str(reader, "comments"),
                 LastError = Str(reader, "error_text"),
@@ -894,6 +908,9 @@ DECLARE @sql nvarchar(max) = N'';
 
 SELECT @sql = @sql + N'SELECT ' + QUOTENAME(d.name, '''') + N' AS subscriber_db, publisher, publisher_db, publication,'
                    + N' subscription_type, [time] AS last_applied,'
+                   -- Measured in the subscriber's own database, whose clock [time] is stamped by; see
+                   -- ReplSubscriberDatabaseRow.SecondsSinceApplied.
+                   + N' DATEDIFF(second, [time], GETDATE()) AS seconds_since_applied,'
                    + N' CONVERT(varchar(42), transaction_timestamp, 1) AS transaction_timestamp, description'
                    + N' FROM ' + QUOTENAME(d.name) + N'.dbo.MSreplication_subscriptions UNION ALL '
 FROM sys.databases AS d
@@ -914,6 +931,7 @@ BEGIN
     SELECT CONVERT(nvarchar(128), NULL) AS subscriber_db, CONVERT(nvarchar(128), NULL) AS publisher,
            CONVERT(nvarchar(128), NULL) AS publisher_db, CONVERT(nvarchar(128), NULL) AS publication,
            CONVERT(int, NULL) AS subscription_type, CONVERT(datetime, NULL) AS last_applied,
+           CONVERT(int, NULL) AS seconds_since_applied,
            CONVERT(varchar(42), NULL) AS transaction_timestamp, CONVERT(nvarchar(255), NULL) AS description
     WHERE 1 = 0;
 END";
@@ -936,6 +954,7 @@ END";
                         Publication = Str(reader, "publication"),
                         SubscriptionType = ReplValueParser.DescribeSubscriptionType(Int(reader, "subscription_type")),
                         LastApplied = Date(reader, "last_applied"),
+                        SecondsSinceApplied = Int(reader, "seconds_since_applied"),
                         TransactionTimestamp = Str(reader, "transaction_timestamp"),
                         Description = Str(reader, "description")
                     });

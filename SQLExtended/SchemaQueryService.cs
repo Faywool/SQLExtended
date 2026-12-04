@@ -43,7 +43,10 @@ internal static class SchemaQueryService
         var (database, schema, name) = EditorHelper.ParseObjectName(objectName);
         string effectiveConnStr = ConnectionHelper.GetConnectionStringForDatabase(connectionString, database);
 
-        string cacheKey = $"{connectionKey ?? effectiveConnStr}|{schema ?? "?"}|{name}";
+        // The database belongs in the key: a caller that passes a connection key passes only the DataSource
+        // (SchemaCache.GetConnectionKey), so without it dbo.Orders in two databases on one server shares one
+        // entry and the viewer shows - and copies - the other database's table script with no round trip.
+        string cacheKey = $"{connectionKey ?? effectiveConnStr}|{database ?? "?"}|{schema ?? "?"}|{name}";
         if (_scriptCache.TryGetValue(cacheKey, out string cached))
             return cached;
 
@@ -301,7 +304,10 @@ internal static class SchemaQueryService
 
         if (pkIndex != null)
         {
-            sb.AppendLine($"    CONSTRAINT [{pkIndex.IndexName}] PRIMARY KEY {PkClustering(pkIndex.IndexType)} ({pkIndex.KeyColumns})");
+            // CachedIndex.KeyColumns is unbracketed ("Id, OrderDate DESC", see the loader's STUFF), while the direct
+            // path brackets every column. A key column called [Order] or [Order Date] produced a script that does not
+            // parse - and this is the primary path, so the dialog showed it and Copy handed it out.
+            sb.AppendLine($"    CONSTRAINT [{pkIndex.IndexName}] PRIMARY KEY {PkClustering(pkIndex.IndexType)} ({BracketKeyColumns(pkIndex.KeyColumns)})");
         }
 
         sb.AppendLine(");");
@@ -320,6 +326,40 @@ internal static class SchemaQueryService
         string.Equals(indexType, "NONCLUSTERED", StringComparison.OrdinalIgnoreCase)
             ? "NONCLUSTERED"
             : "CLUSTERED";
+
+    /// <summary>
+    /// Brackets each key column of a cached index definition ("Id, OrderDate DESC"). The cache stores the names as
+    /// sys.columns returns them, so a name that needs quoting - a reserved word, a space, a leading digit - would be
+    /// written into the CREATE TABLE bare and the script would not parse. A trailing DESC is kept outside the
+    /// brackets, and an already-bracketed name is left alone so the two paths cannot double-bracket.
+    /// </summary>
+    private static string BracketKeyColumns(string keyColumns)
+    {
+        if (string.IsNullOrWhiteSpace(keyColumns))
+            return keyColumns ?? "";
+
+        var parts = new List<string>();
+        foreach (var raw in keyColumns.Split(','))
+        {
+            string part = raw.Trim();
+            if (part.Length == 0)
+                continue;
+
+            string direction = "";
+            if (part.EndsWith(" DESC", StringComparison.OrdinalIgnoreCase))
+            {
+                direction = " DESC";
+                part = part.Substring(0, part.Length - " DESC".Length).Trim();
+            }
+
+            if (part.Length > 1 && part[0] == '[' && part[part.Length - 1] == ']')
+                parts.Add(part + direction);
+            else
+                parts.Add($"[{part.Replace("]", "]]")}]{direction}");
+        }
+
+        return string.Join(", ", parts);
+    }
 
     private static string BuildIndexesFromCache(string schema, string tableName, IReadOnlyList<CachedIndex> indexes)
     {

@@ -132,6 +132,31 @@ internal static class SchemaCacheLoader
         return objects;
     }
 
+    /// <summary>
+    /// True when a column of a user table or view changed since <paramref name="since"/>. An
+    /// <c>ALTER TABLE … ADD COLUMN</c> does not reliably move <c>sys.objects.modify_date</c>, so
+    /// <see cref="LoadModifiedSince"/> cannot see it — and the columns are the half of the cache IntelliSense reads on
+    /// every keystroke. <c>sys.columns</c> carries its own <c>modify_date</c>, which is what this probe reads.
+    /// It compares against the same watermark <see cref="LoadModifiedSince"/> uses, so it inherits that watermark's
+    /// dependence on the server clock running ahead of <c>since</c>.
+    /// </summary>
+    internal static bool AnyColumnChangedSince(string connectionString, DateTime since)
+    {
+        // TOP (1) because the caller only needs to know whether to fall back to a full load, not which tables moved.
+        // Unqualified sys.columns resolves in the database the connection string names — the same one a full load reads.
+        const string sql = @"
+            SELECT TOP (1) 1
+            FROM sys.columns c
+            JOIN sys.objects o ON c.object_id = o.object_id
+            WHERE c.modify_date > @since AND o.is_ms_shipped = 0 AND o.type IN ('U','V')";
+
+        using var conn = SqlConnectionFactory.Create(connectionString);
+        conn.Open();
+        using var cmd = new SqlCommand(sql, conn) { CommandTimeout = 30 };
+        cmd.Parameters.AddWithValue("@since", since);
+        return cmd.ExecuteScalar() != null;
+    }
+
     private static List<CachedObject> LoadObjects(SqlConnection conn, CancellationToken ct)
     {
         const string sql = @"

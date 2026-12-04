@@ -639,3 +639,13 @@ the documentation.
   `Final.T` and commit a bare `T`).
 - **The INSERT template skips rowversion/timestamp** as the UPDATE template already did — setting either one
   fails the whole statement.
+
+## IntelliSense: a schema is resolved, not assumed to be dbo
+
+`GetColumnsForReference` and the foreign-key predicate lookups passed `t.Schema ?? "dbo"`, while `AliasResolver`
+leaves `Schema` null for `FROM Orders o`. For a table living in `Final` or `Product` that made the alias
+complete nothing: the columns were looked up under a schema the table is not in, and because a JOIN ON
+suggestion is built from the same lookup, the join clause was missing too, with no error to explain either. All
+four call sites now go through `ResolveTableSchema`, which asks the cache where the table actually lives — the
+rule the INSERT/UPDATE template paths already used. The `?? "dbo"` default survives only inside the resolver,
+where it belongs: a table the cache does not know yet still gets the conventional answer.

@@ -985,6 +985,11 @@ public partial class ReplMonitorControl : UserControl
         into.LastComment = from.LastComment;
         into.LastError = from.LastError;
         into.LastActivity = from.LastActivity;
+
+        // Before the seconds: the fraction and its tint are re-evaluated when SecondsSinceActivity raises its
+        // notification, and a stale window would judge the row against last poll's retention.
+        into.RetentionHours = from.RetentionHours;
+        into.SecondsSinceActivity = from.SecondsSinceActivity;
         into.LastStart = from.LastStart;
         into.DeliveredTransactions = from.DeliveredTransactions;
         into.DeliveredCommands = from.DeliveredCommands;
@@ -994,7 +999,6 @@ public partial class ReplMonitorControl : UserControl
         into.JobEnabled = from.JobEnabled;
         into.JobRunning = from.JobRunning;
         into.JobName = from.JobName;
-        into.RetentionHours = from.RetentionHours;
 
         // The thresholds can change under the row (a settings edit), and they decide the tint.
         into.Thresholds = from.Thresholds;
@@ -1017,6 +1021,7 @@ public partial class ReplMonitorControl : UserControl
         into.RunStatus = from.RunStatus;
         into.StartTime = from.StartTime;
         into.LastActivity = from.LastActivity;
+        into.SecondsSinceActivity = from.SecondsSinceActivity;
         into.DurationSeconds = from.DurationSeconds;
         into.Comments = from.Comments;
         into.LastError = from.LastError;
@@ -1053,6 +1058,7 @@ public partial class ReplMonitorControl : UserControl
     {
         into.SubscriptionType = from.SubscriptionType;
         into.LastApplied = from.LastApplied;
+        into.SecondsSinceApplied = from.SecondsSinceApplied;
         into.TransactionTimestamp = from.TransactionTimestamp;
         into.Description = from.Description;
     }

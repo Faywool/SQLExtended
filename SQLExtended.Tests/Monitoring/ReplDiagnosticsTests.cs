@@ -118,21 +118,22 @@ public class ReplDiagnosticsTests
     [Fact]
     public void Subscription_RetentionUsedIsTimeSinceActivityOverTheWindow()
     {
+        // 36 hours of a 72-hour window, measured by the server (DATEDIFF(second, h.[time], GETDATE())) and
+        // handed to the model as seconds.
         var row = new ReplSubscriptionRow
         {
             RetentionHours = 72,
-            LastActivity = DateTime.Now.AddHours(-36),
+            SecondsSinceActivity = 36 * 3600,
             Thresholds = new ReplThresholds()
         };
 
-        Assert.NotNull(row.RetentionUsedFraction);
-        Assert.InRange(row.RetentionUsedFraction.Value, 0.49, 0.51);
+        Assert.Equal(0.5d, row.RetentionUsedFraction);
     }
 
     [Fact]
     public void Subscription_RetentionUsedIsNullWithoutARetentionWindow()
     {
-        var row = new ReplSubscriptionRow { RetentionHours = null, LastActivity = DateTime.Now.AddHours(-36) };
+        var row = new ReplSubscriptionRow { RetentionHours = null, SecondsSinceActivity = 36 * 3600 };
         Assert.Null(row.RetentionUsedFraction);
     }
 
@@ -142,7 +143,7 @@ public class ReplDiagnosticsTests
         var row = new ReplSubscriptionRow
         {
             RetentionHours = 24,
-            LastActivity = DateTime.Now.AddHours(-30),
+            SecondsSinceActivity = 30 * 3600,
             RunStatus = ReplRunStatus.Idle,
             StatusKind = ReplSubscriptionStatus.Active,
             Thresholds = new ReplThresholds()
@@ -150,6 +151,78 @@ public class ReplDiagnosticsTests
 
         Assert.True(row.IsUnhealthy);
         Assert.False(row.IsWarning);   // the two are mutually exclusive by construction
+    }
+
+    [Fact]
+    public void Subscription_HoursSinceActivityIsTheServerMeasuredSeconds()
+    {
+        // The age is DATEDIFF(second, h.[time], GETDATE()) taken on the distributor — the workstation clock is not
+        // in the arithmetic at all, so an offset in either direction cannot move the number.
+        var row = new ReplSubscriptionRow { RetentionHours = 72, SecondsSinceActivity = 36 * 3600 };
+        Assert.Equal(36d, row.HoursSinceActivity);
+
+        // No history row is "not measured", not "just delivered": a zero would read as healthy.
+        row.SecondsSinceActivity = null;
+        Assert.Null(row.HoursSinceActivity);
+        Assert.Null(row.RetentionUsedFraction);
+    }
+
+    [Fact]
+    public void Subscription_NegativeSecondsCannotProduceANegativeFraction()
+    {
+        // With the server as the only clock a negative elapsed means the history row is stamped ahead of
+        // GETDATE() — a timestamp that says "in the future". The fraction is clamped at zero rather than left
+        // negative: a negative usage would render as "-8% of the window" and sit below every threshold, which is
+        // exactly the silent-healthy reading the old client-clock arithmetic produced. It is clamped at zero and
+        // not pushed to an expiry because a bad timestamp is not evidence that time has passed — inventing a
+        // critical from it would be a false alarm, while a subscription that really is past its window still
+        // crosses 1.0 on its own (Subscription_IsUnhealthyTripsAtTheRetentionWindow).
+        var row = new ReplSubscriptionRow
+        {
+            RetentionHours = 72,
+            SecondsSinceActivity = -6 * 3600,
+            RunStatus = ReplRunStatus.Idle,
+            StatusKind = ReplSubscriptionStatus.Active,
+            Thresholds = new ReplThresholds()
+        };
+
+        Assert.Equal(0d, row.RetentionUsedFraction);
+        Assert.False(row.IsUnhealthy);
+        Assert.False(row.IsWarning);
+
+        // The raw age is left exactly as the server reported it — hiding the disagreement would hide that the
+        // server's own timestamps are inconsistent.
+        Assert.Equal(-6d, row.HoursSinceActivity);
+    }
+
+    [Theory]
+    [InlineData(72 * 3600, true)]        // exactly at the window: >= 1.0 is already an expiry
+    [InlineData(72 * 3600 + 1, true)]
+    [InlineData(72 * 3600 - 1, false)]   // a second short is warning territory, not an expiry
+    public void Subscription_IsUnhealthyTripsAtTheRetentionWindow(int seconds, bool unhealthy)
+    {
+        var row = new ReplSubscriptionRow
+        {
+            RetentionHours = 72,
+            SecondsSinceActivity = seconds,
+            RunStatus = ReplRunStatus.Idle,
+            StatusKind = ReplSubscriptionStatus.Active,
+            Thresholds = new ReplThresholds()
+        };
+
+        Assert.Equal(unhealthy, row.IsUnhealthy);
+        Assert.Equal(!unhealthy, row.IsWarning);   // mutually exclusive by construction
+    }
+
+    [Fact]
+    public void SubscriberDatabase_HoursSinceAppliedIsTheServerMeasuredSeconds()
+    {
+        // The subscriber-database read measures its own age, in its own database, for the same reason.
+        var row = new ReplSubscriberDatabaseRow { SecondsSinceApplied = 90 * 60 };
+        Assert.Equal(1.5d, row.HoursSinceApplied);
+
+        row.SecondsSinceApplied = null;
+        Assert.Null(row.HoursSinceApplied);
     }
 
     [Fact]
@@ -291,7 +364,7 @@ public class ReplDiagnosticsTests
         var snapshot = HealthyTopology();
         var subscription = snapshot.Subscriptions[0];
         subscription.RetentionHours = 72;
-        subscription.LastActivity = DateTime.Now.AddHours(-60);   // 83% of the window
+        subscription.SecondsSinceActivity = 60 * 3600;   // 83% of the window
 
         ReplDiagnostics.Evaluate(snapshot, Caps(), new ReplThresholds { ExpiryWarningFraction = 0.75 });
 
@@ -299,7 +372,7 @@ public class ReplDiagnosticsTests
         Assert.Equal(ReplIssueSeverity.Warning, finding.Severity);
 
         // Past the window it becomes critical instead, and only once.
-        subscription.LastActivity = DateTime.Now.AddHours(-80);
+        subscription.SecondsSinceActivity = 80 * 3600;
         ReplDiagnostics.Evaluate(snapshot, Caps(), new ReplThresholds { ExpiryWarningFraction = 0.75 });
 
         finding = Assert.Single(snapshot.Issues, i => i.Area == "Expiry");
@@ -404,6 +477,41 @@ public class ReplDiagnosticsTests
     }
 
     // -----------------------------------------------------------------------------------------------
+    // Server-measured ages: the SQL half of the contract, which no test here can reach a server for
+    // -----------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Queries_MeasureTheAgeOnTheServerRatherThanLeavingItToTheClient()
+    {
+        // The model tests above pin the arithmetic; this pins the other end. Every query that reports
+        // last_activity / last_applied must also report the elapsed seconds the server computed, because the
+        // model no longer owns a clock and a missing column would only surface as a reader exception on a real
+        // distributor — or, worse, as a row with no age that every threshold reads as healthy.
+        var caps = new ReplCapabilities
+        {
+            ServerName = "SQL01",
+            DistributionDatabase = "distribution",
+            HasPublications = true,
+            HasSubscriptions = true,
+            HasLogReaderAgents = true,
+            HasDistributionAgents = true,
+            HasSnapshotAgents = true,
+            HasMergeAgents = true
+        };
+
+        Assert.Contains("DATEDIFF(second, dh.time, GETDATE()) AS seconds_since_activity", ReplQueryService.SubscriptionsSql(caps));
+
+        // All four agent types share one reader, so all four queries must expose the alias — merge counts from
+        // its session's end_time, the others from their history row's time.
+        foreach (var query in ReplQueryService.AgentQueries(caps))
+            Assert.Contains("DATEDIFF(second, h.", query.Sql);
+
+        // The subscriber-database read is dynamic SQL assembled per database; the empty-result branch must match.
+        Assert.Contains("DATEDIFF(second, [time], GETDATE()) AS seconds_since_applied", ReplQueryService.SubscriberDatabasesSql);
+        Assert.Contains("CONVERT(int, NULL) AS seconds_since_applied", ReplQueryService.SubscriberDatabasesSql);
+    }
+
+    // -----------------------------------------------------------------------------------------------
     // One transactional publication with one healthy push subscription, seen from the distributor.
     // -----------------------------------------------------------------------------------------------
 
@@ -451,7 +559,8 @@ public class ReplDiagnosticsTests
             StatusKind = ReplSubscriptionStatus.Active,
             AgentId = 5,
             RunStatus = ReplRunStatus.Idle,
-            LastActivity = DateTime.Now.AddSeconds(-20),
+            LastActivity = DateTime.Now.AddSeconds(-20),   // the display timestamp; the age itself is the seconds
+            SecondsSinceActivity = 20,
             LogReaderLatencySeconds = 1,
             DistributionLatencySeconds = 2,
             RetentionHours = 72,

@@ -31,6 +31,20 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
     private Timer _periodicRefreshTimer;
 
     /// <summary>
+    /// Per-database clear generations, keyed "connKey|db". A load captures one before it starts and re-checks it
+    /// before publishing, so a <see cref="ClearDatabase"/> that lands while the queries run wins over the schema
+    /// they return — otherwise the queued fire-and-forget save would write the cleared database back to SQLite.
+    /// Entries are incremented, never removed: a load still holding an older value has to be able to see it move.
+    /// </summary>
+    private readonly ConcurrentDictionary<string, int> _generations = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Bumped by <see cref="ClearAll"/> for every database, including one whose per-key counter was never created.
+    /// Read through <see cref="Volatile"/> because the timer thread and the thread-pool load both touch it.
+    /// </summary>
+    private int _globalGeneration;
+
+    /// <summary>
     /// <c>DetectDdlChanges</c>, captured whenever the settings are applied. Held as a field rather than read
     /// in <see cref="OnPeriodicRefresh"/> because that runs on a timer thread, and the settings singleton
     /// must not be faulted in from one (Diagnostics/CLAUDE.md).
@@ -143,27 +157,18 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
         if (!forceFullRefresh && GetState(connKey, database) == CacheState.Ready)
             return;
 
+        // Captured before the load starts: a clear that lands from here until the publish makes this result older
+        // than the clear, and publishing it would serve a database the user just cleared and write it back to
+        // SQLite. Captured before SetState(Loading) on purpose, so a clear during the semaphore wait is still seen.
+        var generation = CaptureGenerations(connKey, database);
+
         SetState(connKey, database, CacheState.Loading);
 
         await _loadSemaphore.WaitAsync();
         try
         {
             var data = await SchemaCacheLoader.LoadFullAsync(effectiveConnStr, database);
-
-            // Stamp connection/database info on all objects
-            StampCacheData(connKey, database, data);
-
-            SetState(connKey, database, CacheState.Ready);
-            _lastRefreshMap[$"{connKey}|{database}"] = DateTime.UtcNow;
-
-            // Persist to SQLite (fire-and-forget on background thread)
-            _ = Task.Run(() =>
-            {
-                try { _store?.SaveDatabase(connKey, database, data); }
-                catch { /* SQLite write failure is non-critical */ }
-            });
-
-            CacheRefreshed?.Invoke(this, new CacheRefreshEventArgs(connKey, database, CacheState.Ready, data.Objects.Count));
+            TryPublishDatabase(connKey, database, data, generation, "full");
         }
         catch (Exception ex)
         {
@@ -195,34 +200,68 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
             return;
         }
 
+        // Same reason as in LoadDatabaseAsync: the column-change fallback below publishes a full load, and a clear
+        // that lands while these queries run must win over the schema they return.
+        var generation = CaptureGenerations(connKey, database);
+
         await _loadSemaphore.WaitAsync();
         try
         {
             var modifiedObjects = await Task.Run(() =>
                 SchemaCacheLoader.LoadModifiedSince(effectiveConnStr, lastRefresh));
 
+            // Checked before the "nothing modified" return: an ALTER TABLE … ADD COLUMN may leave
+            // sys.objects.modify_date untouched, so LoadModifiedSince can hand back nothing to patch while every
+            // column set in the database is stale. Returning here would advance the watermark and keep it that way
+            // for the rest of the session, which is exactly the "Detect DDL changes" promise being broken.
+            if (await Task.Run(() => SchemaCacheLoader.AnyColumnChangedSince(effectiveConnStr, lastRefresh)))
+            {
+                // Patching the object list cannot refresh columns, indexes or parameters, which all hang off the
+                // tables, so the database is re-read in full and published exactly as LoadDatabaseAsync publishes.
+                var reloaded = await SchemaCacheLoader.LoadFullAsync(effectiveConnStr, database);
+                TryPublishDatabase(connKey, database, reloaded, generation, "column-change");
+                return;
+            }
+
             if (modifiedObjects.Count == 0)
                 return;
 
-            // Update in-memory cache
+            if (!GenerationIsCurrent(connKey, database, generation))
+            {
+                Diagnostics.SQLExtendedLog.Info("SchemaCache",
+                    $"Discarded the incremental refresh of {connKey}/{database}: the cache was cleared while it ran");
+                return;
+            }
+
+            // Update in-memory cache. The patch goes onto a copy and the reference is swapped, because readers on
+            // other threads enumerate the published list (Search, FindObject, GetObjects) and mutating it in place
+            // threw "Collection was modified" out of their enumeration mid-listing. A reader that already took the
+            // old reference keeps enumerating a list that no longer changes; the swap itself is atomic.
             if (_memoryCache.TryGetValue(connKey, out var dbs) &&
                 dbs.TryGetValue(database, out var data))
             {
+                var updated = new List<CachedObject>(data.Objects.Count + modifiedObjects.Count);
+                updated.AddRange(data.Objects);
+
                 foreach (var obj in modifiedObjects)
                 {
                     obj.ConnectionKey = connKey;
                     obj.DatabaseName = database;
 
                     // Replace or add the object
-                    var existing = data.Objects.FindIndex(o =>
+                    int existing = updated.FindIndex(o =>
                         o.SchemaName == obj.SchemaName && o.ObjectName == obj.ObjectName);
                     if (existing >= 0)
-                        data.Objects[existing] = obj;
+                        updated[existing] = obj;
                     else
-                        data.Objects.Add(obj);
+                        updated.Add(obj);
                 }
+
+                data.Objects = updated;
             }
 
+            // Advanced only once the patch above actually landed: a failed or discarded refresh has to be retried
+            // against the same watermark, not skipped for another interval.
             _lastRefreshMap[dbKey] = DateTime.UtcNow;
             CacheRefreshed?.Invoke(this, new CacheRefreshEventArgs(
                 connKey, database, CacheState.Ready, GetObjectCount(connKey, database)));
@@ -260,6 +299,10 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
 
     public void ClearDatabase(string connectionKey, string database)
     {
+        // Bumped before the memory entry goes: a load already in flight compares this after its queries return and
+        // discards its result, so a clear can never be undone by a save that was queued before it.
+        BumpGeneration(DatabaseKey(connectionKey, database));
+
         if (_memoryCache.TryGetValue(connectionKey, out var dbs))
             dbs.TryRemove(database, out _);
         _stateMap.TryRemove($"{connectionKey}|{database}", out _);
@@ -270,6 +313,21 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
 
     public void ClearAll()
     {
+        // The global counter covers any database no map below has listed yet; the per-key ones cover every database
+        // these maps do know about, so a load that is mid-query for one of them sees its generation move as well.
+        Interlocked.Increment(ref _globalGeneration);
+
+        foreach (var connKvp in _memoryCache)
+            foreach (var db in connKvp.Value.Keys)
+                BumpGeneration(DatabaseKey(connKvp.Key, db));
+
+        // Databases that never reached memory — mid-load, or loaded and since dropped from it — live in the state
+        // map (Loading/Ready/Error) or the refresh map, and a load for one of those is exactly what would resurrect it.
+        foreach (var stateKey in _stateMap.Keys)
+            BumpGeneration(stateKey);
+        foreach (var refreshKey in _lastRefreshMap.Keys)
+            BumpGeneration(refreshKey);
+
         _memoryCache.Clear();
         _stateMap.Clear();
         _lastRefreshMap.Clear();
@@ -440,6 +498,16 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
         options ??= new SearchOptions();
         var results = new List<SearchResult>();
 
+        // The cap bounds OBJECTS, not rows. The result view draws one row per object and renders that object's other
+        // hits as "+N more", so counting rows let one wide table whose 40 columns match the term spend the whole
+        // per-database budget and hide every other table behind a single "+39 more" row.
+        var objects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // A row per matching column, but only this many per object: the object's row shows the rest as "+N more"
+        // anyway, and a table with hundreds of matching columns must not fill memory with rows nothing renders.
+        const int maxColumnHitsPerObject = 25;
+        var columnHitsByObject = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
         // In-memory search for object names (case-insensitive substring, or whole word)
         var data = GetDatabaseData(connectionKey, database);
         if (data != null)
@@ -457,21 +525,25 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
             {
                 foreach (var obj in data.Objects)
                 {
-                    if (SearchTextMatcher.Matches(obj.ObjectName, searchTerm, options.WholeWord, options.Wildcard))
-                    {
-                        if (typeFilters != null && !typeFilters.Contains(obj.ObjectType))
-                            continue;
+                    if (!SearchTextMatcher.Matches(obj.ObjectName, searchTerm, options.WholeWord, options.Wildcard))
+                        continue;
 
-                        results.Add(new SearchResult
-                        {
-                            SchemaName = obj.SchemaName,
-                            ObjectName = obj.ObjectName,
-                            ObjectType = obj.ObjectType,
-                            MatchLocation = "ObjectName",
-                            MatchDetail = obj.ObjectName
-                        });
-                        if (results.Count >= options.MaxResults) return results;
-                    }
+                    if (typeFilters != null && !typeFilters.Contains(obj.ObjectType))
+                        continue;
+
+                    results.Add(new SearchResult
+                    {
+                        SchemaName = obj.SchemaName,
+                        ObjectName = obj.ObjectName,
+                        ObjectType = obj.ObjectType,
+                        MatchLocation = "ObjectName",
+                        MatchDetail = obj.ObjectName
+                    });
+                    objects.Add(SearchObjectKey(obj.SchemaName, obj.ObjectName));
+
+                    // The budget is spent, so the definition pass does not run either: it would only add objects
+                    // the cap exists to bound.
+                    if (objects.Count >= options.MaxResults) return results;
                 }
             }
 
@@ -483,30 +555,39 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
 
                 foreach (var col in data.Columns)
                 {
-                    if (SearchTextMatcher.Matches(col.ColumnName, searchTerm, options.WholeWord, options.Wildcard))
+                    if (!SearchTextMatcher.Matches(col.ColumnName, searchTerm, options.WholeWord, options.Wildcard))
+                        continue;
+
+                    if (objectTypes == null)
                     {
-                        if (objectTypes == null)
-                        {
-                            objectTypes = new Dictionary<(string, string), string>(data.Objects.Count, EqualityComparer<(string, string)>.Default);
-                            foreach (var obj in data.Objects)
-                                objectTypes[(obj.SchemaName, obj.ObjectName)] = obj.ObjectType;
-                        }
-
-                        objectTypes.TryGetValue((col.SchemaName, col.TableName), out var parentType);
-                        if (typeFilters != null && parentType != null && !typeFilters.Contains(parentType))
-                            continue;
-
-                        results.Add(new SearchResult
-                        {
-                            SchemaName = col.SchemaName,
-                            ObjectName = col.TableName,
-                            ObjectType = "Column",
-                            MatchLocation = "ColumnName",
-                            MatchDetail = col.ColumnName,
-                            ParentObjectType = parentType
-                        });
-                        if (results.Count >= options.MaxResults) return results;
+                        objectTypes = new Dictionary<(string, string), string>(data.Objects.Count, EqualityComparer<(string, string)>.Default);
+                        foreach (var obj in data.Objects)
+                            objectTypes[(obj.SchemaName, obj.ObjectName)] = obj.ObjectType;
                     }
+
+                    objectTypes.TryGetValue((col.SchemaName, col.TableName), out var parentType);
+                    if (typeFilters != null && parentType != null && !typeFilters.Contains(parentType))
+                        continue;
+
+                    string objectKey = SearchObjectKey(col.SchemaName, col.TableName);
+                    bool knownObject = objects.Contains(objectKey);
+
+                    // A column of an object already listed joins that object's row; a column of a new object is the
+                    // row itself, so it is the one the budget must have room for.
+                    if (!knownObject && objects.Count >= options.MaxResults) return results;
+                    if (columnHitsByObject.TryGetValue(objectKey, out int hits) && hits >= maxColumnHitsPerObject) continue;
+
+                    columnHitsByObject[objectKey] = hits + 1;
+                    objects.Add(objectKey);
+                    results.Add(new SearchResult
+                    {
+                        SchemaName = col.SchemaName,
+                        ObjectName = col.TableName,
+                        ObjectType = "Column",
+                        MatchLocation = "ColumnName",
+                        MatchDetail = col.ColumnName,
+                        ParentObjectType = parentType
+                    });
                 }
             }
         }
@@ -525,7 +606,10 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
                     WholeWord = options.WholeWord,
                     Wildcard = options.Wildcard,
                     ExcludeNameMatchesFromDefinitions = options.SearchObjectNames,
-                    MaxResults = options.MaxResults - results.Count
+                    // The full budget, not options.MaxResults - results.Count: `results` now carries up to 25 rows per
+                    // object, so that subtraction measured rows against an object budget and a wide table could drive
+                    // it to zero or below — which returned no definitions at all.
+                    MaxResults = options.MaxResults
                 });
                 results.AddRange(storeResults);
             }
@@ -537,6 +621,12 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
 
         return results;
     }
+
+    /// <summary>
+    /// The key the in-memory passes de-duplicate objects by: schema and object name, as the result view groups
+    /// them. "\0" cannot appear in a T-SQL identifier, so no pair of names can collide across the separator.
+    /// </summary>
+    private static string SearchObjectKey(string schema, string name) => (schema ?? "") + "\0" + (name ?? "");
 
     // --- Connection key helpers ---
 
@@ -667,6 +757,71 @@ internal sealed class SchemaCache : ISchemaCache, IDisposable
     }
 
     // --- Private helpers ---
+
+    /// <summary>"connKey|db" — the key the state map and the generation counters share.</summary>
+    private static string DatabaseKey(string connectionKey, string database) => $"{connectionKey}|{database}";
+
+    /// <summary>
+    /// Marks every load captured under <paramref name="databaseKey"/> as older than the clear that just happened.
+    /// Incremented rather than removed: a load that captured the previous value has to be able to see it move.
+    /// </summary>
+    private void BumpGeneration(string databaseKey) => _generations.AddOrUpdate(databaseKey, 1, (_, generation) => generation + 1);
+
+    /// <summary>
+    /// The counters a load has to match when its queries return. <c>Key</c> is what <see cref="ClearDatabase"/> bumps;
+    /// <c>Global</c> is what <see cref="ClearAll"/> bumps, so a clear beats a load whose per-key counter it never saw.
+    /// </summary>
+    private (int Key, int Global) CaptureGenerations(string connectionKey, string database)
+        => (_generations.TryGetValue(DatabaseKey(connectionKey, database), out int key) ? key : 0, Volatile.Read(ref _globalGeneration));
+
+    private bool GenerationIsCurrent(string connectionKey, string database, (int Key, int Global) captured)
+        => (_generations.TryGetValue(DatabaseKey(connectionKey, database), out int key) ? key : 0) == captured.Key
+            && Volatile.Read(ref _globalGeneration) == captured.Global;
+
+    /// <summary>
+    /// Publishes a database that has just been loaded: stamps the connection onto its objects, marks it Ready,
+    /// advances the refresh watermark, persists it and raises <see cref="CacheRefreshed"/>. Shared by the full load
+    /// and by the incremental refresh's column-change fallback, so both publish identically.
+    ///
+    /// <para>Returns false, and publishes nothing, when a clear moved the generation while the load ran: the result
+    /// is older than the clear and must be neither served from memory nor written back to SQLite.</para>
+    /// </summary>
+    private bool TryPublishDatabase(string connectionKey, string database, DatabaseCacheData data, (int Key, int Global) generation, string source)
+    {
+        if (!GenerationIsCurrent(connectionKey, database, generation))
+        {
+            // The clear removed the state entry; this only drops a Loading marker that this load re-added after the
+            // clear ran, which would otherwise leave the database reading "Loading" for the rest of the session.
+            _stateMap.TryRemove(DatabaseKey(connectionKey, database), out _);
+            Diagnostics.SQLExtendedLog.Info("SchemaCache",
+                $"Discarded the {source} load of {connectionKey}/{database}: the cache was cleared while it ran");
+            return false;
+        }
+
+        // Stamp connection/database info on all objects
+        StampCacheData(connectionKey, database, data);
+
+        SetState(connectionKey, database, CacheState.Ready);
+        _lastRefreshMap[DatabaseKey(connectionKey, database)] = DateTime.UtcNow;
+
+        // Persist to SQLite (fire-and-forget on background thread). The generation is re-checked inside the task as
+        // well: it can start after a clear that landed between the check above and this line, and a save running
+        // after a clear is exactly the resurrection the counter exists to stop.
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                if (GenerationIsCurrent(connectionKey, database, generation))
+                    _store?.SaveDatabase(connectionKey, database, data);
+                else
+                    Diagnostics.SQLExtendedLog.Info("SchemaCache", $"Skipped saving {connectionKey}/{database}: the cache was cleared while the load ran");
+            }
+            catch { /* SQLite write failure is non-critical */ }
+        });
+
+        CacheRefreshed?.Invoke(this, new CacheRefreshEventArgs(connectionKey, database, CacheState.Ready, data.Objects.Count));
+        return true;
+    }
 
     private DatabaseCacheData GetDatabaseData(string connectionKey, string database)
     {

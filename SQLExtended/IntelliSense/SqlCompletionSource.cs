@@ -1448,7 +1448,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 continue;
 
             string db = t.Database ?? currentDb;
-            string schema = t.Schema ?? "dbo";
+            string schema = ResolveTableSchema(cache, connKey, db, t.Schema, t.Table);
 
             foreach (var fk in cache.GetForeignKeys(connKey, db, schema, t.Table))
                 relations.Add(new JoinClauseBuilder.Relation { ScopeTable = t, Fk = fk, Direction = JoinClauseBuilder.FkDirection.FromScope });
@@ -1561,16 +1561,19 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
         AliasResolver.TableReference right, AliasResolver.TableReference left)
     {
         var results = new List<string>();
+        string rightDb = right.Database ?? currentDb;
+        string leftDb = left.Database ?? currentDb;
 
-        // FKs declared on the right table that reference the left table.
-        foreach (var fk in cache.GetForeignKeys(connKey, right.Database ?? currentDb, right.Schema ?? "dbo", right.Table))
+        // FKs declared on the right table that reference the left table. Both schemas are resolved, not assumed to be
+        // dbo: a table in another schema has its keys stored there, and assuming dbo silently produced no predicate.
+        foreach (var fk in cache.GetForeignKeys(connKey, rightDb, ResolveTableSchema(cache, connKey, rightDb, right.Schema, right.Table), right.Table))
         {
             if (ReferencesTable(fk, left))
                 results.Add(FormatPredicate(right.ReferenceName, fk.Columns, left.ReferenceName, fk.ReferencedColumns));
         }
 
         // FKs declared on the left table that reference the right table.
-        foreach (var fk in cache.GetForeignKeys(connKey, left.Database ?? currentDb, left.Schema ?? "dbo", left.Table))
+        foreach (var fk in cache.GetForeignKeys(connKey, leftDb, ResolveTableSchema(cache, connKey, leftDb, left.Schema, left.Table), left.Table))
         {
             if (ReferencesTable(fk, right))
                 results.Add(FormatPredicate(left.ReferenceName, fk.Columns, right.ReferenceName, fk.ReferencedColumns));
@@ -2212,10 +2215,19 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
     /// </summary>
     private IReadOnlyList<(CachedColumn Column, bool IsPrimaryKey, bool IsForeignKey)> GetColumnsForReference(
         ISchemaCache cache, string connectionString, string connKey, string currentDb, AliasResolver.TableReference t,
-        IReadOnlyList<LocalTableScanner.LocalTable> localTables) =>
-        !string.IsNullOrEmpty(t.Server)
-            ? GetLinkedColumns(connectionString, connKey, t.Server, t.Database, t.Schema, t.Table)
-            : GetColumnsWithFlags(cache, connectionString, connKey, t.Database ?? currentDb, t.Schema ?? "dbo", t.Table, localTables);
+        IReadOnlyList<LocalTableScanner.LocalTable> localTables)
+    {
+        if (!string.IsNullOrEmpty(t.Server))
+            return GetLinkedColumns(connectionString, connKey, t.Server, t.Database, t.Schema, t.Table);
+
+        // "dbo" was assumed whenever the reference left the schema out, which is wrong for every table in another
+        // schema: the alias was offered and then "o." completed nothing, because the columns were looked up under a
+        // schema the table is not in. ResolveTableSchema asks the cache where the table actually lives - the same
+        // rule the column lists below already use.
+        string database = t.Database ?? currentDb;
+        string schema = ResolveTableSchema(cache, connKey, database, t.Schema, t.Table);
+        return GetColumnsWithFlags(cache, connectionString, connKey, database, schema, t.Table, localTables);
+    }
 
     /// <summary>
     /// A linked server table's columns, read the first time they are asked for — so the first "lt." comes back
@@ -2562,6 +2574,10 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             if (c == ']') return start;          // the name before the span is closed — nothing to take
             if (c == '[') return i;              // the bracket itself is the start of the segment
             if (c == '\n' || c == '\r') return start;
+
+            // A quote or a statement end means this line is not a bracketed name: `SELECT '[' + My Ta` would
+            // otherwise take the `[` out of the string literal and replace half of it on commit.
+            if (c == '\'' || c == '"' || c == ';') return start;
         }
 
         return start;

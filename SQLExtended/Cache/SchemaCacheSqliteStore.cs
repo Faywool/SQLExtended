@@ -15,6 +15,16 @@ internal sealed class SchemaCacheSqliteStore : IDisposable
     private readonly string _dbPath;
     private SQLiteConnection _conn;
 
+    /// <summary>
+    /// Guards every use of <see cref="_conn"/>. The store holds one connection for the whole process, and
+    /// System.Data.SQLite does not allow one connection to be used from two threads at once: a save runs on the
+    /// thread-pool task fired by <c>SchemaCache.LoadDatabaseAsync</c>, a search runs from the SQL Search background
+    /// task, and a clear runs from the Schema Cache window's UI thread. The lock covers the reader's lifetime, not
+    /// just <c>ExecuteReader</c>, because SQLite keeps the statement open until the reader is disposed.
+    /// Same fix as <c>HistoryStore</c>'s write lock.
+    /// </summary>
+    private readonly object _gate = new object();
+
     public SchemaCacheSqliteStore()
     {
         string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
@@ -30,10 +40,16 @@ internal sealed class SchemaCacheSqliteStore : IDisposable
     /// </summary>
     public void Initialize(int maxAgeDays)
     {
-        _conn = new SQLiteConnection($"Data Source={_dbPath};Version=3;Journal Mode=WAL;");
-        _conn.Open();
-        CreateSchema();
-        PurgeStaleEntries(maxAgeDays);
+        // Held across the open, the schema creation and the purge as well: a search can arrive from a query window
+        // while the package is still starting, and a command built on a connection that is being opened is the same
+        // concurrent use the other methods lock against.
+        lock (_gate)
+        {
+            _conn = new SQLiteConnection($"Data Source={_dbPath};Version=3;Journal Mode=WAL;");
+            _conn.Open();
+            CreateSchema();
+            PurgeStaleEntries(maxAgeDays);
+        }
     }
 
     /// <summary>
@@ -226,6 +242,18 @@ internal sealed class SchemaCacheSqliteStore : IDisposable
     /// Saves a full database cache load to SQLite. Replaces existing data for this connection+database.
     /// </summary>
     public void SaveDatabase(string connectionKey, string database, DatabaseCacheData data)
+    {
+        // The save runs on the thread-pool task fired by LoadDatabaseAsync while a search or a clear can be using
+        // the same connection. The whole transaction is serialised: half a save interleaved with another statement
+        // is exactly the concurrent use that corrupts the store.
+        lock (_gate)
+        {
+            SaveDatabaseCore(connectionKey, database, data);
+        }
+    }
+
+    /// <remarks>Callers must hold <see cref="_gate"/>.</remarks>
+    private void SaveDatabaseCore(string connectionKey, string database, DatabaseCacheData data)
     {
         using var tx = _conn.BeginTransaction();
         try
@@ -425,6 +453,17 @@ internal sealed class SchemaCacheSqliteStore : IDisposable
     /// </summary>
     public DatabaseCacheData LoadDatabase(string connectionKey, string database)
     {
+        // Hydrating from disk walks five readers over the shared connection, so it takes the same lock as the
+        // writers — see _gate. Without it, the startup load and a search could interleave statements on one connection.
+        lock (_gate)
+        {
+            return LoadDatabaseCore(connectionKey, database);
+        }
+    }
+
+    /// <remarks>Callers must hold <see cref="_gate"/>.</remarks>
+    private DatabaseCacheData LoadDatabaseCore(string connectionKey, string database)
+    {
         // Check if we have data for this database
         using (var cmd = new SQLiteCommand(
             "SELECT last_full_refresh FROM cache_databases WHERE connection_key = @ck AND database_name = @db", _conn))
@@ -568,33 +607,44 @@ internal sealed class SchemaCacheSqliteStore : IDisposable
     /// </summary>
     public List<(string connectionKey, string database)> GetCachedDatabases()
     {
-        var result = new List<(string, string)>();
-        using var cmd = new SQLiteCommand("SELECT connection_key, database_name FROM cache_databases", _conn);
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read())
-            result.Add((reader.GetString(0), reader.GetString(1)));
-        return result;
+        // Read by SchemaCache.Initialize while the cache window and searches may already be running.
+        lock (_gate)
+        {
+            var result = new List<(string, string)>();
+            using var cmd = new SQLiteCommand("SELECT connection_key, database_name FROM cache_databases", _conn);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                result.Add((reader.GetString(0), reader.GetString(1)));
+            return result;
+        }
     }
 
     public void ClearDatabase(string connectionKey, string database)
     {
-        using var tx = _conn.BeginTransaction();
-        ClearDatabaseInternal(connectionKey, database, tx);
-        tx.Commit();
+        lock (_gate)
+        {
+            using var tx = _conn.BeginTransaction();
+            ClearDatabaseInternal(connectionKey, database, tx);
+            tx.Commit();
+        }
     }
 
     public void ClearAll()
     {
-        using var cmd = new SQLiteCommand(@"
-            DELETE FROM cache_objects;
-            DELETE FROM cache_columns;
-            DELETE FROM cache_indexes;
-            DELETE FROM cache_foreign_keys;
-            DELETE FROM cache_parameters;
-            DELETE FROM cache_databases;", _conn);
-        cmd.ExecuteNonQuery();
+        lock (_gate)
+        {
+            using var cmd = new SQLiteCommand(@"
+                DELETE FROM cache_objects;
+                DELETE FROM cache_columns;
+                DELETE FROM cache_indexes;
+                DELETE FROM cache_foreign_keys;
+                DELETE FROM cache_parameters;
+                DELETE FROM cache_databases;", _conn);
+            cmd.ExecuteNonQuery();
+        }
     }
 
+    /// <remarks>Callers must hold <see cref="_gate"/>.</remarks>
     private void ClearDatabaseInternal(string connectionKey, string database, SQLiteTransaction tx)
     {
         string[] tables = { "cache_objects", "cache_columns", "cache_indexes", "cache_foreign_keys", "cache_parameters" };
@@ -613,23 +663,29 @@ internal sealed class SchemaCacheSqliteStore : IDisposable
     /// </summary>
     public List<SearchResult> Search(string connectionKey, string database, string searchTerm, SearchOptions options)
     {
-        var results = new List<SearchResult>();
-        int maxResults = options?.MaxResults ?? 200;
-
-        // Try FTS5 first for definition search
-        if (options?.SearchDefinitions != false || options?.SearchObjectNames != false)
+        // Held across the whole search: SearchWithLike opens up to three readers in turn, and the lock has to cover
+        // each one's lifetime — SQLite keeps a statement open until its reader is disposed. The SQL Search window
+        // calls this from its background task while a save or a Schema Cache clear may be using the same connection.
+        lock (_gate)
         {
-            try
-            {
-                return SearchWithFts(connectionKey, database, searchTerm, options);
-            }
-            catch
-            {
-                // Fall through to LIKE-based search
-            }
-        }
+            var results = new List<SearchResult>();
+            int maxResults = options?.MaxResults ?? 200;
 
-        return SearchWithLike(connectionKey, database, searchTerm, options);
+            // Try FTS5 first for definition search
+            if (options?.SearchDefinitions != false || options?.SearchObjectNames != false)
+            {
+                try
+                {
+                    return SearchWithFts(connectionKey, database, searchTerm, options);
+                }
+                catch
+                {
+                    // Fall through to LIKE-based search
+                }
+            }
+
+            return SearchWithLike(connectionKey, database, searchTerm, options);
+        }
     }
 
     private List<SearchResult> SearchWithFts(string connectionKey, string database, string searchTerm, SearchOptions options)
@@ -794,6 +850,10 @@ internal sealed class SchemaCacheSqliteStore : IDisposable
 
     public void Dispose()
     {
-        _conn?.Dispose();
+        // Waiting for the lock lets an in-flight save finish instead of disposing the connection underneath it.
+        lock (_gate)
+        {
+            _conn?.Dispose();
+        }
     }
 }

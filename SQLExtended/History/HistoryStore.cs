@@ -373,12 +373,12 @@ internal sealed class HistoryStore : IDisposable
         sql.Append(" ORDER BY s.last_used DESC, s.last_revision DESC LIMIT @limit;");
 
         using var cmd = new SQLiteCommand(sql.ToString(), _conn);
-        if (!string.IsNullOrWhiteSpace(searchTerm)) cmd.Parameters.AddWithValue("@pattern", "%" + searchTerm.Trim() + "%");
-        if (sinceUtc.HasValue) cmd.Parameters.AddWithValue("@since", sinceUtc.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
-        cmd.Parameters.AddWithValue("@limit", Math.Max(1, maxResults));
-
         lock (_writeLock)
         {
+            if (!string.IsNullOrWhiteSpace(searchTerm)) cmd.Parameters.AddWithValue("@pattern", "%" + searchTerm.Trim() + "%");
+            if (sinceUtc.HasValue) cmd.Parameters.AddWithValue("@since", sinceUtc.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
+            cmd.Parameters.AddWithValue("@limit", Math.Max(1, maxResults));
+
             using SQLiteDataReader reader = cmd.ExecuteReader();
             while (reader.Read())
             {
@@ -407,12 +407,12 @@ internal sealed class HistoryStore : IDisposable
         var results = new List<HistorySnapshot>();
         if (_conn == null || string.IsNullOrEmpty(scriptKey)) return results;
 
-        using var cmd = new SQLiteCommand($"SELECT {Columns} FROM history WHERE script_key = @key ORDER BY revision DESC, id DESC LIMIT @limit;", _conn);
-        cmd.Parameters.AddWithValue("@key", scriptKey);
-        cmd.Parameters.AddWithValue("@limit", Math.Max(1, maxResults));
-
         lock (_writeLock)
         {
+            using var cmd = new SQLiteCommand($"SELECT {Columns} FROM history WHERE script_key = @key ORDER BY revision DESC, id DESC LIMIT @limit;", _conn);
+            cmd.Parameters.AddWithValue("@key", scriptKey);
+            cmd.Parameters.AddWithValue("@limit", Math.Max(1, maxResults));
+
             using SQLiteDataReader reader = cmd.ExecuteReader();
             while (reader.Read()) results.Add(ReadSnapshot(reader, includeText: false));
         }
@@ -496,8 +496,14 @@ internal sealed class HistoryStore : IDisposable
     public long GetRowCount()
     {
         if (_conn == null) return 0;
-        using var cmd = new SQLiteCommand("SELECT COUNT(*) FROM history;", _conn);
-        return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+
+        // The command is built *and* executed inside the lock. `SQLiteConnection.AddCommand` registers it on the
+        // connection, so even constructing one touches state the writer thread is also touching.
+        lock (_writeLock)
+        {
+            using var cmd = new SQLiteCommand("SELECT COUNT(*) FROM history;", _conn);
+            return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
     }
 
     /// <summary>

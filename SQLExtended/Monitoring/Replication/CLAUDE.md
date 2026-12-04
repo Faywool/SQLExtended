@@ -120,3 +120,35 @@ Diagnostics severity choices worth defending:
   until it is back and the retention window keeps running down.
 - A **failed distribution agent** is reported against its subscription only, not twice: the subscription names
   the publication and subscriber, which the agent's generated name does not.
+
+## Ages come from the server's clock
+
+`MSdistribution_history.time`, `MSmerge_sessions.end_time` and `MSreplication_subscriptions.[time]` are the
+*server's* local timestamps. The only clock that may difference one is that server's, so every query that reads
+them also reads the age the server computed — `DATEDIFF(second, h.[time], GETDATE()) AS seconds_since_activity`
+(and `seconds_since_applied`, in each subscriber database) — and `ReplSubscriptionRow.HoursSinceActivity` /
+`ReplSubscriberDatabaseRow.HoursSinceApplied` are just `SecondsSinceActivity / 3600`. The raw `datetime` column
+stays on the model: it is the timestamp the grids display. `SQLExtended/Monitoring/Jobs/CLAUDE.md` records the
+same rule for elapsed job time, for the same reason.
+
+Subtracting `DateTime.Now` from those timestamps was wrong in both directions, and both were silent:
+
+- **client ahead of the server** — the age is inflated, so a healthy subscription turns amber or red and
+  Diagnostics reports it as past the distribution retention window when it is nowhere near;
+- **client behind the server** — the age is *negative*, `RetentionUsedFraction` goes below zero, and both
+  `IsUnhealthy` (`>= 1d`) and `IsWarning` (`> ExpiryWarningFraction`) are false. A subscription one poll away from
+  deactivation then reads as healthy; the expiry job deactivates it, every subsequent delivery needs a
+  reinitialisation and a fresh snapshot, and nothing on screen warned anyone.
+
+`RetentionUsedFraction` clamps negative elapsed time at zero rather than letting it subtract from the used
+fraction — a timestamp the server reports as being in the future must not make a subscription look fresher than
+it is, and a negative percentage would sit below every threshold. It is clamped at zero, not pushed to an expiry:
+a bad timestamp is not evidence that time has passed, so inventing a critical from it would be a false alarm.
+`ReplDiagnostics` prints the same model property in its "No activity for …" rows, so the finding and the grid's
+tint cannot disagree. `DateTime.Now` survives only where the value genuinely is a client stamp — the "collected
+at" line, the notice text and the copy-to-clipboard header in `ReplMonitorControl.xaml.cs` — and must not come
+back into an age.
+
+Pinned without a server by `SQLExtended.Tests/Monitoring/ReplDiagnosticsTests.cs`: hours from seconds, null when
+the seconds are null, the negative clamp, `IsUnhealthy` at exactly 1.0 of the window, and the SQL text of every
+query carrying the `DATEDIFF` alias (a missing column would otherwise only fail on a real distributor).

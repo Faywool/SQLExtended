@@ -126,7 +126,10 @@ have cost a round trip for nothing.
 and which several hits are one object.** `SchemaCache.Search` returns one `SearchResult` per matched column,
 so a table whose four columns match read as four tables; and it stops at `MaxResults` **per database**, so the
 first selected database could fill the list with definition-snippet hits while an exact table name in the
-second was never read.
+second was never read. That cap counts *objects* now, not rows: counting rows let one wide table whose forty
+columns matched consume a whole database's budget, and after grouping that read as a single row saying
+"+39 more" with every other table in that database missing. The columns of objects already in the set are still
+added (they are what "+N more" counts), capped per object so one table cannot fill memory on its own.
 
 - **Grouping is by database + schema + object name, not by name.** The same `dbo.Orders` exists in every
   database on the server; folding across databases would delete one of them.

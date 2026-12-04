@@ -1101,24 +1101,28 @@ public partial class SqlSearchControl : UserControl
         TempTableEditor.Text = "";
     }
 
+    /// <summary>
+    /// Paints one preview. Must be called on the UI thread: it used to post itself through
+    /// <c>Dispatcher.BeginInvoke</c>, which put the paint one message-loop turn after the caller's generation check —
+    /// so the check passed, the user picked another row, and the queued paint then landed on the new row's header.
+    /// </summary>
     private void SetPreviewText(SearchResultViewModel vm, string text, bool isError)
     {
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            string dbPrefix = !string.IsNullOrEmpty(vm.DatabaseName) ? $"{vm.DatabaseName}." : "";
-            string headerName = vm.MatchLocation == "ColumnName"
-                ? $"{dbPrefix}{vm.SchemaName}.{vm.ObjectName}"
-                : $"{dbPrefix}{vm.SchemaName}.{vm.DisplayName}";
+        ThreadHelper.ThrowIfNotOnUIThread();
 
-            PreviewHeader.Text = headerName;
-            PreviewHeader.SetResourceReference(ForegroundProperty, isError ? "SqlxError" : "SqlxHeading");
+        string dbPrefix = !string.IsNullOrEmpty(vm.DatabaseName) ? $"{vm.DatabaseName}." : "";
+        string headerName = vm.MatchLocation == "ColumnName"
+            ? $"{dbPrefix}{vm.SchemaName}.{vm.ObjectName}"
+            : $"{dbPrefix}{vm.SchemaName}.{vm.DisplayName}";
 
-            _searchHighlighter.SearchTerm = isError ? null : SearchTextBox.Text?.Trim();
-            _searchHighlighter.WholeWord = MatchWholeWordCheck.IsChecked == true;
-            _searchHighlighter.Wildcard = WildcardCheck.IsChecked == true;
-            PreviewEditor.Text = text;
-            RevealFirstMatchInPreview(text);
-        }));
+        PreviewHeader.Text = headerName;
+        PreviewHeader.SetResourceReference(ForegroundProperty, isError ? "SqlxError" : "SqlxHeading");
+
+        _searchHighlighter.SearchTerm = isError ? null : SearchTextBox.Text?.Trim();
+        _searchHighlighter.WholeWord = MatchWholeWordCheck.IsChecked == true;
+        _searchHighlighter.Wildcard = WildcardCheck.IsChecked == true;
+        PreviewEditor.Text = text;
+        RevealFirstMatchInPreview(text);
     }
 
     /// <summary>

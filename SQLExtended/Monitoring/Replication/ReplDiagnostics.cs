@@ -162,6 +162,9 @@ internal static class ReplDiagnostics
                 }
             }
 
+            // The age and the fraction are the server-measured ones on the row (DATEDIFF on the distributor), not a
+            // second subtraction of the local clock here — otherwise this finding could disagree with the grid's
+            // tint by the size of the client's clock offset.
             double? used = sub.RetentionUsedFraction;
             if (used != null && used >= 1d)
             {

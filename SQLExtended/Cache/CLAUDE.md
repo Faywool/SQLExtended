@@ -34,3 +34,49 @@ is specific here is that all four are read on the UI thread and pushed down, nev
   see the right database — only the fetch is skipped. The status bar says *why* nothing loaded
   ("not cached (auto-load off)") rather than going quiet, because an uncached database with a silent status
   bar reads as a broken cache.
+
+## One connection, one lock - the schema store
+
+`SchemaCacheSqliteStore` opens **one** `SQLiteConnection` for the session, and four different callers reach it:
+`LoadDatabaseAsync` saves from a thread-pool task it fires and forgets, SQL Search reads from the background
+task that ranks results, and the Schema Cache window's Clear runs on the UI thread. `System.Data.SQLite` is not
+thread-safe, so every one of those is now inside `_gate`, held across the reader's lifetime because SQLite keeps
+the statement open until the reader is disposed. This is the same shape, and the same lock lifetime, as
+`History/HistoryStore.cs` - and for the same reason: the failure is an exception swallowed by a `catch` that
+calls the write "non-critical", so what reaches the user is a search that returns fewer rows than exist, or a
+cache that quietly stops persisting, with nothing on screen naming either.
+
+## DDL refresh publishes a new list instead of editing the old one
+
+`IncrementalRefreshAsync` runs on the timer thread while completion, hover and search enumerate
+`DatabaseCacheData.Objects` from other threads. Replacing an element in place is a `List<T>` resize under a
+reader (`InvalidOperationException: Collection was modified`), and it is invisible until the day it throws. The
+refresh now copies the list, applies the replaces and adds to the copy, and stores the reference once. Readers
+that already took the old reference keep enumerating a list nobody mutates.
+
+## DDL detection had to look at columns
+
+`LoadModifiedSince` reads `sys.objects`, and `sys.objects.modify_date` does not move for every
+`ALTER TABLE ... ADD COLUMN` shape. The watermark advanced anyway, so the new column never arrived in completion
+for the rest of the session and a dropped column kept being offered until a restart - the exact opposite of what
+the setting promises. `SchemaCacheLoader.AnyColumnChangedSince` answers one question (`TOP (1) 1` over
+`sys.columns` since the same watermark) and the refresh then takes the full-reload path instead of patching
+objects. A column change is rare and the full load is the only answer that cannot be half right.
+
+## Clear bumps a generation, so an in-flight save cannot resurrect the database
+
+Clearing memory and disk while a `SaveDatabase` is already queued leaves the save landing after the clear: the
+database reappears on the next start while the window says it is gone. `SchemaCache` keeps a per-database (and a
+global, for Clear All) generation; a load captures it before it starts and `TryPublishDatabase` re-checks it
+before it stamps memory, flips the state to Ready, fires `CacheRefreshed`, advances the watermark or queues the
+save. The save task checks once more, because it can sit behind another save long enough for a Clear to land in
+between. A discarded load logs one line and leaves the state as Clear left it.
+
+## The search cap counts objects, not rows
+
+`Search` emits one `SearchResult` per matching column, and the cap was tested against `results.Count` - so a
+single wide table whose forty columns matched consumed a whole database's budget and every other table in it
+disappeared, which after grouping reads as one row saying "+39 more". The cap now counts distinct
+dictionary-keyed objects, still adds the columns of objects already in the set (that is what "+N more" is
+counting), and caps one object's column hits at 25 so it cannot fill memory on its own. The definition pass
+keeps its own budget rather than `MaxResults - results.Count`, which would starve it in exactly that case.

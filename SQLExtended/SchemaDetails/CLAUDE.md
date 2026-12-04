@@ -75,3 +75,19 @@ statement.
 once per table selected in the viewer, and each `Server` holds its own pooled connection; `Server`
 is not `IDisposable` in this SMO build, so `ConnectionContext.Disconnect()` is the release. A failed
 disconnect is swallowed - it must not replace a script that was already produced.
+
+## The script cache key has to name the database
+
+`SchemaQueryService.GetSchemaScript` caches per session, and the key was `{connectionKey}|{schema}|{name}`. A
+caller that passes a connection key passes `SchemaCache.GetConnectionKey`, which is the DataSource alone — so
+`dbo.Orders` in two databases on one server shared one entry and the second one showed, and copied, the first
+one's table with no round trip. The key now carries the database. The lesson is the same one the viewer had
+before it switched the connection: a name is not unique until you say which database it is in.
+
+## The fallback CREATE TABLE brackets its key columns
+
+The cache path wrote `PRIMARY KEY CLUSTERED (Order Date)` because `CachedIndex.KeyColumns` is stored the way
+`sys.columns` returns the names ("Id, OrderDate DESC"). The direct path brackets each column, so the two
+disagreed, and the cache path is the one people see: the dialog showed a script that does not parse and Copy
+handed it out. `BracketKeyColumns` brackets each part, keeps `DESC` outside the bracket and leaves a name that
+is already bracketed alone, so re-running it cannot double-bracket.
