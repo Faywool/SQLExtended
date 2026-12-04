@@ -14,13 +14,6 @@ namespace SQLExtended.History;
 /// </summary>
 internal sealed class HistoryService : IDisposable
 {
-    /// <summary>
-    /// How often <see cref="TabHistoryTracker"/> looks at the open tabs, and the point below which a revision is too
-    /// recent to capture another one. Snapshots are taken on this cadence rather than when typing pauses, so a long
-    /// uninterrupted edit is not one revision but many.
-    /// </summary>
-    public const int SnapshotIntervalMs = 5000;
-
     private static readonly Lazy<HistoryService> _instance = new(() => new HistoryService());
     public static HistoryService Instance => _instance.Value;
 
@@ -70,14 +63,23 @@ internal sealed class HistoryService : IDisposable
     /// Appends a revision of a script unless the store already has that exact text as its newest revision, so an idle
     /// window writes nothing. Safe to call from any thread: the sleep is the database, not the caller.
     /// </summary>
+    /// <param name="documentTitle">
+    /// The window caption (<c>SQLQuery1.sql</c>). It becomes the stored, displayed name only when the path is a scratch
+    /// path; for a saved file the path is both key and display name. See <see cref="ScriptIdentity.DisplayName"/>.
+    /// </param>
     /// <param name="kind">
-    /// <see cref="HistorySnapshotKind.Edit"/> for a timer capture, <see cref="HistorySnapshotKind.Execution"/> for a run.
-    /// An edit that repeats the newest text is always skipped; an execution is skipped only when the newest revision is
-    /// itself an execution of the same text on the same server and database.
+    /// <see cref="HistorySnapshotKind.Edit"/> for an idle or lifecycle capture, <see cref="HistorySnapshotKind.Execution"/>
+    /// for a run. An edit that repeats the newest text is always skipped; an execution is skipped only when the newest
+    /// revision is itself an execution of the same text on the same server and database.
+    /// </param>
+    /// <param name="force">
+    /// Set by the document lifecycle paths (close, switch, shutdown). Those must record the final text even when a typing
+    /// pause has just produced a revision, so they skip the <see cref="SQLExtendedSettings.HistoryDebounceMs"/> spacing.
+    /// The hash dedupe above still applies: the same text is never stored twice at the head of a script.
     /// </param>
     /// <returns>The inserted revision, or null when it was a duplicate, disabled, too large, or held back by the spacing.</returns>
     public HistorySnapshot Capture(string documentPath, string documentTitle, string text, string connectionKey,
-        string databaseName, string serverName, HistorySnapshotKind kind)
+        string databaseName, string serverName, HistorySnapshotKind kind, bool force = false)
     {
         HistoryStore store = _store;
         if (store == null) return null;
@@ -105,19 +107,24 @@ internal sealed class HistoryService : IDisposable
                     && SameConnection(latest, serverName, databaseName)) return null;
             }
 
-            // The tick is the cadence; HistoryDebounceMs can only make it slower, so raising it still means fewer
-            // snapshots (the setting predates the 5 s timer and the dialog above it describes exactly that).
-            if (kind == HistorySnapshotKind.Edit && latest != null && settings.HistoryDebounceMs > SnapshotIntervalMs)
+            // Typing-pause spacing. The idle scan itself already waits HistoryIdleCaptureSeconds, so this is the floor
+            // that HistoryDebounceMs has always described; lifecycle captures pass force and are never held back.
+            if (!force && kind == HistorySnapshotKind.Edit && latest != null && settings.HistoryDebounceMs > 0)
             {
                 if (DateTime.UtcNow - latest.CapturedAtUtc.ToUniversalTime() < TimeSpan.FromMilliseconds(settings.HistoryDebounceMs)) return null;
             }
 
+            string displayName = ScriptIdentity.DisplayName(documentPath, documentTitle);
+
+            // A scratch path is the identity already — hashed into ScriptKey — and is deliberately not stored, so the
+            // ~vs….sql name cannot leak into anything that reads document_path later.
+            bool temporary = ScriptIdentity.IsTemporaryPath(documentPath);
             var snap = new HistorySnapshot
             {
                 ScriptKey = scriptKey,
                 CapturedAtUtc = DateTime.UtcNow,
-                DocumentPath = documentPath,
-                DocumentTitle = documentTitle ?? Loc.Instance["L_untitled_df31b6c2"],
+                DocumentPath = temporary ? null : documentPath,
+                DocumentTitle = string.IsNullOrEmpty(displayName) ? Loc.Instance["L_untitled_df31b6c2"] : displayName,
                 ConnectionKey = connectionKey,
                 DatabaseName = databaseName,
                 ServerName = serverName,

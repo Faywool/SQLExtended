@@ -304,11 +304,23 @@ public sealed class SQLExtendedSettings
 
     // --- History ---
 
-    /// <summary>Capture tab snapshots when text changes.</summary>
+    /// <summary>Capture script revisions (on execution, after an idle pause, and on close/switch/shutdown).</summary>
     public bool HistoryEnabled { get; set; } = true;
 
-    /// <summary>Milliseconds of typing-pause required before snapshotting a tab.</summary>
+    /// <summary>
+    /// Milliseconds of typing-pause required before a non-forced revision (an idle capture or a document switch). This
+    /// is a floor, not the cadence: a changed buffer is only captured once it has also been unchanged for
+    /// <see cref="HistoryIdleCaptureSeconds"/>. The close/shutdown flush ignores it.
+    /// </summary>
     public int HistoryDebounceMs { get; set; } = 2000;
+
+    /// <summary>
+    /// How long a changed buffer must sit untouched before the idle scan records it. This is the only timer capture
+    /// left: execution and document lifecycle (close, switch, shutdown) captures are separate. <c>0</c> disables idle
+    /// capture entirely. Edited by hand in settings.json for now — the settings dialog deliberately has no field for
+    /// it, so changing it needs no dialog rebuild.
+    /// </summary>
+    public int HistoryIdleCaptureSeconds { get; set; } = 60;
 
     /// <summary>Rows older than this are purged on startup. 0 disables age purge.</summary>
     public int HistoryRetentionDays { get; set; } = 30;

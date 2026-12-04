@@ -183,6 +183,11 @@ internal sealed class SqlCompletionCommitManager : IAsyncCompletionCommitManager
     /// </summary>
     private static void RecordUsage(ITextBuffer buffer, CompletionItem item)
     {
+        // An alias is not a schema object: the usage store is keyed by name, so recording "PIM" would also
+        // reorder a table called PIM - and the alias band takes no usage context in the first place.
+        if (item.Properties.TryGetProperty(AliasCompletion.IsAliasKey, out bool isAlias) && isAlias)
+            return;
+
         try
         {
             var scope = CompletionScope.Get(buffer);

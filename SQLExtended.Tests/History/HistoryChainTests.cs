@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using SQLExtended.History;
 using SQLExtended.History.Models;
@@ -75,7 +76,7 @@ public sealed class HistoryChainTests
     // --- Script identity ---
 
     [Fact]
-    public void A_saved_script_is_keyed_by_path_and_an_unsaved_one_by_title()
+    public void A_saved_script_is_keyed_by_path_and_a_pathless_one_by_title()
     {
         Assert.Equal(@"P:D:\work\a.sql", ScriptIdentity.Key(@"D:\work\a.sql", "a.sql"));
         Assert.Equal("T:SQLQuery1.sql", ScriptIdentity.Key(null, "SQLQuery1.sql"));
@@ -86,6 +87,71 @@ public sealed class HistoryChainTests
     public void Two_windows_with_the_same_name_but_different_folders_are_different_scripts()
     {
         Assert.NotEqual(ScriptIdentity.Key(@"D:\a\SQLQuery1.sql", "SQLQuery1.sql"), ScriptIdentity.Key(@"D:\b\SQLQuery1.sql", "SQLQuery1.sql"));
+    }
+
+    [Fact]
+    public void An_unsaved_window_is_displayed_by_its_caption_and_keyed_by_an_opaque_hash()
+    {
+        string scratch = Path.Combine(Path.GetTempPath(), "~vswqvtdvrd.sql");
+
+        Assert.True(ScriptIdentity.IsTemporaryPath(scratch));
+        Assert.Equal("SQLQuery1.sql", ScriptIdentity.DisplayName(scratch, "SQLQuery1.sql"));
+
+        string key = ScriptIdentity.Key(scratch, "SQLQuery1.sql");
+        Assert.StartsWith("U:", key);
+        Assert.DoesNotContain("~vs", key);
+        Assert.DoesNotContain("vswqvtdvrd", key);
+    }
+
+    [Fact]
+    public void Two_untitled_windows_do_not_collide_even_when_their_captions_match()
+    {
+        string first = Path.Combine(Path.GetTempPath(), "~vswqvtdvrd.sql");
+        string second = Path.Combine(Path.GetTempPath(), "~vs8a2f19c1.sql");
+
+        // SSMS can give two scratch windows the same caption; the hashed path is what keeps their revisions apart.
+        Assert.NotEqual(ScriptIdentity.Key(first, "SQLQuery1.sql"), ScriptIdentity.Key(second, "SQLQuery1.sql"));
+        Assert.NotEqual(ScriptIdentity.Key(first, "SQLQuery1.sql"), ScriptIdentity.Key(second, "SQLQuery2.sql"));
+        Assert.Equal("SQLQuery1.sql", ScriptIdentity.DisplayName(first, "SQLQuery1.sql"));
+        Assert.Equal("SQLQuery2.sql", ScriptIdentity.DisplayName(second, "SQLQuery2.sql"));
+    }
+
+    [Fact]
+    public void A_file_in_the_temp_folder_is_unsaved_even_without_the_tilde_prefix()
+    {
+        string scratch = Path.Combine(Path.GetTempPath(), "scratch-a1b2.sql");
+
+        Assert.True(ScriptIdentity.IsTemporaryPath(scratch));
+        Assert.Equal("SQLQuery7.sql", ScriptIdentity.DisplayName(scratch, "SQLQuery7.sql"));
+    }
+
+    [Fact]
+    public void A_window_caption_is_cut_back_to_the_tab_title()
+    {
+        Assert.Equal("SQLQuery1.sql", ScriptIdentity.TitleFromCaption("SQLQuery1.sql - SQL01 (sa (52))"));
+        Assert.Equal(@"C:\work\a.sql", ScriptIdentity.TitleFromCaption(@"C:\work\a.sql - SQL01"));
+        Assert.Equal("SQLQuery1.sql", ScriptIdentity.TitleFromCaption("SQLQuery1.sql*"));
+        Assert.Equal(string.Empty, ScriptIdentity.TitleFromCaption(null));
+    }
+
+    [Fact]
+    public void A_scratch_document_name_still_displays_the_caption_prefix()
+    {
+        // SSMS can report the %TEMP% scratch name as Document.Name; the window caption still starts with the tab title,
+        // and that is what the list must show.
+        string scratch = Path.Combine(Path.GetTempPath(), "~vswqvtdvrd.sql");
+        string title = ScriptIdentity.TitleFromCaption("SQLQuery1.sql - SQL01 (sa (52))");
+
+        Assert.True(ScriptIdentity.IsTemporaryPath(scratch));
+        Assert.Equal("SQLQuery1.sql", ScriptIdentity.DisplayName(scratch, title));
+    }
+
+    [Fact]
+    public void A_saved_file_keeps_the_path_as_its_display_name()
+    {
+        Assert.Equal(@"D:\work\a.sql", ScriptIdentity.DisplayName(@"D:\work\a.sql", "a.sql"));
+        Assert.StartsWith("P:", ScriptIdentity.Key(@"D:\work\a.sql", "a.sql"));
+        Assert.False(ScriptIdentity.IsTemporaryPath(@"D:\work\a.sql"));
     }
 
     // --- The server ---

@@ -177,9 +177,10 @@ missing here is a table missing from the list, with nothing on screen naming the
 
 **The score is `band base + quality + context`, and the bands are 250 apart.** The base is what *kind* of match
 it is — exact (1750), prefix (1500), word-start substring (1250), mid-word substring (1000), filter-text
-substring (750), every letter on a hump (500), most letters on a hump (250), loose subsequence (0). Quality is
-0–100 for *where* in the name the match landed and how tightly; context is 0–70 from `CompletionUsageStore`
-(how often, and how recently, this object was picked).
+substring (750), every letter on a hump (500), most letters on a hump (250), loose subsequence (0) — plus one
+band that is not a kind at all: a table alias in scope takes **2000** whatever rule matched it (see "a table
+alias is its own band" below). Quality is 0–100 for *where* in the name the match landed and how tightly;
+context is 0–70 from `CompletionUsageStore` (how often, and how recently, this object was picked).
 
 - **The band gap is the invariant, and 250 is what makes it true.** Quality tops out at 100 and context at 70,
   so no weaker kind overtakes a stronger one (100 + 70 < 250). Typing a name in full always puts it first; a
@@ -230,6 +231,51 @@ substring (750), every letter on a hump (500), most letters on a hump (250), loo
 
 `CompletionRankingTests` pins the bands, the usage-cannot-cross-a-band loop, the `bprm` order, the two guards
 and the hump-versus-loose claim; `CompletionUsageStoreTests` pins isolation, decay, the cap and the round trip.
+
+## IntelliSense: a table alias is its own band
+
+Typing `pim` after `ON PL.Id = ` offered `PIM.Id`, `PIM.Name` and the rest of that table's columns, and the
+alias `PIM` itself nowhere — the list was built from what the *cache* knows about the tables in scope, and an
+alias is a name the statement declares, not the database. The column list won because `PIM.Id` is a prefix
+match (1500) and the alias did not exist. `AliasCompletion` adds it, and `CompletionRanking.AliasScore` is why
+it leads:
+
+- **2000, above every match kind** (`ExactScore` 1750, and the table in "one score, not a ladder" above). The
+  band invariant still holds — 2000 is 250 above `ExactScore`, and quality + context (170) cannot cross it — so
+  only another alias can outrank an alias, and inside the band the ordinary quality rules order them (typing
+  `pim` puts `PIM` above a longer alias that only matches loosely).
+- **It is not a match kind, and that is the point.** `CompletionRanking.Score(match, typedLength, context,
+  isAlias: true)` takes the band from the *item*, so a fuzzy-matched alias still beats an exactly typed table
+  name — which is the claim the report makes: a table that happens to be called `PIM` is a guess, while `PIM`
+  is the name the user's own query brought into scope. The match must still have happened, and both guards on
+  the loose kinds apply unchanged: `pm` is not a match for `PIM` (two characters), and `imp` is not either
+  (the first typed character must open the name). `PI` (prefix) and `pim` (exact) are.
+- **Only where an alias may be typed.** `AliasCompletion.IsAliasPosition` is `ColumnInContext` (after
+  `SELECT`, `WHERE`, `AND`, `OR`, `ON`, a comparison, a select-list comma, `IN (`) and `JoinOnCondition`
+  (straight after `ON`). It deliberately excludes `TableName` — the `FROM` / `JOIN` position — because an alias
+  offered there commits `FROM PL`, which does not parse. `AnalysisResult.AcceptsAlias` is the opposite
+  question (whether the table *being picked* may be given an alias) and is not this rule.
+- **Only aliases the current statement declares**, from the same `AliasResolver.Resolve` the column list uses,
+  in declaration order and one item per name. The suffix shows `schema.table`, and the inserted text goes
+  through `SqlIdentifierQuoting.QuoteIfNeeded` like every other name.
+- **Marked, not inferred.** `AliasCompletion.IsAliasKey` on the item's `Properties` — the way snippet and
+  parameter items are already marked — is what `SqlCompletionItemManager` reads. Nothing keys off the display
+  text, so a column called `PIM` or a table called `PIM` cannot drift into the alias band. The filter is the
+  existing `L_Aliases_6a8b49f2` key, so the list gets an "Aliases" group with no new string.
+- **An alias takes no usage context and records none.** Usage is keyed by name, so a pick of the alias `PIM`
+  would also reorder a table called `PIM` in the same database (and vice versa); the band is already decided,
+  so there is nothing for a history to add. See `SqlCompletionItemManager` and `RecordUsage`.
+- **Issue #11 is untouched.** The band only decides the score. Whether Space may commit the item is still
+  `CompletionCommitRules.SpaceMayCommit`: the alias the user typed from its beginning is a word-start match and
+  Space commits it, while a mid-word match is refused exactly as before.
+- **With nothing typed every item scores 0** and the list is alphabetical, so a Ctrl+Space in a column
+  position shows the aliases among the rest rather than leading with them — the band answers a typed word.
+
+`AliasCompletion` is free of the VS editor assemblies (it takes an `AnalysisResult` and the resolved table
+references), so the test project links it: `AliasCompletionTests` pins that `pim` beats an exactly typed table
+name and comes first, that nothing but another alias crosses the band, that `pm`/`imp` are refused while
+`PI`/`pim` are admitted, that the same aliases are in scope at the `=` but not after `FROM`, and that a
+duplicated alias appears once.
 
 ## IntelliSense: recasing while typing edits *after* the keystroke, not during it
 

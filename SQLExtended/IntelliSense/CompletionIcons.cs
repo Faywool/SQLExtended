@@ -17,6 +17,11 @@ internal static class CompletionIcons
     public static ImageMoniker Synonym => KnownMonikers.Reference;
     public static ImageMoniker TableType => KnownMonikers.FlatList;
 
+    // Table alias declared by the statement itself (see AliasCompletion). The catalog has no alias glyph, so
+// this is the "name bound to a database object" one - a table glyph beside the alias would read as a second
+// table item, which is exactly what the alias band exists to keep apart from the table.
+    public static ImageMoniker Alias => KnownMonikers.DatabaseVariable;
+
     // Parameter icon
     public static ImageMoniker Parameter => KnownMonikers.Parameter;
 

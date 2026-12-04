@@ -75,6 +75,7 @@
   <!-- Include IntelliSense source files for alias/context/signature tests -->
   <ItemGroup>
     <Compile Include="..\SQLExtended\IntelliSense\AliasResolver.cs" Link="IntelliSense\AliasResolver.cs" />
+    <Compile Include="..\SQLExtended\IntelliSense\AliasCompletion.cs" Link="IntelliSense\AliasCompletion.cs" />
     <Compile Include="..\SQLExtended\IntelliSense\LocalTableScanner.cs" Link="IntelliSense\LocalTableScanner.cs" />
     <Compile Include="..\SQLExtended\Cache\Models\CachedColumn.cs" Link="Cache\Models\CachedColumn.cs" />
     <Compile Include="..\SQLExtended\Cache\Models\CachedForeignKey.cs" Link="Cache\Models\CachedForeignKey.cs" />

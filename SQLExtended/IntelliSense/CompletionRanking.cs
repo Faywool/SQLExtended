@@ -90,6 +90,16 @@ internal readonly struct CompletionMatch
 /// terms can produce. That is the invariant <c>CompletionRankingTests</c> pins: typing a name in full always
 /// puts it first, and a table you use all day never outranks the prefix you just typed.</para>
 ///
+/// <para>The bands are, highest first: <b>2000</b> a table alias that is in scope (not a kind of match —
+/// whatever rule admitted the item, see <see cref="AliasScore"/>); <b>1750</b> exact; <b>1500</b> prefix;
+/// <b>1250</b> word-start substring; <b>1000</b> mid-word substring; <b>750</b> filter-text substring;
+/// <b>500</b> every typed letter on a hump; <b>250</b> most typed letters on a hump; <b>0</b> loose
+/// subsequence. The alias band sits above every match kind on purpose: an alias is the only name a query
+/// brings into scope itself, so when it matches the typed word it is what the user meant, while a table
+/// called <c>PIM</c> that happens to be exact is a guess. Its base is 250 above <c>ExactScore</c>, and it
+/// takes no usage context at all (see <c>SqlCompletionItemManager</c>), so only another alias item can
+/// outrank it.</para>
+///
 /// <para>Within a band everything is free to move: <see cref="Quality"/> from where the match landed and how
 /// tightly, <see cref="CompletionUsageStore"/> from how often and how recently the object was used. That is
 /// what the old ladder could not express — every prefix match scored the same and came back alphabetically,
@@ -98,6 +108,15 @@ internal readonly struct CompletionMatch
 internal static class CompletionRanking
 {
     // Band bases, 250 apart: quality (≤100) plus context (≤70) cannot cross a band.
+    /// <summary>
+    /// The band of an item that inserts a table alias declared in the current statement. Not a
+    /// <see cref="CompletionMatchKind"/>: the alias band is chosen by the item, not by the rule that matched
+    /// it, so a fuzzy-matched alias still beats an exactly typed table name. 250 above
+    /// <see cref="ExactScore"/> keeps the band invariant, and the item manager never adds usage context to an
+    /// alias, so nothing outside the band can reach it.
+    /// </summary>
+    internal const int AliasScore = 2000;
+
     internal const int ExactScore = 1750;
     internal const int PrefixScore = 1500;
     internal const int WordStartSubstringScore = 1250;
@@ -262,9 +281,19 @@ internal static class CompletionRanking
     /// The score everything is sorted by: band base + quality + context. Context is capped at
     /// <see cref="MaxContext"/>, the small term that lets usage reorder a band without crossing out of it.
     /// </summary>
-    internal static int Score(CompletionMatch match, int typedLength, int context)
+    /// <param name="isAlias">
+    /// True for an item that inserts an alias declared on a table reference in the current statement. Such an
+    /// item takes <see cref="AliasScore"/> instead of its match kind's band; the match still has to have
+    /// happened, so the guards on the loose rules apply to aliases too.
+    /// </param>
+    internal static int Score(CompletionMatch match, int typedLength, int context, bool isAlias = false)
     {
-        int baseScore = BaseScore(match.Kind);
+        // An alias takes its own band, but only once a rule has actually matched it: the guards on the loose
+        // kinds (three typed characters, first character anchored) decide that before the band is chosen.
+        if (!match.Matched)
+            return -1;
+
+        int baseScore = isAlias ? AliasScore : BaseScore(match.Kind);
         if (baseScore < 0)
             return -1;
 

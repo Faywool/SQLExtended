@@ -931,7 +931,7 @@
   "L_Capture_772a4bcb": "捕获",
   "L_Debounce_interval_0e425054": "防抖间隔：",
   "L_milliseconds_3dd2605f": "毫秒",
-  "L_Snapshot_is_taken_once_typing_has_paused_f_49762326": "输入暂停达到此时间后才会创建快照。值越小，快照越多。",
+  "L_Snapshot_is_taken_once_typing_has_paused_f_49762326": "写入版本前的最短暂停时间。执行脚本、关闭标签页或切换文档时都会记录；此外，编辑过的脚本长时间未改动后还会记录一次空闲快照。",
   "L_Max_text_size_to_capture_238898f5": "要捕获的最大文本大小：",
   "L_bytes_daf529a7": "字节",
   "L_Tabs_larger_than_this_are_skipped_to_keep_a8f4d37a": "大于此值的选项卡会被跳过，以免数据库无限制增长。",

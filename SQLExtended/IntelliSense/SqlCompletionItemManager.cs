@@ -85,14 +85,19 @@ internal sealed class SqlCompletionItemManager : IAsyncCompletionItemManager
             if (!match.Matched)
                 continue;
 
+            bool isAlias = IsAliasItem(item);
+
+            // An alias takes the alias band whatever kind of match admitted it (a fuzzy-matched alias still
+            // means more than an exactly typed table name), and it takes no usage context: usage is keyed by
+            // name, so an alias "PIM" and a table called PIM would otherwise share one history.
             int context = 0;
-            if (contextCap > 0)
+            if (contextCap > 0 && !isAlias)
             {
                 int usage = CompletionUsageStore.Instance.Score(scope.Server, scope.Database, item.DisplayText, now);
                 context = Math.Min(contextCap, usage);
             }
 
-            scored.Add(new ScoredItem(item, CompletionRanking.Score(match, typedText.Length, context)));
+            scored.Add(new ScoredItem(item, CompletionRanking.Score(match, typedText.Length, context, isAlias)));
         }
 
         if (scored.Count == 0)
@@ -142,6 +147,13 @@ internal sealed class SqlCompletionItemManager : IAsyncCompletionItemManager
         Settings.CompletionContextWeightLevel.Low => CompletionRanking.MaxContext / 2,
         _ => CompletionRanking.MaxContext,
     };
+
+    /// <summary>
+    /// True when the item inserts a table alias rather than a schema object, read from the
+    /// <see cref="AliasCompletion.IsAliasKey"/> property <c>SqlCompletionSource.AppendAliasItems</c> sets.
+    /// </summary>
+    private static bool IsAliasItem(CompletionItem item)
+        => item.Properties.TryGetProperty(AliasCompletion.IsAliasKey, out bool isAlias) && isAlias;
 
     private readonly struct ScoredItem
     {

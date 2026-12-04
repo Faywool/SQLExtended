@@ -931,7 +931,7 @@
   "L_Capture_772a4bcb": "Capture",
   "L_Debounce_interval_0e425054": "Debounce interval:",
   "L_milliseconds_3dd2605f": "milliseconds",
-  "L_Snapshot_is_taken_once_typing_has_paused_f_49762326": "Snapshot is taken once typing has paused for this long. Lower = more snapshots.",
+  "L_Snapshot_is_taken_once_typing_has_paused_f_49762326": "Shortest pause before a revision is written. Scripts are captured when executed and when their tab closes or loses focus, plus one idle capture after an edited script has been left alone.",
   "L_Max_text_size_to_capture_238898f5": "Max text size to capture:",
   "L_bytes_daf529a7": "bytes",
   "L_Tabs_larger_than_this_are_skipped_to_keep_a8f4d37a": "Tabs larger than this are skipped to keep the database from growing unbounded.",

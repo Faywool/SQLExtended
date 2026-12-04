@@ -37,6 +37,8 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
         ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Synonyms_275759b4"], "Y", new ImageElement(CompletionIcons.Synonym.ToImageId())));
     private static readonly ImmutableArray<CompletionFilter> ColumnFilter =
         ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Columns_cf723c59"], "C", new ImageElement(CompletionIcons.Column.ToImageId())));
+    private static readonly ImmutableArray<CompletionFilter> AliasFilter =
+        ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Aliases_6a8b49f2"], "A", new ImageElement(CompletionIcons.Alias.ToImageId())));
     private static readonly ImmutableArray<CompletionFilter> ProcFilter =
         ImmutableArray.Create(new CompletionFilter(Loc.Instance["L_Procedures_d682fc9d"], "P", new ImageElement(CompletionIcons.StoredProcedure.ToImageId())));
     private static readonly ImmutableArray<CompletionFilter> FunctionFilter =
@@ -1301,8 +1303,40 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             return CompletionContext.Empty;
 
         var items = new List<CompletionItem>();
+        AppendAliasItems(items, analysis, tables);
         AppendColumnItems(items, cache, connectionString, connKey, currentDb, tables, localTables);
         return new CompletionContext(items.ToImmutableArray());
+    }
+
+    /// <summary>
+    /// Appends one completion item per alias declared on a table reference of the current statement, so that
+    /// what is typed after <c>ON</c>, <c>WHERE</c>, <c>SELECT</c> or a comparison can be the alias itself
+    /// ("PIM") rather than only its qualified columns ("PIM.Id"). Offered only where an alias is a valid thing
+    /// to type (<see cref="AliasCompletion.IsAliasPosition"/>) and only for aliases in scope, and marked with
+    /// <see cref="AliasCompletion.IsAliasKey"/> so the item manager ranks it in <see cref="CompletionRanking.AliasScore"/>.
+    /// </summary>
+    private void AppendAliasItems(List<CompletionItem> items, SqlContextAnalyzer.AnalysisResult analysis, IReadOnlyList<AliasResolver.TableReference> tables)
+    {
+        foreach (var tableRef in AliasCompletion.InScope(analysis, tables))
+        {
+            string alias = tableRef.Alias;
+            string quoted = SqlIdentifierQuoting.QuoteIfNeeded(alias);
+            string table = string.IsNullOrEmpty(tableRef.Schema) ? tableRef.Table : $"{tableRef.Schema}.{tableRef.Table}";
+
+            var item = new CompletionItem(
+                displayText: alias,
+                source: this,
+                icon: new ImageElement(CompletionIcons.Alias.ToImageId()),
+                filters: AliasFilter,
+                suffix: table,
+                insertText: quoted,
+                sortText: alias,
+                filterText: quoted == alias ? alias : $"{alias} {quoted}",
+                attributeIcons: ImmutableArray<ImageElement>.Empty);
+
+            item.Properties.AddProperty(AliasCompletion.IsAliasKey, true);
+            items.Add(item);
+        }
     }
 
     /// <summary>
@@ -1445,6 +1479,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                          ?? tables[tables.Count - 1];
 
         var items = new List<CompletionItem>();
+        AppendAliasItems(items, analysis, tables);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int order = 0;
 

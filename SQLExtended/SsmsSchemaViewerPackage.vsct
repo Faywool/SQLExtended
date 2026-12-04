@@ -137,6 +137,7 @@
       <!-- View Schema command — appears in SQLExtended menu, context menu, and has a keyboard shortcut -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SchemaViewerCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidImages" id="bmpTable" />
         <Strings>
           <ButtonText>View Schema</ButtonText>
           <ToolTipText>Show the CREATE TABLE script and indexes for the object under the cursor (Ctrl+Shift+D)</ToolTipText>
@@ -146,6 +147,7 @@
       <!-- Open Definition — the object under the cursor straight into a new query window, no preview (issue #6) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="OpenDefinitionCommandId" priority="0x0102" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidImages" id="bmpDefinition" />
         <Strings>
           <ButtonText>Open Definition</ButtonText>
           <ToolTipText>Script the object under the cursor into a new query window on the same server and database (F12)</ToolTipText>
@@ -155,6 +157,7 @@
       <!-- Locate in Object Explorer — expand Object Explorer to the object under the cursor (issue #7) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="LocateInObjectExplorerCommandId" priority="0x0104" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidImages" id="bmpLocate" />
         <Strings>
           <ButtonText>Locate in Object Explorer</ButtonText>
           <ToolTipText>Expand Object Explorer to the object under the cursor and select it (Ctrl+F12)</ToolTipText>
@@ -164,6 +167,7 @@
       <!-- Format SQL command — formats selected text or entire document -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="FormatSqlCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidImages" id="bmpFormat" />
         <Strings>
           <ButtonText>Format SQL</ButtonText>
           <ToolTipText>Format the selected SQL or entire document (Ctrl+K, Ctrl+Y)</ToolTipText>
@@ -173,6 +177,7 @@
       <!-- Format Selection — formats only the statements the selection touches, at their own indent (issue #8) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="FormatSelectionCommandId" priority="0x0112" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidImages" id="bmpFormatSelection" />
         <Strings>
           <ButtonText>Format Selection</ButtonText>
           <ToolTipText>Format only the statements the selection touches, or the one under the caret (Ctrl+K, Ctrl+Shift+F)</ToolTipText>
@@ -182,6 +187,7 @@
       <!-- Format With... — tick rules for one run, or manage the presets (issue #8) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="FormatWithCommandId" priority="0x0113" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidImages" id="bmpFormatWith" />
         <Strings>
           <ButtonText>Format With...</ButtonText>
           <ToolTipText>Apply only the formatting rules you choose, or a saved preset</ToolTipText>
@@ -191,6 +197,7 @@
       <!-- Single Format With rules on their own commands, at SQL Prompt's Ctrl+B chords -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="UppercaseKeywordsCommandId" priority="0x0113" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidImages" id="bmpUppercase" />
         <Strings>
           <ButtonText>Uppercase Keywords</ButtonText>
           <ToolTipText>Uppercase keywords and built-in function names, leaving the layout alone (Ctrl+B, Ctrl+U)</ToolTipText>
@@ -198,6 +205,7 @@
       </Button>
       <Button guid="guidSsmsSchemaViewerCmdSet" id="RemoveBracketsCommandId" priority="0x0113" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidImages" id="bmpBracketsOff" />
         <Strings>
           <ButtonText>Remove Brackets</ButtonText>
           <ToolTipText>Remove square brackets that are not needed (Ctrl+B, Ctrl+B)</ToolTipText>
@@ -205,6 +213,7 @@
       </Button>
       <Button guid="guidSsmsSchemaViewerCmdSet" id="InsertSemicolonsCommandId" priority="0x0113" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidImages" id="bmpSemicolons" />
         <Strings>
           <ButtonText>Insert Semicolons</ButtonText>
           <ToolTipText>Add a semicolon to every statement that lacks one (Ctrl+B, Ctrl+C)</ToolTipText>
@@ -257,6 +266,7 @@
       <!-- Qualify Columns — aliases the tables and prefixes every column with its table's alias (issue #3) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="QualifyColumnsCommandId" priority="0x0115" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidImages" id="bmpQualify" />
         <Strings>
           <ButtonText>Qualify Columns</ButtonText>
           <ToolTipText>Alias every table and prefix each column with its table's alias, in the selection or entire document (Ctrl+B, Ctrl+Q)</ToolTipText>
@@ -266,6 +276,7 @@
       <!-- Align On — lines a token (AS, ON, =, ...) up across the selected lines (issue #8) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="AlignOnCommandId" priority="0x0116" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidImages" id="bmpAlign" />
         <Strings>
           <ButtonText>Align On...</ButtonText>
           <ToolTipText>Line up AS, ON, = or any token across the selected lines (Ctrl+=)</ToolTipText>
@@ -275,6 +286,7 @@
       <!-- Formatter command — opens the formatter settings dialog -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="FormatOptionsCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
+        <Icon guid="guidImages" id="bmpFormatOptions" />
         <Strings>
           <ButtonText>Formatter...</ButtonText>
           <ToolTipText>Configure SQL formatting options</ToolTipText>
@@ -284,6 +296,7 @@
       <!-- Snippets command — opens SQLExtended Settings on the Snippets tab -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SnippetsCommandId" priority="0x0120" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
+        <Icon guid="guidImages" id="bmpSnippets" />
         <Strings>
           <ButtonText>Snippets...</ButtonText>
           <ToolTipText>Manage SQL code snippets</ToolTipText>
@@ -293,6 +306,7 @@
       <!-- Refresh Cache command — refreshes schema cache for the current database -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="RefreshCacheCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
+        <Icon guid="guidImages" id="bmpRefresh" />
         <Strings>
           <ButtonText>Refresh Schema Cache</ButtonText>
           <ToolTipText>Refresh the schema cache for the current database (Ctrl+Shift+R)</ToolTipText>
@@ -302,6 +316,7 @@
       <!-- Refresh All Databases cache -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="RefreshAllCacheCommandId" priority="0x0120" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
+        <Icon guid="guidImages" id="bmpRefresh" />
         <Strings>
           <ButtonText>Refresh All Databases</ButtonText>
           <ToolTipText>Refresh the schema cache for all connected databases</ToolTipText>
@@ -311,6 +326,7 @@
       <!-- Clear Cache command -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="ClearCacheCommandId" priority="0x0130" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
+        <Icon guid="guidImages" id="bmpTrash" />
         <Strings>
           <ButtonText>Clear Schema Cache</ButtonText>
           <ToolTipText>Clear all cached schema data</ToolTipText>
@@ -320,6 +336,7 @@
       <!-- Schema Cache command — opens the dockable cache inspector tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SchemaCacheCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
+        <Icon guid="guidImages" id="bmpDatabase" />
         <Strings>
           <ButtonText>Schema Cache...</ButtonText>
           <ToolTipText>View what schema is cached per server (Ctrl+Alt+C)</ToolTipText>
@@ -329,6 +346,7 @@
       <!-- SQL Search command — opens the dockable search tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SqlSearchCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
+        <Icon guid="guidImages" id="bmpSearch" />
         <Strings>
           <ButtonText>SQL Search</ButtonText>
           <ToolTipText>Search database objects, columns, and definitions (Ctrl+Alt+F)</ToolTipText>
@@ -338,6 +356,7 @@
       <!-- Validate Schema References command — opens the dockable validation tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SchemaValidateCommandId" priority="0x0130" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
+        <Icon guid="guidImages" id="bmpValidate" />
         <Strings>
           <ButtonText>Validate Schema References</ButtonText>
           <ToolTipText>Find broken object, cross-database, and linked-server references (Ctrl+Alt+V)</ToolTipText>
@@ -347,6 +366,7 @@
       <!-- Schema Compare — opens the compare as a document-well tool window. No shortcut: SQL Prompt has none for it. -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SchemaCompareCommandId" priority="0x0140" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
+        <Icon guid="guidImages" id="bmpCompare" />
         <Strings>
           <ButtonText>Schema Compare</ButtonText>
           <ToolTipText>Compare two schemas side by side: export folders, database projects or live databases</ToolTipText>
@@ -356,6 +376,7 @@
       <!-- ScriptCast — run the query window's script on many databases at once (issue #13). No shortcut: SQL Prompt has none. -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="ScriptCastCommandId" priority="0x0150" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
+        <Icon guid="guidImages" id="bmpCast" />
         <Strings>
           <ButtonText>ScriptCast</ButtonText>
           <ToolTipText>Run the query window's script on databases across several servers and merge the results</ToolTipText>
@@ -365,6 +386,7 @@
       <!-- SQL History command — opens the dockable history tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SqlHistoryCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
+        <Icon guid="guidImages" id="bmpHistory" />
         <Strings>
           <ButtonText>SQL History</ButtonText>
           <ToolTipText>Browse captured snapshots of recently edited SQL tabs (Ctrl+Alt+H)</ToolTipText>
@@ -374,6 +396,7 @@
       <!-- Script Library command — opens the dockable script library tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="ScriptLibraryCommandId" priority="0x0120" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
+        <Icon guid="guidImages" id="bmpLibrary" />
         <Strings>
           <ButtonText>Script Library</ButtonText>
           <ToolTipText>Browse and run curated and personal T-SQL scripts (Ctrl+Alt+L)</ToolTipText>
@@ -383,6 +406,7 @@
       <!-- Parse Statistics command — parses the Messages pane into the Statistics tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="StatisticsCommandId" priority="0x0120" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidImages" id="bmpChart" />
         <Strings>
           <ButtonText>Parse Statistics</ButtonText>
           <ToolTipText>Parse the Messages pane's STATISTICS IO/TIME output into sortable tables (Ctrl+K, Ctrl+G)</ToolTipText>
@@ -392,6 +416,7 @@
       <!-- Performance Monitor — opens the dockable live performance dashboard -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="PerfMonitorCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMonitoringGroup" />
+        <Icon guid="guidImages" id="bmpActivity" />
         <Strings>
           <ButtonText>Performance Monitor</ButtonText>
           <ToolTipText>Live server dashboard: CPU, waits, blocking, active requests, top queries and file latency (Ctrl+Alt+P)</ToolTipText>
@@ -401,6 +426,7 @@
       <!-- Always On Monitor — opens the dockable availability-group monitor tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="AgMonitorCommandId" priority="0x0120" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMonitoringGroup" />
+        <Icon guid="guidImages" id="bmpOn" />
         <Strings>
           <ButtonText>Always On Monitor</ButtonText>
           <ToolTipText>Monitor availability groups: replica health, send/redo queues, lag, seeding progress and errors (Ctrl+Alt+A)</ToolTipText>
@@ -410,6 +436,7 @@
       <!-- Agent Jobs — opens the dockable SQL Server Agent jobs dashboard -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="JobsMonitorCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMonitoringGroup" />
+        <Icon guid="guidImages" id="bmpJobs" />
         <Strings>
           <ButtonText>Agent Jobs</ButtonText>
           <ToolTipText>Live SQL Server Agent job list: last outcome, durations, next run, running step, owner and notification e-mail (Ctrl+Alt+J)</ToolTipText>
@@ -419,6 +446,7 @@
       <!-- Replication Monitor — opens the dockable replication dashboard -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="ReplMonitorCommandId" priority="0x0130" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMonitoringGroup" />
+        <Icon guid="guidImages" id="bmpReplication" />
         <Strings>
           <ButtonText>Replication Monitor</ButtonText>
           <ToolTipText>Monitor replication: publication and subscription health, end-to-end latency, agent status and errors, pending commands, tracer tokens and publisher log growth (Ctrl+Alt+R)</ToolTipText>
@@ -428,6 +456,7 @@
       <!-- SQLExtended Settings command — opens unified settings dialog -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
+        <Icon guid="guidImages" id="bmpSettings" />
         <Strings>
           <ButtonText>SQLExtended Settings...</ButtonText>
           <ToolTipText>Configure SQLExtended extension settings</ToolTipText>
@@ -437,6 +466,7 @@
       <!-- Environment Tabs command — colour and rename query tabs by connection -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="EnvTabsCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedServersGroup" />
+        <Icon guid="guidImages" id="bmpPalette" />
         <Strings>
           <ButtonText>Environment Tabs...</ButtonText>
           <ToolTipText>Colour and rename query tabs by the server and database they are connected to</ToolTipText>
@@ -504,6 +534,7 @@
       <!-- Check for Updates command -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="CheckForUpdatesCommandId" priority="0x0130" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
+        <Icon guid="guidImages" id="bmpUpdate" />
         <Strings>
           <ButtonText>Check for Updates...</ButtonText>
           <ToolTipText>Check the SQLExtended feed for a newer version</ToolTipText>
@@ -513,6 +544,7 @@
       <!-- Script Results as INSERT — in the results grid right-click menu -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="ScriptResultsInsertCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="ResultsGridContextGroup" />
+        <Icon guid="guidImages" id="bmpInsertScript" />
         <Strings>
           <ButtonText>Script Results as INSERT</ButtonText>
           <ToolTipText>Generate a temp table and INSERT statements from this results grid</ToolTipText>
@@ -522,6 +554,7 @@
       <!-- Grid Aggregates — in the results grid right-click menu, where a range has just been selected -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="GridAggregatesCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="ResultsGridContextGroup" />
+        <Icon guid="guidImages" id="bmpSigma" />
         <Strings>
           <ButtonText>Grid Aggregates</ButtonText>
           <ToolTipText>Sum, average, min, max, distinct and null counts for the selected cells (Ctrl+Alt+G)</ToolTipText>
@@ -531,6 +564,7 @@
       <!-- Find in Results — in the results grid right-click menu, beside Grid Aggregates -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="GridFindCommandId" priority="0x0120" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="ResultsGridContextGroup" />
+        <Icon guid="guidImages" id="bmpSearch" />
         <Strings>
           <ButtonText>Find in Results</ButtonText>
           <ToolTipText>Find text in this results grid and step through the matches (Ctrl+Alt+S)</ToolTipText>
@@ -540,6 +574,7 @@
       <!-- Go to Column — in the results grid right-click menu, beside Find in Results -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="GoToColumnCommandId" priority="0x0125" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="ResultsGridContextGroup" />
+        <Icon guid="guidImages" id="bmpColumns" />
         <Strings>
           <ButtonText>Go to Column...</ButtonText>
           <ToolTipText>Type part of a column name and jump to that column in this results grid (Ctrl+Alt+K)</ToolTipText>
@@ -549,6 +584,7 @@
       <!-- Copy as IN Filter — the selected cells of one column as IN (...) (issue #5) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="CopyAsInFilterCommandId" priority="0x0105" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="ResultsGridContextGroup" />
+        <Icon guid="guidImages" id="bmpFilter" />
         <Strings>
           <ButtonText>Copy as IN Filter</ButtonText>
           <ToolTipText>Copy the selected cells of one column as an IN (...) list (Ctrl+Shift+I)</ToolTipText>
@@ -560,6 +596,7 @@
            there too; DynamicVisibility hides it, as Save Results As hides, when the window has no results grid. -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="ExportToExcelCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSQLEditorGroup" id="IDG_SQLWB_SAVEPOPUP" />
+        <Icon guid="guidImages" id="bmpExcel" />
         <CommandFlag>DynamicVisibility</CommandFlag>
         <Strings>
           <ButtonText>Export to Excel...</ButtonText>
@@ -579,6 +616,10 @@
       </Button>
     </Buttons>
 
+
+    <Bitmaps>
+      <Bitmap guid="guidImages" href="Resources\icons\command-icons.png" usedList="bmpRefresh,bmpSearch,bmpHistory,bmpSettings,bmpTable,bmpDefinition,bmpLocate,bmpFormat,bmpFormatSelection,bmpFormatWith,bmpFormatOptions,bmpUppercase,bmpBracketsOff,bmpSemicolons,bmpQualify,bmpAlign,bmpDatabase,bmpTrash,bmpSnippets,bmpLibrary,bmpValidate,bmpCompare,bmpCast,bmpChart,bmpColumns,bmpSigma,bmpFilter,bmpInsertScript,bmpExcel,bmpActivity,bmpJobs,bmpOn,bmpReplication,bmpUpdate,bmpPalette"/>
+    </Bitmaps>
   </Commands>
 
   <!-- Place commands in the editor context menu and toolbar -->
@@ -1031,6 +1072,47 @@
     <!-- The "SQL Query Editor" key binding scope, as Tools > Options > Keyboard lists it (CurrentSettings.vssettings
          ScopeDefinitions). More specific than Text Editor, so a binding here beats a Text Editor one on the same chord. -->
     <GuidSymbol name="guidSqlQueryEditorScope" value="{B5A506EB-11BE-4782-9A18-21265C2CA0B4}" />
+
+    <!-- Command icon sprite (Resources\icons\command-icons.png). Row order is the <Bitmap>
+         usedList below, one 32x32 cell each; make-icons.py owns both lists. -->
+    <GuidSymbol name="guidImages" value="{7d4b6a2e-9c3f-4b8a-9e21-5f6c7a8d9b0e}">
+      <IDSymbol name="bmpRefresh" value="1" />
+      <IDSymbol name="bmpSearch" value="2" />
+      <IDSymbol name="bmpHistory" value="3" />
+      <IDSymbol name="bmpSettings" value="4" />
+      <IDSymbol name="bmpTable" value="5" />
+      <IDSymbol name="bmpDefinition" value="6" />
+      <IDSymbol name="bmpLocate" value="7" />
+      <IDSymbol name="bmpFormat" value="8" />
+      <IDSymbol name="bmpFormatSelection" value="9" />
+      <IDSymbol name="bmpFormatWith" value="10" />
+      <IDSymbol name="bmpFormatOptions" value="11" />
+      <IDSymbol name="bmpUppercase" value="12" />
+      <IDSymbol name="bmpBracketsOff" value="13" />
+      <IDSymbol name="bmpSemicolons" value="14" />
+      <IDSymbol name="bmpQualify" value="15" />
+      <IDSymbol name="bmpAlign" value="16" />
+      <IDSymbol name="bmpDatabase" value="17" />
+      <IDSymbol name="bmpTrash" value="18" />
+      <IDSymbol name="bmpSnippets" value="19" />
+      <IDSymbol name="bmpLibrary" value="20" />
+      <IDSymbol name="bmpValidate" value="21" />
+      <IDSymbol name="bmpCompare" value="22" />
+      <IDSymbol name="bmpCast" value="23" />
+      <IDSymbol name="bmpChart" value="24" />
+      <IDSymbol name="bmpColumns" value="25" />
+      <IDSymbol name="bmpSigma" value="26" />
+      <IDSymbol name="bmpFilter" value="27" />
+      <IDSymbol name="bmpInsertScript" value="28" />
+      <IDSymbol name="bmpExcel" value="29" />
+      <IDSymbol name="bmpActivity" value="30" />
+      <IDSymbol name="bmpJobs" value="31" />
+      <IDSymbol name="bmpOn" value="32" />
+      <IDSymbol name="bmpReplication" value="33" />
+      <IDSymbol name="bmpUpdate" value="34" />
+      <IDSymbol name="bmpPalette" value="35" />
+    </GuidSymbol>
   </Symbols>
+
 
 </CommandTable>
