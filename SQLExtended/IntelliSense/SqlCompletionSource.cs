@@ -491,13 +491,16 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             // the schema cache does not hold (it loads is_ms_shipped = 0 only).
             AppendSystemObjectItems(items, connectionString, connKey, qualifier, aliasTaken);
 
-            // Interpretation B: a database on the server → its dbo tables/views, then its schemas. Typing
-            // "OtherDb." is nearly always the start of a table name and dbo is the schema an unqualified name
-            // resolves to, so making the user type "OtherDb.dbo." was a keystroke nobody expects.
+            // Interpretation B: a database on the server → all of its tables/views, across every schema, then its
+            // schemas. Typing "OtherDb." is nearly always the start of a table name and dbo is the schema an
+            // unqualified name resolves to, so making the user type "OtherDb.dbo." was a keystroke nobody expects.
+            // A table outside dbo is just as much a name the user may have meant, and leaving it out was silent:
+            // a database whose tables live in another schema looked empty. Objects come first (the "~obj_"
+            // prefix sorts before "~schema_"), then the schema names.
             if (IsKnownDatabase(connectionString, qualifier))
             {
-                AppendObjectItems(items, cache, connKey, qualifier, schemaFilter: "dbo", qualifyWithSchema: false,
-                    ensureConnectionString: connectionString, aliasTaken: aliasTaken);
+                AppendObjectItems(items, cache, connKey, qualifier, schemaFilter: null, qualifyWithSchema: false,
+                    ensureConnectionString: connectionString, aliasTaken: aliasTaken, qualifyNonDboSchema: true, sortPrefix: "~obj_");
                 AppendSchemaItems(items, cache, connectionString, connKey, qualifier);
             }
         }
@@ -518,8 +521,11 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 AppendSystemObjectItems(items, connectionString, connKey, schema, aliasTaken);
             }
 
-            // linkedserver.database. → that remote database's dbo tables, then its schemas, for the same reason.
-            AppendLinkedObjectItems(items, connectionString, connKey, parts[0], parts[1], "dbo", aliasTaken);
+            // linkedserver.database. → that remote database's tables across every schema, then its schemas:
+            // sp_tables_ex returns TABLE_SCHEM per object, so the whole database is one read and dbo is
+            // not privileged here any more than it is for a local database.
+            AppendLinkedObjectItems(items, connectionString, connKey, parts[0], parts[1], schema: null, aliasTaken: aliasTaken,
+                qualifyNonDboSchema: true);
             AppendLinkedSchemaItems(items, connectionString, connKey, parts[0], parts[1]);
         }
         else if (parts.Count == 3)
@@ -562,23 +568,29 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
     /// <summary>
     /// Appends table/view completion items for a database. When <paramref name="qualifyWithSchema"/>
     /// the inserted text is "schema.object" (no qualifier typed yet); otherwise just the object name
-    /// (a schema/database qualifier was already typed and stays put). If the target database is not
-    /// yet cached and <paramref name="ensureConnectionString"/> is supplied, a background load is
-    /// kicked off and this pass reads the one schema directly (<see cref="CrossDatabaseLookup"/>)
-    /// rather than showing nothing.
+    /// (a schema/database qualifier was already typed and stays put). <paramref name="qualifyNonDboSchema"/>
+    /// is the <c>OtherDb.</c> rule: the typed database stays, so a <c>dbo</c> object is inserted bare but an
+    /// object in any other schema carries its schema, or the committed name would resolve to <c>dbo</c> and miss.
+    /// If the target database is not yet cached and <paramref name="ensureConnectionString"/> is supplied, a
+    /// background load is kicked off and this pass reads the schema — or, with no <paramref name="schemaFilter"/>,
+    /// every schema — directly (<see cref="CrossDatabaseLookup"/>) rather than showing nothing.
     /// </summary>
     private void AppendObjectItems(
         List<CompletionItem> items, ISchemaCache cache, string connKey, string database,
-        string schemaFilter, bool qualifyWithSchema, string ensureConnectionString = null, ISet<string> aliasTaken = null)
+        string schemaFilter, bool qualifyWithSchema, string ensureConnectionString = null, ISet<string> aliasTaken = null,
+        bool qualifyNonDboSchema = false, string sortPrefix = null)
     {
         IReadOnlyList<CachedObject> objects;
         if (ensureConnectionString != null && !EnsureDatabaseLoaded(cache, ensureConnectionString, connKey, database))
         {
             // The load has just been started, but it reads every object, column, index and foreign key in the
             // database and does not finish inside one keystroke — so waiting for it would answer this list
-            // with nothing, which is the failure this path exists to remove. The one schema being completed is
-            // read directly instead; CrossDatabaseLookup memoises the answer, success and failure alike.
-            objects = CrossDatabaseLookup.GetObjects(ensureConnectionString, database, schemaFilter);
+            // with nothing, which is the failure this path exists to remove. What is being completed is read
+            // directly instead — one schema, or every schema for the bare-database form — and
+            // CrossDatabaseLookup memoises the answer, success and failure alike.
+            objects = schemaFilter == null
+                ? CrossDatabaseLookup.GetObjects(ensureConnectionString, database)
+                : CrossDatabaseLookup.GetObjects(ensureConnectionString, database, schemaFilter);
         }
         else
         {
@@ -599,7 +611,9 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 continue;
 
             string quotedName = SqlIdentifierQuoting.QuoteObjectIfNeeded(obj.ObjectName);
-            string insertText = (qualifyWithSchema
+            bool qualify = qualifyWithSchema ||
+                (qualifyNonDboSchema && !string.IsNullOrEmpty(obj.SchemaName) && !string.Equals(obj.SchemaName, "dbo", StringComparison.OrdinalIgnoreCase));
+            string insertText = (qualify
                 ? $"{SqlIdentifierQuoting.QuoteIfNeeded(obj.SchemaName)}.{quotedName}"
                 : quotedName) + AliasSuffix(obj.ObjectName, aliasTaken);
             string displayText = $"{obj.SchemaName}.{obj.ObjectName}";
@@ -625,7 +639,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 filters: filters,
                 suffix: suffix,
                 insertText: insertText,
-                sortText: displayText,
+                sortText: sortPrefix + displayText,
                 // The quoted form is in the filter text too, so a user who starts with "[" — how you reach
                 // a name with a space in it — still matches the item.
                 filterText: quotedName == obj.ObjectName
@@ -2280,7 +2294,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 filters: SchemaFilter,
                 suffix: Loc.Instance.Format("L_Schema_0_1_13c413f1", serverName, database),
                 insertText: quoted,
-                sortText: $"schema_{schema}",
+                sortText: $"~ls_schema_{schema}",
                 filterText: quoted == schema ? schema : $"{schema} {quoted}",
                 attributeIcons: ImmutableArray<ImageElement>.Empty));
         }
@@ -2288,7 +2302,8 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
     /// <summary>"LinkedSrv.db.schema." → its tables and views, with an alias where the position takes one.</summary>
     private void AppendLinkedObjectItems(
-        List<CompletionItem> items, string connectionString, string connKey, string server, string database, string schema, ISet<string> aliasTaken)
+        List<CompletionItem> items, string connectionString, string connKey, string server, string database, string schema, ISet<string> aliasTaken,
+        bool qualifyNonDboSchema = false)
     {
         var objects = GetLinkedObjects(connectionString, connKey, server, database, out string serverName);
         if (objects == null)
@@ -2303,6 +2318,10 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             string type = obj.Type == "VIEW" ? "V" : obj.Type == "SYNONYM" ? "SN" : "U";
             string quotedName = SqlIdentifierQuoting.QuoteObjectIfNeeded(obj.Name);
             string displayText = string.IsNullOrEmpty(obj.Schema) ? obj.Name : $"{obj.Schema}.{obj.Name}";
+            // A bare "LS.db." keeps the database qualifier, so a dbo object goes in bare and any other
+            // schema goes in qualified — otherwise the committed name would resolve to the remote dbo.
+            bool qualify = qualifyNonDboSchema && !string.IsNullOrEmpty(obj.Schema) && !string.Equals(obj.Schema, "dbo", StringComparison.OrdinalIgnoreCase);
+            string insertText = (qualify ? $"{SqlIdentifierQuoting.QuoteIfNeeded(obj.Schema)}.{quotedName}" : quotedName) + AliasSuffix(obj.Name, aliasTaken);
 
             items.Add(new CompletionItem(
                 displayText: displayText,
@@ -2310,8 +2329,8 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 icon: new ImageElement(CompletionIcons.ForObjectType(type).ToImageId()),
                 filters: type == "U" ? TableFilter : type == "V" ? ViewFilter : SynonymFilter,
                 suffix: Loc.Instance.Format("L_0_1_78edd11d", (type == "U" ? Loc.Instance["L_Table_0424f6e7"] : type == "V" ? Loc.Instance["L_View_69bd4ef9"] : Loc.Instance["L_Synonym_76ea3a6d"]), serverName),
-                insertText: quotedName + AliasSuffix(obj.Name, aliasTaken),
-                sortText: displayText,
+                insertText: insertText,
+                sortText: $"~ls_obj_{displayText}",
                 filterText: quotedName == obj.Name ? $"{displayText} {obj.Name}" : $"{displayText} {obj.Name} {quotedName}",
                 attributeIcons: ImmutableArray<ImageElement>.Empty));
         }

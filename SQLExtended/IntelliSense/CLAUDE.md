@@ -209,9 +209,11 @@ context is 0–70 from `CompletionUsageStore` (how often, and how recently, this
   that opens `Release`, and reports three initials where the user typed four. A word-starts-only scan cannot
   drift off an initial; the greedy scan still feeds the loose kinds and the partial-hump one.
 - **Two guards reject, the rest score.** The loose kinds need **3** typed characters (`pr` matches half the
-  catalog) and the **first** typed character must be the candidate's first (`odt` must not find `ProductList` —
-  `ist` is no good as an example, it is a contiguous substring). The hump rule keeps its two-character case
-  (`PL`), because an initial is an explicit claim.
+  catalog) and the **first** typed character must start the candidate or a word inside it (`odt` must not find
+  `ProductList` — `ist` is no good as an example, it is a contiguous substring). The anchor is a word start rather
+  than the name's first character because `prolist` must find `BS_ProductList`; the second guard below keeps that
+  from degenerating into an anchorless scan. The hump rule keeps its two-character case (`PL`), because an initial
+  is an explicit claim.
 - **Quality** is +30 for starting the name, +20 for starting a word, +30 for a contiguous match (scaled down by
   the span), +15 for ending on a boundary, +10 for exact case and +15 for letter density. Case is folded with
   `char.ToUpperInvariant` for the same reason the scan is: one character at a time, culture-independent.
@@ -511,22 +513,35 @@ in that database — far longer than a keystroke. The empty list that arrived me
 screen from `OtherDb` having no tables, so the fix is one rule per form, each of which was silent on its own:
 
 - **The keystroke is answered by a direct read, and the load still runs.** `Cache/CrossDatabaseLookup.cs` reads
-  exactly what was asked for — one database's schema list, one schema's tables/views, or one table's columns —
-  through `SqlConnectionFactory.Create` with `InitialCatalog` switched by `ConnectionHelper.GetConnectionStringForDatabase`,
-  `CommandTimeout` 3 s. Success is memoised for 60 s and failure for 120 s, per connection key and database, so a
-  login that cannot read it is not retried on every character (the rule `SystemCatalogCache` follows). Waiting for
-  the full load instead would leave the list empty for seconds at the exact moment the user asked for it.
+  exactly what was asked for — one database's schema list, one database's objects across every schema, one
+  schema's tables/views, or one table's columns — through `SqlConnectionFactory.Create` with `InitialCatalog`
+  switched by `ConnectionHelper.GetConnectionStringForDatabase`, `CommandTimeout` 3 s. Success is memoised for
+  60 s and failure for 120 s, per connection key and database, so a login that cannot read it is not retried on
+  every character (the rule `SystemCatalogCache` follows). Waiting for the full load instead would leave the list
+  empty for seconds at the exact moment the user asked for it.
 - **An empty schema part means `dbo`.** `MyDb..Orders` is `MyDb.dbo.Orders`; filtering the object list on the empty
   string matched no schema and produced the same empty list. `SqlCompletionContext.ResolveSchemaPart`.
 - **An unclosed bracket is the partial being typed, not a boundary.** `GetQualifierParts` scanned back to the `[`
   of `[Ord` and stopped, so `[OtherDb].[dbo].[Ord` reported no qualifiers at all and offered the bare `FROM` names
   instead of that database's tables — the bracketed spelling of the same context, answered differently. The scan now
   steps over a `[` it is not inside of; a token that is only an unclosed bracket (`FROM [My Ta`) still yields none.
-- **`OtherDb.` offers that database's `dbo` tables/views first, then its schemas** (`~schema_0_dbo` leads
-  them, `~schema_1_...` after, so the objects sort ahead). Typing `OtherDb.` is nearly always the start of a
-  table name and `dbo` is what an unqualified name resolves to, so requiring `OtherDb.dbo.` was a keystroke
-  nobody expects. The same rule applies to a linked server's `LinkedSrv.db.`. `sys` and `INFORMATION_SCHEMA`
-  are added from `SystemCatalogCache.SystemSchemas`, since they own no cached object.
+- **`OtherDb.` offers every object of that database, across every schema, and then its schema names.** A bare
+  database qualifier names no schema, and a table living in `Final`, `Product` or any other schema is just as much
+  a name the user may type after it; listing only `dbo` and calling the list complete is the failure this fixed.
+  `AppendObjectItems(..., schemaFilter: null, qualifyNonDboSchema: true, sortPrefix: "~obj_")` reads the whole
+  database in **one** statement (`CrossDatabaseSql.DatabaseObjects`), displays `schema.object`, and inserts a
+  `dbo` object bare but any other schema qualified — the typed database stays in the editor, so a bare insert
+  would have resolved to `dbo` and missed. The `~obj_` / `~schema_` prefixes put the objects ahead of the schema
+  names in the no-keyword list (`AppendSchemaItems` still leads them with `~schema_0_dbo`, then `~schema_1_...`).
+  The same rule applies to a linked server's `LinkedSrv.db.`, whose `sp_tables_ex` read was already whole-database:
+  `AppendLinkedObjectItems(schema: null, qualifyNonDboSchema: true)` and `~ls_obj_` / `~ls_schema_` before its
+  schemas. `sys` and `INFORMATION_SCHEMA` are added from `SystemCatalogCache.SystemSchemas`, since they own no
+  cached object.
+- **The one-query read is what keeps `OtherDb.` inside a keystroke.** It is `CrossDatabaseLookup.GetObjects(
+  connectionString, database)` — the overload with no schema — memoised under a sentinel qualifier
+  (`AllSchemasQualifier`, `\0all`), never one query per schema. Measured on the live instance's warehouse database
+  (4,175 user tables/views/synonyms over four schemas), the statement returns the whole list in ~0.2 s against the
+  3 s `CommandTimeout`; the old `dbo`-only read of 180 rows is ~0.16 s.
 - **A cross-database alias needs nothing new in `AliasResolver`.** `TableReference.Database`/`Schema` already come
   from ScriptDom's `DatabaseIdentifier`/`SchemaIdentifier`, so `o.` reaches `GetColumnsWithFlags` with
   `database = OtherDb`; when the cache has no columns for it, the direct read answers before the empty list is
@@ -535,12 +550,24 @@ screen from `OtherDb` having no tables, so the fix is one rule per form, each of
   path answered: objects restricted to `U`/`V`/`SN` with `is_ms_shipped = 0`, columns read from `sys.columns` joined
   to `sys.types` on `user_type_id` and formatted with `SchemaCacheLoader.FormatDataType`, so widths match.
 
-`Cache/CrossDatabaseSql.cs` holds the three statements, free of SqlClient so the test project links it, the same
-split `SystemCatalogSql.cs` exists for: `CrossDatabaseSqlTests` parses each one with ScriptDom and pins the
-`is_ms_shipped` filter and the `sys.objects`-based schema test. A query that drops its schema predicate still
-parses and returns another schema's tables — the quiet version of the failure being fixed. **None of the direct
-queries have been run against a live instance**; linked servers are unchanged and still go through
-`LinkedServerCache` for the four-part form.
+- **A qualifier must not turn a loose match into no match.** `prolist` is not a substring of `BS_ProductList`: it is
+  an ordered subsequence whose first letter is the `P` that opens the second word. `CompletionRanking` used to
+  require the first typed character to be the *name's* first, so that match was refused for `BS_ProductList` while
+  it worked for a bare `ProductList` — the same name, one prefix further in, and the user saw an empty list. The
+  anchor is now **any word start**, and the `odt`-must-not-match case is unchanged (`odt`'s `o` opens no word).
+  The qualifier itself is not part of the ranking: the database prefix sits in the display text, `PrimaryNameStart`
+  matches on the part after it, and `SqlCompletionItemManager` orders by score first and `SortText` only on a tie —
+  so a database-qualified item cannot bypass the score. `CompletionRankingTests` pins `prolist` →
+  `dbo.BS_ProductList` matched as a subsequence, with `odt` and the one-word-start-wide-span guard still refused.
+
+`Cache/CrossDatabaseSql.cs` holds the four statements, free of SqlClient so the test project links it, the same
+split `SystemCatalogSql.cs` exists for: `CrossDatabaseSqlTests` parses each one with ScriptDom, pins the
+`is_ms_shipped` filter, the `sys.objects`-based schema test, and (for `DatabaseObjects`) the absence of a
+`@schema` predicate and the `ORDER BY s.name`. A query that drops its schema predicate still parses and returns
+another schema's tables — the quiet version of the failure being fixed. `DatabaseObjects` and the existing `dbo`
+path have both been run against the live instance (`PSREF-Xiebc3`, database `PSREF_PCG_WindChill`): 4,175 rows
+across `dbo` 180 / `Final` 1,948 / `Product` 2,023 / `Spec` 24, with `dbo|BS_ProductList|U|2179` present, and the
+`dbo`-scoped read returns that row too. Linked servers still go through `LinkedServerCache` for the four-part form.
 
 ## IntelliSense: linked servers
 

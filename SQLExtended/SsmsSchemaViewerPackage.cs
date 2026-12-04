@@ -31,10 +31,10 @@ namespace SQLExtended;
 [ProvideAutoLoad(Microsoft.VisualStudio.Shell.Interop.UIContextGuids80.NoSolution, PackageAutoLoadFlags.BackgroundLoad)]
 // Also auto-load when Object Explorer is present, so we can hook its context menu.
 [ProvideAutoLoad("d114938f-591c-46cf-a785-500a82d97410", PackageAutoLoadFlags.BackgroundLoad)]
-// The 9 is the command table's version: bump it whenever the .vsct changes. The shell re-merges an extension's commands
+// The 10 is the command table's version: bump it whenever the .vsct changes. The shell re-merges an extension's commands
 // and key bindings only when this changes (or on /setup), so a new command is otherwise missing from Tools > Options >
 // Keyboard and its shortcut does nothing, however many times the DLL is replaced.
-[ProvideMenuResource("Menus.ctmenu", 9)]
+[ProvideMenuResource("Menus.ctmenu", 10)]
 [ProvideToolWindow(typeof(SqlSearchToolWindow), Style = VsDockStyle.Tabbed, DockedWidth = 400, DockedHeight = 600, Orientation = ToolWindowOrientation.Right)]
 [ProvideToolWindow(typeof(SqlHistoryToolWindow), Style = VsDockStyle.Tabbed, DockedWidth = 400, DockedHeight = 600, Orientation = ToolWindowOrientation.Right)]
 [ProvideToolWindow(typeof(ScriptLibraryToolWindow), Style = VsDockStyle.Tabbed, DockedWidth = 500, DockedHeight = 600, Orientation = ToolWindowOrientation.Right)]

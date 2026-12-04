@@ -18,9 +18,10 @@ The command table. It declares every menu, group and button the extension adds, 
 the editor context menu.
 
 `SQLExtended.csproj` compiles it as a `VSCTCompile` item with `ResourceName=Menus.ctmenu`, which embeds
-the compiled `.cto` as a managed resource in `SQLExtended.dll`. `SsmsSchemaViewerPackage.cs:34` then
-declares `[ProvideMenuResource("Menus.ctmenu", 1)]`, which is what puts the pointer to that resource in
-the generated `.pkgdef` so the shell can find it. **All three have to agree** — a command added to the
+the compiled `.cto` as a managed resource in `SQLExtended.dll`. `SsmsSchemaViewerPackage.cs` then
+declares `[ProvideMenuResource("Menus.ctmenu", N)]`, which is what puts the pointer to that resource in
+the generated `.pkgdef` so the shell can find it; `N` is the command table's version, currently 10, and it
+must be bumped with every `.vsct` change (see the comment above the attribute). **All three have to agree** — a command added to the
 `.vsct` but not backed by a `MenuCommand` in code shows as greyed out; a `MenuCommand` with no `.vsct`
 entry never appears at all.
 

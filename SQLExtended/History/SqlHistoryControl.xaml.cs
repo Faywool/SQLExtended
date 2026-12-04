@@ -15,7 +15,9 @@ namespace SQLExtended.History;
 public partial class SqlHistoryControl : UserControl
 {
     private System.Windows.Threading.DispatcherTimer _debounceTimer;
-    private List<HistoryItemViewModel> _items = new();
+    private List<HistoryScriptViewModel> _scripts = new();
+    private List<HistoryItemViewModel> _revisions = new();
+    private bool _reloading;
 
     public SqlHistoryControl()
     {
@@ -39,7 +41,7 @@ public partial class SqlHistoryControl : UserControl
 
     private void OnSnapshotAdded(object sender, HistorySnapshot e)
     {
-        // Auto-refresh the list when new snapshots arrive.
+        // Auto-refresh both panes when new snapshots arrive.
         Dispatcher.BeginInvoke(new Action(ReloadResults));
     }
 
@@ -104,18 +106,94 @@ public partial class SqlHistoryControl : UserControl
 
     private void ReloadResults()
     {
+        if (_reloading) return;
+        _reloading = true;
         try
         {
             string term = SearchTextBox.Text?.Trim();
             var since = GetDateFilterCutoff();
-            // HistoryService returns the rows already walked chain by chain, newest revision first inside each one.
-            var snaps = HistoryService.Instance.Query(term, since, 500);
-            _items = snaps.Select(s => new HistoryItemViewModel(s)).ToList();
-            ResultsList.ItemsSource = _items;
-            CountText.Text = Loc.Instance.Format("History_Count", _items.Count);
+            string previousScriptKey = (ScriptsList.SelectedItem as HistoryScriptViewModel)?.ScriptKey;
+            long? previousRevisionId = (RevisionsList.SelectedItem as HistoryItemViewModel)?.Id;
+
+            // The master list is one row per script, aggregated in SQLite; no revision text is read here.
+            var summaries = HistoryService.Instance.QueryScripts(term, since, 500);
+            _scripts = summaries.Select(s => new HistoryScriptViewModel(s)).ToList();
+            ScriptsList.ItemsSource = _scripts;
+            CountText.Text = Loc.Instance.Format("History_ScriptCount", _scripts.Count, Plural(_scripts.Count));
             StatusText.Text = HistoryService.Instance.IsInitialized
                 ? Loc.Instance.Format("History_Database", HistoryService.Instance.DatabasePath)
                 : Loc.Instance["History_Disabled"];
+
+            // Keep the selected script across a refresh; fall back to the first one when it is gone or on first load.
+            var selected = previousScriptKey == null
+                ? null
+                : _scripts.FirstOrDefault(s => string.Equals(s.ScriptKey, previousScriptKey, StringComparison.Ordinal));
+            selected ??= _scripts.FirstOrDefault();
+
+            if (selected == null)
+            {
+                LoadRevisions(null, null);
+                return;
+            }
+
+            ScriptsList.SelectedItem = selected;
+            ScriptsList.ScrollIntoView(selected);
+            LoadRevisions(selected, previousRevisionId);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = Loc.Instance.Format("History_LoadError", ex.Message);
+        }
+        finally
+        {
+            _reloading = false;
+        }
+    }
+
+    private void ScriptsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // ReloadResults restores the selection itself and then calls LoadRevisions with the revision to keep.
+        if (_reloading) return;
+        LoadRevisions(ScriptsList.SelectedItem as HistoryScriptViewModel, null);
+    }
+
+    /// <summary>
+    /// Loads the selected script's revisions, newest first, and previews the revision it had selected if that one is
+    /// still in the chain — otherwise the newest. Only this script's rows are read, and without their text.
+    /// </summary>
+    private void LoadRevisions(HistoryScriptViewModel script, long? preferredRevisionId)
+    {
+        try
+        {
+            if (script == null)
+            {
+                _revisions = new List<HistoryItemViewModel>();
+                RevisionsList.ItemsSource = _revisions;
+                RevisionsHeader.Text = Loc.Instance["History_SelectScript"];
+                RevisionsCountText.Text = string.Empty;
+                ClearPreview();
+                return;
+            }
+
+            var snapshots = HistoryService.Instance.GetRevisions(script.ScriptKey, 500);
+            _revisions = snapshots.Select(s => new HistoryItemViewModel(s)).ToList();
+            RevisionsList.ItemsSource = _revisions;
+            RevisionsHeader.Text = Loc.Instance.Format("History_RevisionsFor", script.DocumentTitle);
+            RevisionsCountText.Text = Loc.Instance.Format("History_RevisionCount", _revisions.Count, Plural(_revisions.Count));
+
+            HistoryItemViewModel pick = null;
+            if (preferredRevisionId.HasValue)
+                pick = _revisions.FirstOrDefault(r => r.Id == preferredRevisionId.Value);
+            pick ??= _revisions.FirstOrDefault();
+
+            if (pick == null)
+            {
+                ClearPreview();
+                return;
+            }
+
+            RevisionsList.SelectedItem = pick;
+            RevisionsList.ScrollIntoView(pick);
         }
         catch (Exception ex)
         {
@@ -123,12 +201,18 @@ public partial class SqlHistoryControl : UserControl
         }
     }
 
-    private HistoryItemViewModel SelectedItem => ResultsList.SelectedItem as HistoryItemViewModel;
-
-    private void ResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void ClearPreview()
     {
-        var vm = SelectedItem;
-        if (vm == null) { PreviewEditor.Text = ""; PreviewHeader.Text = Loc.Instance["History_SelectSnapshot"]; return; }
+        PreviewEditor.Text = string.Empty;
+        PreviewHeader.Text = Loc.Instance["History_SelectSnapshot"];
+    }
+
+    private HistoryItemViewModel SelectedRevision => RevisionsList.SelectedItem as HistoryItemViewModel;
+
+    private void RevisionsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var vm = SelectedRevision;
+        if (vm == null) { ClearPreview(); return; }
 
         try
         {
@@ -142,7 +226,7 @@ public partial class SqlHistoryControl : UserControl
         }
     }
 
-    private void ResultsList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    private void RevisionsList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         OpenInNewWindow_Click(sender, null);
@@ -153,7 +237,7 @@ public partial class SqlHistoryControl : UserControl
     private void OpenInNewWindow_Click(object sender, RoutedEventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        var vm = SelectedItem;
+        var vm = SelectedRevision;
         if (vm == null) return;
 
         try
@@ -200,7 +284,7 @@ public partial class SqlHistoryControl : UserControl
 
     private void CopyText_Click(object sender, RoutedEventArgs e)
     {
-        var vm = SelectedItem;
+        var vm = SelectedRevision;
         if (vm == null) return;
         try
         {
@@ -216,11 +300,13 @@ public partial class SqlHistoryControl : UserControl
 
     private void Delete_Click(object sender, RoutedEventArgs e)
     {
-        var vm = SelectedItem;
+        var vm = SelectedRevision;
         if (vm == null) return;
         try
         {
             HistoryService.Instance.DeleteById(vm.Id);
+            // Both panes come from the store, so this refreshes the chain, the counts, and drops the script row when
+            // its last revision is gone.
             ReloadResults();
         }
         catch (Exception ex)
@@ -228,9 +314,50 @@ public partial class SqlHistoryControl : UserControl
             StatusText.Text = Loc.Instance.Format("History_DeleteError", ex.Message);
         }
     }
+
+    private static string Plural(long n) => n == 1 || Loc.Instance.Language == Loc.SimplifiedChinese ? "" : "s";
 }
 
-/// <summary>Row VM for the history list. Holds enough to render without re-querying.</summary>
+/// <summary>Master-list row: one script, without any of its revision text.</summary>
+public sealed class HistoryScriptViewModel
+{
+    public HistoryScriptViewModel(HistoryScriptSummary summary)
+    {
+        ScriptKey = summary.ScriptKey;
+        DocumentTitle = DisplayTitle(summary);
+        ServerDisplay = string.IsNullOrWhiteSpace(summary.ServerName) ? "\u2014" : summary.ServerName;
+        RevisionCount = summary.RevisionCount;
+        RevisionCountDisplay = Loc.Instance.Format("History_RevisionCount", summary.RevisionCount, Plural(summary.RevisionCount));
+
+        var local = summary.LastUsedUtc.ToLocalTime();
+        LastUsedDisplay = local.ToString(IsToday(local) ? "HH:mm:ss" : "MMM d HH:mm");
+        FullLastUsedDisplay = local.ToString("yyyy-MM-dd HH:mm:ss");
+    }
+
+    public string ScriptKey { get; }
+    public string DocumentTitle { get; }
+    public string ServerDisplay { get; }
+    public int RevisionCount { get; }
+    public string RevisionCountDisplay { get; }
+    public string LastUsedDisplay { get; }
+    public string FullLastUsedDisplay { get; }
+
+    private static bool IsToday(DateTime local) => local.Date == DateTime.Now.Date;
+
+    /// <summary>
+    /// The same name rule the revision rows use: the stored title, else the saved file's last segment, else "Untitled
+    /// query" — never the <c>~vs….sql</c> scratch name.
+    /// </summary>
+    private static string DisplayTitle(HistoryScriptSummary summary)
+    {
+        string title = ScriptIdentity.StoredDisplayName(summary.DocumentPath, summary.DocumentTitle);
+        return string.IsNullOrEmpty(title) ? Loc.Instance["History_UntitledQuery"] : title;
+    }
+
+    private static string Plural(long n) => n == 1 || Loc.Instance.Language == Loc.SimplifiedChinese ? "" : "s";
+}
+
+/// <summary>Detail-list row: one revision, without its text (the preview reads that on selection).</summary>
 public sealed class HistoryItemViewModel
 {
     // "Edit #12" / "Execution #13": the localized kind word, then the revision number in the chain.
@@ -244,10 +371,8 @@ public sealed class HistoryItemViewModel
         TimeDisplay = local.ToString(IsToday(local) ? "HH:mm:ss" : "MMM d HH:mm");
         FullTimeDisplay = local.ToString("yyyy-MM-dd HH:mm:ss");
         LengthDisplay = FormatLength(snap.TextLength);
-        PreviewLine = snap.Preview;
         IsExecution = snap.Kind == HistorySnapshotKind.Execution;
         Revision = snap.Revision;
-        ServerDisplay = string.IsNullOrWhiteSpace(snap.ServerName) ? "\u2014" : snap.ServerName;
         KindLabel = Loc.Instance[IsExecution ? "L_Execution_6d525b71" : "L_Edit_5301648d"];
         BadgeDisplay = Revision > 0 ? Loc.Instance.Format(RevisionFormat, KindLabel, Revision) : KindLabel;
         DetailHeader = $"{DocumentTitle} — {BadgeDisplay} — {FullTimeDisplay}";
@@ -258,8 +383,6 @@ public sealed class HistoryItemViewModel
     public string TimeDisplay { get; }
     public string FullTimeDisplay { get; }
     public string LengthDisplay { get; }
-    public string PreviewLine { get; }
-    public string ServerDisplay { get; }
 
     /// <summary>True for a snapshot taken because the script ran, which the list paints differently.</summary>
     public bool IsExecution { get; }

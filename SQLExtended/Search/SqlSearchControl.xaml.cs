@@ -62,40 +62,75 @@ public partial class SqlSearchControl : UserControl
     public SqlSearchControl()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        InitializeComponent();
-        InitializeSyntaxHighlighting();
-        PreviewEditor.TextArea.TextView.LineTransformers.Add(_searchHighlighter);
-        TempTableEditor.TextArea.TextView.LineTransformers.Add(_tempTableHighlighter);
 
-        _debounceTimer = new System.Windows.Threading.DispatcherTimer
+        try
         {
-            Interval = TimeSpan.FromMilliseconds(300)
-        };
-        _debounceTimer.Tick += (s, e) =>
-        {
-            _debounceTimer.Stop();
-            ExecuteSearch();
-        };
+            InitializeComponent();
+            _uiBuilt = true;
 
-        Loaded += (s, e) =>
-        {
-            ApplySearchDefaults();
-            SearchTextBox.Focus();
-            LoadServers();
-        };
+            InitializeSyntaxHighlighting();
+            PreviewEditor.TextArea.TextView.LineTransformers.Add(_searchHighlighter);
+            TempTableEditor.TextArea.TextView.LineTransformers.Add(_tempTableHighlighter);
 
-        Unloaded += (s, e) =>
-        {
-            // Persist what the frame was set to as it goes away. Skipped when the database list never loaded:
-            // an empty list would otherwise be saved as "all databases" and lose the remembered selection.
-            if (DatabaseList.Items.Count > 0)
-                SaveSearchOptions(GetSelectedDatabases());
-        };
+            _debounceTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(300)
+            };
+            _debounceTimer.Tick += (s, e) =>
+            {
+                _debounceTimer.Stop();
+                ExecuteSearch();
+            };
 
-        SchemaCache.Instance.CacheRefreshed += (s, e) =>
+            Loaded += (s, e) =>
+            {
+                ApplySearchDefaults();
+                SearchTextBox.Focus();
+                LoadServers();
+            };
+
+            Unloaded += (s, e) =>
+            {
+                // Persist what the frame was set to as it goes away. Skipped when the database list never loaded:
+                // an empty list would otherwise be saved as "all databases" and lose the remembered selection.
+                if (DatabaseList.Items.Count > 0)
+                    SaveSearchOptions(GetSelectedDatabases());
+            };
+
+            SchemaCache.Instance.CacheRefreshed += (s, e) =>
+            {
+                Dispatcher.BeginInvoke(new Action(() => UpdateConnectionInfo()));
+            };
+        }
+        catch (Exception ex)
         {
-            Dispatcher.BeginInvoke(new Action(() => UpdateConnectionInfo()));
-        };
+            // The shell builds a tool window's pane through Activator.CreateInstance, so anything thrown here
+            // reaches SqlSearchCommand as a bare TargetInvocationException ("调用的目标发生了异常"), whose own
+            // message names nothing at all — which is exactly how a NullReferenceException inside
+            // InitializeComponent once shipped as "check that AvalonEdit and SQLite are installed". Log the chain
+            // (SQLExtendedLog keeps the wrapping type and every inner one) and rethrow with the real failure in
+            // this message, because that message is what the command's dialog quotes.
+            Exception cause = Innermost(ex);
+            SQLExtended.Diagnostics.SQLExtendedLog.Error("SQLExtended SQL Search", "Building the SQL Search UI failed.", ex);
+            throw new InvalidOperationException(
+                $"The SQL Search window could not be built: {cause.GetType().Name}: {cause.Message}", ex);
+        }
+    }
+
+    /// <summary>
+    /// False until <see cref="InitializeComponent"/> has built the whole tree. The multi-select dropdowns attach
+    /// their <c>Checked</c> handler in the XAML and set <c>IsChecked="True"</c> on the same element, and the
+    /// handler runs as that property is applied — before the checkboxes later in the BAML exist. Every summary
+    /// update therefore has to tell "the tree is half-built" from "nothing is selected", or the first one it
+    /// counts is null and the window dies on open.
+    /// </summary>
+    private bool _uiBuilt;
+
+    /// <summary>The deepest link of an exception chain — the one that actually says what failed.</summary>
+    private static Exception Innermost(Exception ex)
+    {
+        while (ex?.InnerException != null) ex = ex.InnerException;
+        return ex;
     }
 
     /// <summary>
@@ -252,11 +287,24 @@ public partial class SqlSearchControl : UserControl
         return false;
     }
 
-    private void DatabaseList_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateDatabaseSummary();
+    // The three dropdowns below run these from the XAML's Checked/Unchecked/SelectionChanged, which fire during
+    // InitializeComponent as each IsChecked="True" is applied — while the rest of the group is still null. The
+    // tree is rebuilt by ApplySearchDefaults from Loaded, which calls all three summaries itself, so skipping
+    // until then costs nothing.
+    private void DatabaseList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_uiBuilt) UpdateDatabaseSummary();
+    }
 
-    private void TypeFilter_Changed(object sender, RoutedEventArgs e) => UpdateTypeSummary();
+    private void TypeFilter_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_uiBuilt) UpdateTypeSummary();
+    }
 
-    private void SearchIn_Changed(object sender, RoutedEventArgs e) => UpdateSearchInSummary();
+    private void SearchIn_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_uiBuilt) UpdateSearchInSummary();
+    }
 
     /// <summary>Select-all / clear for a checkbox dropdown: one button, switched between the two labels.</summary>
     private void ToggleAllTypes_Click(object sender, RoutedEventArgs e)
@@ -273,7 +321,10 @@ public partial class SqlSearchControl : UserControl
         UpdateSearchInSummary();
     }
 
-    private static int CountChecked(params CheckBox[] boxes) => boxes.Count(box => box.IsChecked == true);
+    /// <summary>Counts the boxes that are ticked. Null-tolerant on purpose: it runs from a handler that the XAML can
+    /// raise before the group's later boxes exist (see <see cref="_uiBuilt"/>), and a summary line is never worth a
+    /// crashed window.</summary>
+    private static int CountChecked(params CheckBox[] boxes) => boxes.Count(box => box != null && box.IsChecked == true);
 
     private static void SetChecked(bool value, params CheckBox[] boxes)
     {

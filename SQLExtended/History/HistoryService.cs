@@ -166,6 +166,25 @@ internal sealed class HistoryService : IDisposable
             : RevisionChain.Order(_store.Query(searchTerm, sinceUtc, maxResults));
     }
 
+    /// <summary>
+    /// The master list: one summary per script, newest activity first. The store aggregates in SQLite, so no revision
+    /// text is read to build it.
+    /// </summary>
+    public List<HistoryScriptSummary> QueryScripts(string searchTerm, DateTime? sinceUtc, int maxResults)
+    {
+        return _store == null
+            ? new List<HistoryScriptSummary>()
+            : _store.GetScriptSummaries(searchTerm, sinceUtc, maxResults);
+    }
+
+    /// <summary>The revisions of the script selected in the master list, newest first and without their text.</summary>
+    public List<HistorySnapshot> GetRevisions(string scriptKey, int maxResults)
+    {
+        return _store == null
+            ? new List<HistorySnapshot>()
+            : _store.GetRevisionsForScript(scriptKey, maxResults);
+    }
+
     public HistorySnapshot GetById(long id) => _store?.GetById(id);
 
     public void DeleteById(long id) => _store?.DeleteById(id);

@@ -345,12 +345,18 @@ internal static class CompletionRanking
 
         int span = lastIndex - firstIndex + 1;
 
-        // Two guards, both for matches that look like a false positive on screen: the first typed character
-        // has to be where the name starts (otherwise "ist" finds ProductList), and the match has to have
-        // bought something — two word starts, or a span no wider than three times the typed length.
-        if (firstIndex != 0)
+        // Two guards, both for matches that look like a false positive on screen, and both anchored on a word
+        // start rather than on the name's first character. The first typed character has to open the name or a
+        // word inside it: "ist" (contiguous, but mid-word) does not find ProductList, and "odt" does not either,
+        // because its "o" is in the middle of "Product". It used to require the name's very first character, which
+        // also rejected "prolist" against "BS_ProductList" — an ordered subsequence that lands on P, R, O, L, I, S,
+        // T and is exactly how people abbreviate a warehouse name. That was invisible while the typed name started
+        // with the table's own first letter and silently empty the moment it did not.
+        if (firstIndex != 0 && !IsWordStart(candidate, firstIndex))
             return default;
 
+        // The second guard: the match has to have bought something — two word starts, or a span no wider than
+        // three times the typed length.
         if (wordStartHits < 2 && span > typed.Length * 3)
             return default;
 

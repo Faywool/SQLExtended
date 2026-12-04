@@ -106,6 +106,31 @@ public class CompletionRankingTests
         // "odt" is in order in ProductList (o, d, t) but starts inside it; an anchorless scan matches nearly
         // everything. (Note "ist" is no good here: it is a contiguous substring of ProductList.)
         Assert.False(CompletionRanking.Match("odt", "ProductList", "ProductList", camelCase: false, fuzzy: true).Matched);
+        Assert.False(CompletionRanking.Match("odt", "BS_ProductList", "BS_ProductList", camelCase: false, fuzzy: true).Matched);
+    }
+
+    /// <summary>
+    /// The warehouse report: <c>SELECT * FROM PSREF_PCG_WindChill.prolist</c> offered nothing although that
+    /// database owns <c>BS_ProductList</c>. <c>prolist</c> is not a contiguous substring of it, and its first
+    /// letter is the <c>P</c> that opens the second word — the same ordered subsequence that matches
+    /// <c>ProductList</c> from its first character, refused only because an earlier word sat in front of it.
+    /// The anchor is a word start, not the name's first character; <c>odt</c> above is still refused because
+    /// its <c>o</c> opens no word.
+    /// </summary>
+    [Fact]
+    public void ASubsequenceAnchoredOnAWordStartInsideTheNameIsAdmitted()
+    {
+        var qualified = CompletionRanking.Match("prolist", "dbo.BS_ProductList", "dbo.BS_ProductList BS_ProductList", camelCase: true, fuzzy: true);
+        Assert.True(qualified.Matched, "prolist should match BS_ProductList after a database qualifier");
+        Assert.Equal(CompletionMatchKind.Subsequence, qualified.Kind);
+        Assert.Equal(3, qualified.StartIndex);
+        Assert.True(CompletionRanking.Score(qualified, "prolist".Length, 0) > 0);
+
+        // The same name without the prefix is the case that already worked; the rule has been widened, not replaced.
+        Assert.Equal(CompletionMatchKind.Subsequence, KindOf("prolist", "ProductList"));
+
+        // The second guard is unchanged: one word start and a span far wider than the typed text is still noise.
+        Assert.False(CompletionRanking.Match("pst", "BS_ProductList", "BS_ProductList", camelCase: false, fuzzy: true).Matched);
     }
 
     [Fact]

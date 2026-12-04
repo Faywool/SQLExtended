@@ -224,9 +224,12 @@ internal static class MainMenuService
         button.Caption = Loc.Instance[key];
         button.Style = MsoButtonStyle.msoButtonCaption;
         // A runtime-built button shows no shortcut of its own, and the shortcut is how most of these are
-        // reached - without it the menu is where people never learn there is one.
+        // reached - without it the menu is where people never learn there is one. But the command table's
+        // ToolTipText already carries the chord for most editor commands, and the shell appends the live
+        // binding to that ScreenTip itself, so setting it here for a tooltip that already names the chord
+        // prints it twice. Leave such a tooltip alone.
         string shortcut = ShortcutText(dte, commandId);
-        if (shortcut != null)
+        if (shortcut != null && !TooltipNamesShortcut(button.TooltipText, shortcut))
             button.ShortcutText = shortcut;
 
         var sink = (CommandBarEvents)dte.Events.CommandBarEvents[button];
@@ -325,6 +328,29 @@ internal static class MainMenuService
         ThreadHelper.ThrowIfNotOnUIThread();
         var shortcuts = Shortcuts(dte, commandId);
         return shortcuts.Count > 0 ? shortcuts[0] : null;
+    }
+
+    /// <summary>
+    /// True when a tooltip already names the chord. Whitespace is ignored on both sides, so
+    /// "Ctrl+K,Ctrl+Y" and "Ctrl+K, Ctrl+Y" - the two spellings a command table and a keyboard binding
+    /// each use - count as the same chord.
+    /// </summary>
+    internal static bool TooltipNamesShortcut(string tooltip, string shortcut)
+    {
+        if (string.IsNullOrEmpty(tooltip) || string.IsNullOrEmpty(shortcut))
+            return false;
+        return WithoutWhitespace(tooltip).IndexOf(WithoutWhitespace(shortcut), StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    private static string WithoutWhitespace(string text)
+    {
+        var builder = new System.Text.StringBuilder(text.Length);
+        foreach (char c in text)
+        {
+            if (!char.IsWhiteSpace(c))
+                builder.Append(c);
+        }
+        return builder.ToString();
     }
 
     /// <summary>

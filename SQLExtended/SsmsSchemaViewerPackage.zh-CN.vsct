@@ -137,51 +137,63 @@
       <!-- View Schema command — appears in SQLExtended menu, context menu, and has a keyboard shortcut -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SchemaViewerCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidVsImageCatalog" id="Table" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>查看架构</ButtonText>
-          <ToolTipText>显示光标下对象的 CREATE TABLE 脚本和索引 (Ctrl+Shift+D)</ToolTipText>
+          <ToolTipText>显示光标下对象的 CREATE TABLE 脚本和索引</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Open Definition — the object under the cursor straight into a new query window, no preview (issue #6) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="OpenDefinitionCommandId" priority="0x0102" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidVsImageCatalog" id="GoToDefinition" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>打开定义</ButtonText>
-          <ToolTipText>将光标下的对象脚本化到同一服务器和数据库的新查询窗口 (F12)</ToolTipText>
+          <ToolTipText>将光标下的对象脚本化到同一服务器和数据库的新查询窗口</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Locate in Object Explorer — expand Object Explorer to the object under the cursor (issue #7) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="LocateInObjectExplorerCommandId" priority="0x0104" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidVsImageCatalog" id="SQLServerObjectExplorer" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>在对象资源管理器中定位</ButtonText>
-          <ToolTipText>在对象资源管理器中展开到光标下的对象并选中它 (Ctrl+F12)</ToolTipText>
+          <ToolTipText>在对象资源管理器中展开到光标下的对象并选中它</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Format SQL command — formats selected text or entire document -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="FormatSqlCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidVsImageCatalog" id="FormatDocument" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>格式化 SQL</ButtonText>
-          <ToolTipText>格式化选定的 SQL 或整个文档 (Ctrl+K, Ctrl+Y)</ToolTipText>
+          <ToolTipText>格式化选定的 SQL 或整个文档</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Format Selection — formats only the statements the selection touches, at their own indent (issue #8) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="FormatSelectionCommandId" priority="0x0112" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidVsImageCatalog" id="FormatSelection" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>格式化选定内容</ButtonText>
-          <ToolTipText>仅格式化选定内容涉及的语句，或光标所在语句 (Ctrl+K, Ctrl+Shift+F)</ToolTipText>
+          <ToolTipText>仅格式化选定内容涉及的语句，或光标所在语句</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Format With... — tick rules for one run, or manage the presets (issue #8) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="FormatWithCommandId" priority="0x0113" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidVsImageCatalog" id="FormattingToolbar" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>使用...格式化</ButtonText>
           <ToolTipText>仅应用你选择的格式化规则或已保存的预设</ToolTipText>
@@ -191,23 +203,27 @@
       <!-- Single Format With rules on their own commands, at SQL Prompt's Ctrl+B chords -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="UppercaseKeywordsCommandId" priority="0x0113" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidVsImageCatalog" id="MatchCase" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>关键字大写</ButtonText>
-          <ToolTipText>将关键字和内置函数名转为大写，不改变布局 (Ctrl+B, Ctrl+U)</ToolTipText>
+          <ToolTipText>将关键字和内置函数名转为大写，不改变布局</ToolTipText>
         </Strings>
       </Button>
       <Button guid="guidSsmsSchemaViewerCmdSet" id="RemoveBracketsCommandId" priority="0x0113" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidVsImageCatalog" id="BalanceBrace" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>删除方括号</ButtonText>
-          <ToolTipText>删除不需要的方括号 (Ctrl+B, Ctrl+B)</ToolTipText>
+          <ToolTipText>删除不需要的方括号</ToolTipText>
         </Strings>
       </Button>
       <Button guid="guidSsmsSchemaViewerCmdSet" id="InsertSemicolonsCommandId" priority="0x0113" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Strings>
           <ButtonText>插入分号</ButtonText>
-          <ToolTipText>为每个缺少分号的语句添加分号 (Ctrl+B, Ctrl+C)</ToolTipText>
+          <ToolTipText>为每个缺少分号的语句添加分号</ToolTipText>
         </Strings>
       </Button>
 
@@ -257,24 +273,30 @@
       <!-- Qualify Columns — aliases the tables and prefixes every column with its table's alias (issue #3) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="QualifyColumnsCommandId" priority="0x0115" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidVsImageCatalog" id="ColumnLink" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>限定列名</ButtonText>
-          <ToolTipText>为每张表添加别名，并在选定内容或整个文档中为每一列加上所属表的别名前缀 (Ctrl+B, Ctrl+Q)</ToolTipText>
+          <ToolTipText>为每张表添加别名，并在选定内容或整个文档中为每一列加上所属表的别名前缀</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Align On — lines a token (AS, ON, =, ...) up across the selected lines (issue #8) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="AlignOnCommandId" priority="0x0116" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidVsImageCatalog" id="AlignLeft" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>对齐 ON...</ButtonText>
-          <ToolTipText>在选定行中对齐 AS、ON、= 或任意标记 (Ctrl+=)</ToolTipText>
+          <ToolTipText>在选定行中对齐 AS、ON、= 或任意标记</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Formatter command — opens the formatter settings dialog -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="FormatOptionsCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
+        <Icon guid="guidVsImageCatalog" id="CommandUIOption" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>格式化程序...</ButtonText>
           <ToolTipText>配置 SQL 格式化选项</ToolTipText>
@@ -284,6 +306,8 @@
       <!-- Snippets command — opens SQLExtended Settings on the Snippets tab -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SnippetsCommandId" priority="0x0120" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
+        <Icon guid="guidVsImageCatalog" id="Snippet" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>代码片段...</ButtonText>
           <ToolTipText>管理 SQL 代码片段</ToolTipText>
@@ -293,15 +317,19 @@
       <!-- Refresh Cache command — refreshes schema cache for the current database -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="RefreshCacheCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
+        <Icon guid="guidVsImageCatalog" id="Refresh" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>刷新架构缓存</ButtonText>
-          <ToolTipText>刷新当前数据库的架构缓存 (Ctrl+Shift+R)</ToolTipText>
+          <ToolTipText>刷新当前数据库的架构缓存</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Refresh All Databases cache -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="RefreshAllCacheCommandId" priority="0x0120" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
+        <Icon guid="guidVsImageCatalog" id="DatabaseModelRefresh" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>刷新所有数据库</ButtonText>
           <ToolTipText>刷新所有已连接数据库的架构缓存</ToolTipText>
@@ -311,6 +339,8 @@
       <!-- Clear Cache command -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="ClearCacheCommandId" priority="0x0130" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
+        <Icon guid="guidVsImageCatalog" id="Trash" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>清除架构缓存</ButtonText>
           <ToolTipText>清除所有缓存的架构数据</ToolTipText>
@@ -320,33 +350,41 @@
       <!-- Schema Cache command — opens the dockable cache inspector tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SchemaCacheCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
+        <Icon guid="guidVsImageCatalog" id="Database" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>架构缓存...</ButtonText>
-          <ToolTipText>查看每台服务器缓存了哪些架构 (Ctrl+Alt+C)</ToolTipText>
+          <ToolTipText>查看每台服务器缓存了哪些架构</ToolTipText>
         </Strings>
       </Button>
 
       <!-- SQL Search command — opens the dockable search tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SqlSearchCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
+        <Icon guid="guidVsImageCatalog" id="Search" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>SQL 搜索</ButtonText>
-          <ToolTipText>搜索数据库对象、列和定义 (Ctrl+Alt+F)</ToolTipText>
+          <ToolTipText>搜索数据库对象、列和定义</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Validate Schema References command — opens the dockable validation tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SchemaValidateCommandId" priority="0x0130" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
+        <Icon guid="guidVsImageCatalog" id="ValidateDocument" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>验证架构引用</ButtonText>
-          <ToolTipText>查找损坏的对象、跨数据库和链接服务器引用 (Ctrl+Alt+V)</ToolTipText>
+          <ToolTipText>查找损坏的对象、跨数据库和链接服务器引用</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Schema Compare — opens the compare as a document-well tool window. No shortcut: SQL Prompt has none for it. -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SchemaCompareCommandId" priority="0x0140" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
+        <Icon guid="guidVsImageCatalog" id="CompareSchemas" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>架构比较</ButtonText>
           <ToolTipText>并排比较两个架构：导出文件夹、数据库项目或实时数据库</ToolTipText>
@@ -356,6 +394,8 @@
       <!-- ScriptCast — run the query window's script on many databases at once (issue #13). No shortcut: SQL Prompt has none. -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="ScriptCastCommandId" priority="0x0150" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
+        <Icon guid="guidVsImageCatalog" id="RunAll" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>ScriptCast</ButtonText>
           <ToolTipText>在多台服务器的数据库上运行查询窗口的脚本并合并结果</ToolTipText>
@@ -365,69 +405,85 @@
       <!-- SQL History command — opens the dockable history tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SqlHistoryCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
+        <Icon guid="guidVsImageCatalog" id="History" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>SQL 历史记录</ButtonText>
-          <ToolTipText>浏览最近编辑的 SQL 选项卡的快照 (Ctrl+Alt+H)</ToolTipText>
+          <ToolTipText>浏览最近编辑的 SQL 选项卡的快照</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Script Library command — opens the dockable script library tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="ScriptLibraryCommandId" priority="0x0120" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
+        <Icon guid="guidVsImageCatalog" id="Library" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>脚本库</ButtonText>
-          <ToolTipText>浏览并运行精选和个人 T-SQL 脚本 (Ctrl+Alt+L)</ToolTipText>
+          <ToolTipText>浏览并运行精选和个人 T-SQL 脚本</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Parse Statistics command — parses the Messages pane into the Statistics tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="StatisticsCommandId" priority="0x0120" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidVsImageCatalog" id="Statistics" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>解析统计信息</ButtonText>
-          <ToolTipText>将“消息”窗格中的 STATISTICS IO/TIME 输出解析为可排序表格 (Ctrl+K, Ctrl+G)</ToolTipText>
+          <ToolTipText>将“消息”窗格中的 STATISTICS IO/TIME 输出解析为可排序表格</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Performance Monitor — opens the dockable live performance dashboard -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="PerfMonitorCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMonitoringGroup" />
+        <Icon guid="guidVsImageCatalog" id="ActivityMonitor" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>性能监视器</ButtonText>
-          <ToolTipText>实时服务器仪表板：CPU、等待、阻塞、活动请求、热门查询和文件延迟 (Ctrl+Alt+P)</ToolTipText>
+          <ToolTipText>实时服务器仪表板：CPU、等待、阻塞、活动请求、热门查询和文件延迟</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Always On Monitor — opens the dockable availability-group monitor tool window -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="AgMonitorCommandId" priority="0x0120" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMonitoringGroup" />
+        <Icon guid="guidVsImageCatalog" id="Cluster" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>Always On 监视器</ButtonText>
-          <ToolTipText>监视可用性组：副本运行状况、发送/重做队列、延迟、种子设定进度和错误 (Ctrl+Alt+A)</ToolTipText>
+          <ToolTipText>监视可用性组：副本运行状况、发送/重做队列、延迟、种子设定进度和错误</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Agent Jobs — opens the dockable SQL Server Agent jobs dashboard -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="JobsMonitorCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMonitoringGroup" />
+        <Icon guid="guidVsImageCatalog" id="TaskList" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>代理作业</ButtonText>
-          <ToolTipText>实时 SQL Server 代理作业列表：上次结果、持续时间、下次运行、正在运行的步骤、所有者和通知电子邮件 (Ctrl+Alt+J)</ToolTipText>
+          <ToolTipText>实时 SQL Server 代理作业列表：上次结果、持续时间、下次运行、正在运行的步骤、所有者和通知电子邮件</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Replication Monitor — opens the dockable replication dashboard -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="ReplMonitorCommandId" priority="0x0130" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMonitoringGroup" />
+        <Icon guid="guidVsImageCatalog" id="SyncServer" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>复制监视器</ButtonText>
-          <ToolTipText>监视复制：发布和订阅运行状况、端到端延迟、代理状态和错误、待处理命令、跟踪令牌和发布服务器日志增长 (Ctrl+Alt+R)</ToolTipText>
+          <ToolTipText>监视复制：发布和订阅运行状况、端到端延迟、代理状态和错误、待处理命令、跟踪令牌和发布服务器日志增长</ToolTipText>
         </Strings>
       </Button>
 
       <!-- SQLExtended Settings command — opens unified settings dialog -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
+        <Icon guid="guidVsImageCatalog" id="Settings" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>SQLExtended 设置...</ButtonText>
           <ToolTipText>配置 SQLExtended 扩展设置</ToolTipText>
@@ -437,6 +493,8 @@
       <!-- Environment Tabs command — colour and rename query tabs by connection -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="EnvTabsCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedServersGroup" />
+        <Icon guid="guidVsImageCatalog" id="ColorPalette" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>环境选项卡...</ButtonText>
           <ToolTipText>按查询选项卡连接的服务器和数据库为其着色并重命名</ToolTipText>
@@ -504,6 +562,8 @@
       <!-- Check for Updates command -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="CheckForUpdatesCommandId" priority="0x0130" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
+        <Icon guid="guidVsImageCatalog" id="StatusUpdateAvailable" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>检查更新...</ButtonText>
           <ToolTipText>在 SQLExtended 源中检查新版本</ToolTipText>
@@ -513,6 +573,8 @@
       <!-- Script Results as INSERT — in the results grid right-click menu -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="ScriptResultsInsertCommandId" priority="0x0100" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="ResultsGridContextGroup" />
+        <Icon guid="guidVsImageCatalog" id="ExportScript" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>将结果脚本化为 INSERT</ButtonText>
           <ToolTipText>从此结果网格生成临时表和 INSERT 语句</ToolTipText>
@@ -522,36 +584,44 @@
       <!-- Grid Aggregates — in the results grid right-click menu, where a range has just been selected -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="GridAggregatesCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="ResultsGridContextGroup" />
+        <Icon guid="guidVsImageCatalog" id="AutoSum" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>网格聚合</ButtonText>
-          <ToolTipText>对选定单元格求和、平均值、最小值、最大值、非重复计数和空值计数 (Ctrl+Alt+G)</ToolTipText>
+          <ToolTipText>对选定单元格求和、平均值、最小值、最大值、非重复计数和空值计数</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Find in Results — in the results grid right-click menu, beside Grid Aggregates -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="GridFindCommandId" priority="0x0120" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="ResultsGridContextGroup" />
+        <Icon guid="guidVsImageCatalog" id="QuickFind" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>在结果中查找</ButtonText>
-          <ToolTipText>在此结果网格中查找文本并逐个跳转匹配项 (Ctrl+Alt+S)</ToolTipText>
+          <ToolTipText>在此结果网格中查找文本并逐个跳转匹配项</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Go to Column — in the results grid right-click menu, beside Find in Results -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="GoToColumnCommandId" priority="0x0125" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="ResultsGridContextGroup" />
+        <Icon guid="guidVsImageCatalog" id="Column" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>转到列...</ButtonText>
-          <ToolTipText>输入列名的一部分，跳转到此结果网格中的该列 (Ctrl+Alt+K)</ToolTipText>
+          <ToolTipText>输入列名的一部分，跳转到此结果网格中的该列</ToolTipText>
         </Strings>
       </Button>
 
       <!-- Copy as IN Filter — the selected cells of one column as IN (...) (issue #5) -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="CopyAsInFilterCommandId" priority="0x0105" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="ResultsGridContextGroup" />
+        <Icon guid="guidVsImageCatalog" id="Filter" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <Strings>
           <ButtonText>复制为 IN 筛选器</ButtonText>
-          <ToolTipText>将一列中选定的单元格复制为 IN (...) 列表 (Ctrl+Shift+I)</ToolTipText>
+          <ToolTipText>将一列中选定的单元格复制为 IN (...) 列表</ToolTipText>
         </Strings>
       </Button>
 
@@ -560,6 +630,8 @@
            there too; DynamicVisibility hides it, as Save Results As hides, when the window has no results grid. -->
       <Button guid="guidSsmsSchemaViewerCmdSet" id="ExportToExcelCommandId" priority="0x0110" type="Button">
         <Parent guid="guidSQLEditorGroup" id="IDG_SQLWB_SAVEPOPUP" />
+        <Icon guid="guidVsImageCatalog" id="ExcelWorksheetView" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
         <CommandFlag>DynamicVisibility</CommandFlag>
         <Strings>
           <ButtonText>导出到 Excel...</ButtonText>
@@ -1027,6 +1099,48 @@
     <!-- The "SQL Query Editor" key binding scope, as Tools > Options > Keyboard lists it (CurrentSettings.vssettings
          ScopeDefinitions). More specific than Text Editor, so a binding here beats a Text Editor one on the same chord. -->
     <GuidSymbol name="guidSqlQueryEditorScope" value="{B5A506EB-11BE-4782-9A18-21265C2CA0B4}" />
+    <!-- Visual Studio image catalog: monochrome glyphs the shell recolours for the active
+         theme, which a <Bitmap> strip cannot do. Names and values are
+         Microsoft.VisualStudio.Imaging.KnownImageIds, read from the catalog's
+         Microsoft.VisualStudio.ImageCatalog.imagemanifest in the VS install. -->
+    <GuidSymbol name="guidVsImageCatalog" value="{ae27a6b0-e345-4288-96df-5eaf394ee369}">
+      <IDSymbol name="ActivityMonitor" value="25" />
+      <IDSymbol name="AlignLeft" value="147" />
+      <IDSymbol name="AutoSum" value="247" />
+      <IDSymbol name="BalanceBrace" value="260" />
+      <IDSymbol name="Cluster" value="514" />
+      <IDSymbol name="ColorPalette" value="539" />
+      <IDSymbol name="Column" value="543" />
+      <IDSymbol name="ColumnLink" value="553" />
+      <IDSymbol name="CommandUIOption" value="566" />
+      <IDSymbol name="CompareSchemas" value="575" />
+      <IDSymbol name="Database" value="826" />
+      <IDSymbol name="DatabaseModelRefresh" value="841" />
+      <IDSymbol name="ExcelWorksheetView" value="1160" />
+      <IDSymbol name="ExportScript" value="1195" />
+      <IDSymbol name="Filter" value="1242" />
+      <IDSymbol name="FormatDocument" value="1318" />
+      <IDSymbol name="FormatSelection" value="1321" />
+      <IDSymbol name="FormattingToolbar" value="1322" />
+      <IDSymbol name="GoToDefinition" value="1421" />
+      <IDSymbol name="History" value="1499" />
+      <IDSymbol name="Library" value="1697" />
+      <IDSymbol name="MatchCase" value="4005" />
+      <IDSymbol name="QuickFind" value="2477" />
+      <IDSymbol name="Refresh" value="2527" />
+      <IDSymbol name="RunAll" value="3974" />
+      <IDSymbol name="SQLServerObjectExplorer" value="3650" />
+      <IDSymbol name="Search" value="2699" />
+      <IDSymbol name="Settings" value="2767" />
+      <IDSymbol name="Snippet" value="2852" />
+      <IDSymbol name="Statistics" value="2921" />
+      <IDSymbol name="StatusUpdateAvailable" value="3970" />
+      <IDSymbol name="SyncServer" value="3024" />
+      <IDSymbol name="Table" value="3032" />
+      <IDSymbol name="TaskList" value="3063" />
+      <IDSymbol name="Trash" value="4008" />
+      <IDSymbol name="ValidateDocument" value="3320" />
+    </GuidSymbol>
   </Symbols>
 
 </CommandTable>

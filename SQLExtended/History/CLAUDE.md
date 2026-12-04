@@ -2,7 +2,27 @@
 
 One row per revision of a query window, in `%APPDATA%\SQLExtended\SSMS\history.db`. Written by the 5 s poll and the
 DocumentClosing hook in `TabHistoryTracker`, and by the `Query.Execute` hook in `ExecutionCapture`; read by
-`SqlHistoryControl` through `HistoryService.Query`.
+`SqlHistoryControl` through `HistoryService.QueryScripts` and `HistoryService.GetRevisions`.
+
+## The window is master-detail
+
+The window shows scripts, not revisions, in its top list: one row per `script_key`, with the display name, the server of
+the newest revision, the chain's revision count, and its last-used time. Selecting a script loads its revisions into the
+second list, newest first; selecting a revision previews it. **The flat list — every revision in one list — was the
+previous shape**, and it stopped being usable once a few windows had long chains: the same script filled row after row,
+and the list could only be read as a timeline, not as "where is that script".
+
+## Why the master list is a summary query
+
+The table is one row per *revision*, and a revision carries the whole script (`text`), so grouping in memory would read
+every revision of every script — the exact cost the two-pane window exists to avoid. `HistoryStore.GetScriptSummaries`
+therefore does the aggregation in SQLite (`GROUP BY script_key`, `COUNT(*)`, `MAX(captured_at)`) and joins back to the
+`MAX(revision)` row for the name/server; it never selects `text`. The detail list comes from
+`GetRevisionsForScript`, which selects the metadata columns only, and the preview fetches exactly one full row with
+`GetById`. The `Show:` filter is a `HAVING` on `MAX(captured_at)`, on the script's last activity, so an old revision of
+a script used today is still listed (and still counted); the search box filters on `document_title` / `document_path`.
+Deleting the last revision leaves no row for the summary query to find, which is why the script row disappears without
+the window having to remove it by hand.
 
 ## What SSMS gives you for a name
 
@@ -47,4 +67,6 @@ an untitled window has no scratch chain to adopt; that window starts at `P:<path
 ## Tests
 
 `SQLExtended.Tests\History\ScriptIdentityTests.cs` pins the name and temp-path rules;
-`SQLExtended.Tests\History\HistoryStoreTests.cs` pins the adoption and the backfill against a real SQLite file.
+`SQLExtended.Tests\History\HistoryStoreTests.cs` pins the adoption and the backfill against a real SQLite file, plus the
+summary query (one row per script, the `since` filter following the chain, the name filter, newest-first revision
+metadata, and a script row disappearing when its last revision is deleted).

@@ -15,8 +15,9 @@ namespace SQLExtended.Cache;
 /// every column, every index and every foreign key in the database: on a real database it takes seconds, which
 /// is not a keystroke, and the completion that started it would have returned an empty list for the one context
 /// the user had just asked about. So the load is started as before (the caller does it) and the keystroke is
-/// answered by a read scoped to the schema or table actually being completed. This class deliberately does not
-/// put its answer into the schema cache: a partial load would make the cache look complete while it was not.</para>
+/// answered by a read scoped to the database, schema or table actually being completed. This class deliberately
+/// does not put its answer into the schema cache: a partial load would make the cache look complete while it was
+/// not.</para>
 ///
 /// <para>Each answer is memoised, successes for a minute and failures for two. Completion asks on every
 /// keystroke, so without the first a slow instance stacks a query per character, and without the second a
@@ -30,6 +31,9 @@ internal static class CrossDatabaseLookup
     /// this login cannot read does not freeze the list. The failure memo is what keeps that to once per database.
     /// </summary>
     private const int CommandTimeoutSeconds = 3;
+
+    /// <summary>Memo-key part for "every schema of the database". A schema name cannot contain NUL, so no real schema collides with it.</summary>
+    private const string AllSchemasQualifier = "\0all";
 
     private static readonly TimeSpan SuccessTtl = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan FailureTtl = TimeSpan.FromSeconds(120);
@@ -63,19 +67,32 @@ internal static class CrossDatabaseLookup
     }
 
     /// <summary>
-    /// The user tables, views and synonyms of one schema in <paramref name="database"/>, or null when the read
-    /// failed.
+    /// The user tables, views and synonyms of every schema in <paramref name="database"/>, or null when the read
+    /// failed. This is the read behind <c>OtherDb.</c>: a bare database qualifier names no schema, and a table
+    /// outside <c>dbo</c> is as valid a completion as one inside it.
+    /// </summary>
+    public static IReadOnlyList<CachedObject> GetObjects(string connectionString, string database) =>
+        GetObjects(connectionString, database, schema: null);
+
+    /// <summary>
+    /// The user tables, views and synonyms of one schema in <paramref name="database"/> — or of every schema when
+    /// <paramref name="schema"/> is null or empty — or null when the read failed.
     /// </summary>
     public static IReadOnlyList<CachedObject> GetObjects(string connectionString, string database, string schema)
     {
-        if (string.IsNullOrEmpty(connectionString) || string.IsNullOrEmpty(database) || string.IsNullOrEmpty(schema))
+        if (string.IsNullOrEmpty(connectionString) || string.IsNullOrEmpty(database))
             return null;
 
-        string key = Key(connectionString, database, schema);
+        // A sentinel rather than null in the key, because GetSchemas already uses the bare "<server>|<db>|" form
+        // and a schema actually named after a separator character cannot collide with this one.
+        bool allSchemas = string.IsNullOrEmpty(schema);
+        string qualifier = allSchemas ? AllSchemasQualifier : schema;
+        string key = Key(connectionString, database, qualifier);
         if (TryGetMemo(_objects, key, out var cached))
             return cached;
 
-        var rows = Read(connectionString, database, CrossDatabaseSql.Objects, schema, table: null,
+        var rows = Read(connectionString, database, allSchemas ? CrossDatabaseSql.DatabaseObjects : CrossDatabaseSql.Objects,
+            allSchemas ? null : schema, table: null,
             reader => new CachedObject
             {
                 DatabaseName = database,
@@ -83,7 +100,7 @@ internal static class CrossDatabaseLookup
                 ObjectName = reader.GetString(1),
                 ObjectType = reader.GetString(2).Trim(),
                 RowCount = reader.IsDBNull(3) ? 0 : Convert.ToInt64(reader.GetValue(3))
-            }, $"the objects of [{database}].{schema}");
+            }, allSchemas ? $"the objects of [{database}]" : $"the objects of [{database}].{schema}");
         _objects[key] = (DateTime.UtcNow, (IReadOnlyList<CachedObject>)rows ?? Array.Empty<CachedObject>(), rows == null);
         return rows;
     }

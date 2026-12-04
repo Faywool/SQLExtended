@@ -58,6 +58,7 @@
     <Compile Include="..\SQLExtended\History\HistoryStore.cs" Link="History\HistoryStore.cs" />
     <Compile Include="..\SQLExtended\History\Models\HistorySnapshot.cs" Link="History\Models\HistorySnapshot.cs" />
     <Compile Include="..\SQLExtended\History\Models\HistorySnapshotKind.cs" Link="History\Models\HistorySnapshotKind.cs" />
+    <Compile Include="..\SQLExtended\History\Models\HistoryScriptSummary.cs" Link="History\Models\HistoryScriptSummary.cs" />
     <Compile Include="..\SQLExtended\History\RevisionChain.cs" Link="History\RevisionChain.cs" />
     <Compile Include="..\SQLExtended\History\ScriptIdentity.cs" Link="History\ScriptIdentity.cs" />
   </ItemGroup>

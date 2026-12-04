@@ -332,6 +332,75 @@ internal sealed class HistoryStore : IDisposable
         return results;
     }
 
+    /// <summary>
+    /// One row per script for the history window's master list: the newest revision's name/server, the script's total
+    /// revision count, and when it was last used. GROUP BY keeps the list from reading any revision text, and the window
+    /// loads only the revisions of the script the user selects.
+    /// </summary>
+    /// <param name="searchTerm">Matched against the script name (its title, or the path of a saved file).</param>
+    /// <param name="sinceUtc">When set, only scripts whose <em>last</em> activity is on or after this instant are returned;
+    /// old revisions of a still-active script do not hide it, and do not shrink its count.</param>
+    public List<HistoryScriptSummary> GetScriptSummaries(string searchTerm, DateTime? sinceUtc, int maxResults = 500)
+    {
+        var results = new List<HistoryScriptSummary>();
+        if (_conn == null) return results;
+
+        var sql = new StringBuilder(@"
+            SELECT h.script_key, h.document_path, h.document_title, h.server_name,
+                   s.revision_count, s.last_used
+            FROM history h
+            INNER JOIN (
+                SELECT script_key, COUNT(*) AS revision_count, MAX(revision) AS last_revision, MAX(captured_at) AS last_used
+                FROM history
+                GROUP BY script_key");
+        if (sinceUtc.HasValue) sql.Append(" HAVING MAX(captured_at) >= @since");
+        sql.Append(@"
+            ) s ON s.script_key = h.script_key AND h.revision = s.last_revision
+            WHERE 1 = 1");
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+            sql.Append(" AND (h.document_title LIKE @pattern COLLATE NOCASE OR h.document_path LIKE @pattern COLLATE NOCASE)");
+        sql.Append(" ORDER BY s.last_used DESC, s.last_revision DESC LIMIT @limit;");
+
+        using var cmd = new SQLiteCommand(sql.ToString(), _conn);
+        if (!string.IsNullOrWhiteSpace(searchTerm)) cmd.Parameters.AddWithValue("@pattern", "%" + searchTerm.Trim() + "%");
+        if (sinceUtc.HasValue) cmd.Parameters.AddWithValue("@since", sinceUtc.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
+        cmd.Parameters.AddWithValue("@limit", Math.Max(1, maxResults));
+
+        using SQLiteDataReader reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            results.Add(new HistoryScriptSummary
+            {
+                ScriptKey = GetString(reader, "script_key") ?? "",
+                DocumentPath = GetString(reader, "document_path"),
+                DocumentTitle = GetString(reader, "document_title") ?? "",
+                ServerName = GetString(reader, "server_name"),
+                RevisionCount = GetInt32(reader, "revision_count"),
+                LastUsedUtc = ParseTimestamp(GetString(reader, "last_used"))
+            });
+        }
+
+        return results;
+    }
+
+    /// <summary>
+    /// The revisions of one script, newest first, without their text: the detail pane binds timestamps and kinds, and the
+    /// preview asks <see cref="GetById"/> for the one revision it shows. Reading per selection is what keeps a long
+    /// history from being materialised in memory just to fill the master list.
+    /// </summary>
+    public List<HistorySnapshot> GetRevisionsForScript(string scriptKey, int maxResults = 500)
+    {
+        var results = new List<HistorySnapshot>();
+        if (_conn == null || string.IsNullOrEmpty(scriptKey)) return results;
+
+        using var cmd = new SQLiteCommand($"SELECT {Columns} FROM history WHERE script_key = @key ORDER BY revision DESC, id DESC LIMIT @limit;", _conn);
+        cmd.Parameters.AddWithValue("@key", scriptKey);
+        cmd.Parameters.AddWithValue("@limit", Math.Max(1, maxResults));
+        using SQLiteDataReader reader = cmd.ExecuteReader();
+        while (reader.Read()) results.Add(ReadSnapshot(reader, includeText: false));
+        return results;
+    }
+
     public HistorySnapshot GetById(long id)
     {
         if (_conn == null) return null;

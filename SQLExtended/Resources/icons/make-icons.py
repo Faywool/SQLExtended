@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
 """Generate SQLExtended's command sprite and product icon.
 
-Command icons come from Lucide 0.468.0 (ISC, https://lucide.dev), vendored as SVG in
-``Resources/icons/lucide``.  The sprite is one row of 16x16 cells: a command bitmap is 16 px
-high and a multiple of 16 px wide, with one icon per cell (Learn, "Add icons to menu
-commands"), so cell *n* starts at ``(n - 1) * 16`` px and the shell never scales it at 100%
-DPI.  Each glyph is drawn with a 1.5-unit stroke in Lucide's 24-unit viewBox, which is exactly
-1 px once the 8x supersampled canvas is downsampled to the 16 px cell.  Run with Pillow
+Almost every command icon is now an *image moniker*: a name from the Visual Studio image
+catalog (``Microsoft.VisualStudio.Imaging.KnownImageIds``) that the shell draws as a monochrome
+glyph and recolours for the active theme.  A moniker cannot be generated here; it is a
+``<GuidSymbol name="guidVsImageCatalog">`` IDSymbol in the .vsct plus ``IconIsMoniker`` on the
+button.  Only a command the catalog has no sensible glyph for keeps a ``<Bitmap>`` cell, and
+today that is one command: Insert Semicolons (``bmpSemicolons``).
+
+The sprite that remains is one row of 16x16 cells: a command bitmap is 16 px high and a
+multiple of 16 px wide, with one icon per cell (Learn, "Add icons to menu commands"), so cell
+*n* starts at ``(n - 1) * 16`` px and the shell never scales it at 100% DPI.  Each glyph is
+drawn with a 1.5-unit stroke in Lucide's 24-unit viewBox, which is exactly 1 px once the 8x
+supersampled canvas is downsampled to the 16 px cell.  The glyphs come from Lucide 0.468.0
+(ISC, https://lucide.dev), vendored as SVG in ``Resources/icons/lucide``.  Run with Pillow
 available::
 
     python make-icons.py                 # write command-icons.png, product-icon-32.png, ../icon.png
-    python make-icons.py --check-vsct    # also verify usedList / <Icon> wiring in the .vsct
+    python make-icons.py --check-vsct    # also verify moniker / bitmap / usedList wiring in the .vsct
 
 The product mark is drawn in code below, not read from an SVG: it is the one asset a
 contributor cannot regenerate from the vendored icon set.
@@ -35,93 +42,67 @@ CELL = 16           # a VS command bitmap is 16x16 per cell; VSCT <Bitmap> takes
 SUPERSAMPLE = 8     # render at 8x and downsample, so no glyph is drawn with aliased edges
 STROKE_UNITS = 1.5  # in Lucide's 24-unit viewBox -> exactly 1 px at the 16 px cell
 COLOR = (0x80, 0x80, 0x80, 0xFF)  # neutral mid grey, legible on the dark and the light toolbar
-# Command bitmaps are a single fixed image, so the colour above cannot follow the theme (the VS
+# A command bitmap is a single fixed image, so this colour cannot follow the theme (the VS
 # image-manifest schema has no monochrome/tint entry; <Image> only knows AllowColorInversion).
-# Fully transparent pixels still carry the documented 8-bit colour key, magenta: a 32-bit
-# consumer uses the alpha channel, and anything that keys a colour out gets magenta, not black.
+# That is why the icons are monikers now and this sprite is down to the one command the catalog
+# cannot express.  Fully transparent pixels still carry the documented 8-bit colour key,
+# magenta: a 32-bit consumer uses the alpha channel, and anything that keys a colour out gets
+# magenta, not black.
 TRANSPARENT = (0xFF, 0x00, 0xFF, 0x00)
 
 # Sprite order.  This list is the single source of truth for both the strip and the VSCT
 # usedList/IDSymbol order; --check-vsct fails if the command table drifts from it.
 # (IDSymbol name, Lucide file stem, commands that use the cell)
 ICONS = [
-    ("bmpRefresh", "refresh-cw", "Refresh Schema Cache; Refresh All Caches"),
-    ("bmpSearch", "search", "SQL Search; Find in Grid"),
-    ("bmpHistory", "history", "SQL History"),
-    ("bmpSettings", "settings", "Settings"),
-    ("bmpTable", "table", "View Schema"),
-    ("bmpDefinition", "file-code-2", "Open Definition"),
-    ("bmpLocate", "locate-fixed", "Locate in Object Explorer"),
-    ("bmpFormat", "align-left", "Format SQL"),
-    ("bmpFormatSelection", "text-select", "Format Selection"),
-    ("bmpFormatWith", "layers", "Format With..."),
-    ("bmpFormatOptions", "sliders-horizontal", "Formatter Options"),
-    ("bmpUppercase", "case-upper", "Uppercase Keywords"),
-    ("bmpBracketsOff", "brackets", "Remove Brackets (brackets + slash, composed below)"),
     ("bmpSemicolons", "separator-horizontal", "Insert Semicolons"),
-    ("bmpQualify", "braces", "Qualify Columns"),
-    ("bmpAlign", "align-vertical-justify-center", "Align On"),
-    ("bmpDatabase", "database", "Schema Cache"),
-    ("bmpTrash", "trash-2", "Clear Cache"),
-    ("bmpSnippets", "code-xml", "Snippets"),
-    ("bmpLibrary", "library", "Script Library"),
-    ("bmpValidate", "shield-check", "Validate Schema References"),
-    ("bmpCompare", "git-compare", "Schema Compare"),
-    ("bmpCast", "cast", "ScriptCast"),
-    ("bmpChart", "chart-no-axes-column", "Statistics"),
-    ("bmpColumns", "columns-3", "Go To Column"),
-    ("bmpSigma", "sigma", "Aggregates"),
-    ("bmpFilter", "filter", "Copy as IN Filter"),
-    ("bmpInsertScript", "file-input", "Script Results as INSERT"),
-    ("bmpExcel", "file-spreadsheet", "Export to Excel"),
-    ("bmpActivity", "activity", "Performance Monitor"),
-    ("bmpJobs", "list-checks", "Agent Jobs"),
-    ("bmpOn", "split", "Always On"),
-    ("bmpReplication", "git-fork", "Replication"),
-    ("bmpUpdate", "download", "Check for Updates"),
-    ("bmpPalette", "palette", "Environment Tabs"),
 ]
 
-# VSCT command id -> sprite id.  Kept here so --check-vsct can prove every button got an
-# <Icon>, and so the README table is generated from the same data.
-COMMAND_ICONS = {
-    "SchemaViewerCommandId": "bmpTable",
-    "OpenDefinitionCommandId": "bmpDefinition",
-    "LocateInObjectExplorerCommandId": "bmpLocate",
-    "FormatSqlCommandId": "bmpFormat",
-    "FormatSelectionCommandId": "bmpFormatSelection",
-    "FormatWithCommandId": "bmpFormatWith",
-    "UppercaseKeywordsCommandId": "bmpUppercase",
-    "RemoveBracketsCommandId": "bmpBracketsOff",
+# Commands on a theme-aware image moniker: VSCT command id -> (KnownImageIds name, catalog id).
+# The id is the decimal <IDSymbol value> the .vsct must carry; --check-vsct compares the two,
+# so a moniker renamed (or a picture swapped for a bitmap) fails the check instead of shipping.
+MONIKERS = {
+    "SchemaViewerCommandId": ("Table", 3032),
+    "OpenDefinitionCommandId": ("GoToDefinition", 1421),
+    "LocateInObjectExplorerCommandId": ("SQLServerObjectExplorer", 3650),
+    "FormatSqlCommandId": ("FormatDocument", 1318),
+    "FormatSelectionCommandId": ("FormatSelection", 1321),
+    "FormatWithCommandId": ("FormattingToolbar", 1322),
+    "UppercaseKeywordsCommandId": ("MatchCase", 4005),
+    "RemoveBracketsCommandId": ("BalanceBrace", 260),
+    "QualifyColumnsCommandId": ("ColumnLink", 553),
+    "AlignOnCommandId": ("AlignLeft", 147),
+    "FormatOptionsCommandId": ("CommandUIOption", 566),
+    "SnippetsCommandId": ("Snippet", 2852),
+    "RefreshCacheCommandId": ("Refresh", 2527),
+    "RefreshAllCacheCommandId": ("DatabaseModelRefresh", 841),
+    "ClearCacheCommandId": ("Trash", 4008),
+    "SchemaCacheCommandId": ("Database", 826),
+    "SqlSearchCommandId": ("Search", 2699),
+    "SchemaValidateCommandId": ("ValidateDocument", 3320),
+    "SchemaCompareCommandId": ("CompareSchemas", 575),
+    "ScriptCastCommandId": ("RunAll", 3974),
+    "SqlHistoryCommandId": ("History", 1499),
+    "ScriptLibraryCommandId": ("Library", 1697),
+    "StatisticsCommandId": ("Statistics", 2921),
+    "PerfMonitorCommandId": ("ActivityMonitor", 25),
+    "AgMonitorCommandId": ("Cluster", 514),
+    "JobsMonitorCommandId": ("TaskList", 3063),
+    "ReplMonitorCommandId": ("SyncServer", 3024),
+    "SQLExtendedSettingsCommandId": ("Settings", 2767),
+    "EnvTabsCommandId": ("ColorPalette", 539),
+    "CheckForUpdatesCommandId": ("StatusUpdateAvailable", 3970),
+    "ScriptResultsInsertCommandId": ("ExportScript", 1195),
+    "GridAggregatesCommandId": ("AutoSum", 247),
+    "GridFindCommandId": ("QuickFind", 2477),
+    "GoToColumnCommandId": ("Column", 543),
+    "CopyAsInFilterCommandId": ("Filter", 1242),
+    "ExportToExcelCommandId": ("ExcelWorksheetView", 1160),
+}
+
+# The commands still on the sprite: VSCT command id -> sprite id.  Kept here so --check-vsct
+# can prove the button kept its bitmap <Icon> and did not silently become a moniker.
+BITMAP_ICONS = {
     "InsertSemicolonsCommandId": "bmpSemicolons",
-    "QualifyColumnsCommandId": "bmpQualify",
-    "AlignOnCommandId": "bmpAlign",
-    "FormatOptionsCommandId": "bmpFormatOptions",
-    "SnippetsCommandId": "bmpSnippets",
-    "RefreshCacheCommandId": "bmpRefresh",
-    "RefreshAllCacheCommandId": "bmpRefresh",
-    "ClearCacheCommandId": "bmpTrash",
-    "SchemaCacheCommandId": "bmpDatabase",
-    "SqlSearchCommandId": "bmpSearch",
-    "SchemaValidateCommandId": "bmpValidate",
-    "SchemaCompareCommandId": "bmpCompare",
-    "ScriptCastCommandId": "bmpCast",
-    "SqlHistoryCommandId": "bmpHistory",
-    "ScriptLibraryCommandId": "bmpLibrary",
-    "StatisticsCommandId": "bmpChart",
-    "PerfMonitorCommandId": "bmpActivity",
-    "AgMonitorCommandId": "bmpOn",
-    "JobsMonitorCommandId": "bmpJobs",
-    "ReplMonitorCommandId": "bmpReplication",
-    "SQLExtendedSettingsCommandId": "bmpSettings",
-    "EnvTabsCommandId": "bmpPalette",
-    "CheckForUpdatesCommandId": "bmpUpdate",
-    "ScriptResultsInsertCommandId": "bmpInsertScript",
-    "GridAggregatesCommandId": "bmpSigma",
-    "GridFindCommandId": "bmpSearch",
-    "GoToColumnCommandId": "bmpColumns",
-    "CopyAsInFilterCommandId": "bmpFilter",
-    "ExportToExcelCommandId": "bmpExcel",
 }
 
 # ---------------------------------------------------------------------------------------
@@ -435,13 +416,6 @@ def _shapes(node, inherited_fill="none"):
         yield _rounded_rect_points(x, y, w, h, rx, ry), True, fill
 
 
-def _composed(d: str):
-    """Extra stroke geometry for the one icon Lucide has no glyph for: brackets + slash."""
-    if d != "brackets":
-        return []
-    return [[(4.5, 19.5), (19.5, 4.5)]]
-
-
 def render_cell(name: str, cell: int = CELL, supersample: int = SUPERSAMPLE) -> Image.Image:
     svg = LUCIDE / f"{name}.svg"
     if not svg.exists():
@@ -470,13 +444,6 @@ def render_cell(name: str, cell: int = CELL, supersample: int = SUPERSAMPLE) -> 
             pts.append(pts[0])
         if fill not in ("none", "transparent", None) and len(pts) >= 3:
             draw.polygon(pts, fill=COLOR)
-        draw.line(pts, fill=COLOR, width=stroke, joint="curve")
-        for p in (pts[0], pts[-1]):
-            r = stroke / 2
-            draw.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=COLOR)
-
-    for pts_raw in _composed(name):
-        pts = [pixel(p) for p in pts_raw]
         draw.line(pts, fill=COLOR, width=stroke, joint="curve")
         for p in (pts[0], pts[-1]):
             r = stroke / 2
@@ -581,6 +548,14 @@ def check_vsct() -> list[str]:
         return [f"VSCT not found: {VSCT}"]
     text = VSCT.read_text(encoding="utf-8")
     problems = []
+
+    def button(command: str) -> str | None:
+        m = re.search(rf'<Button\b[^>]*\bid="{re.escape(command)}"[^>]*>(.*?)</Button>', text, re.S)
+        if not m:
+            problems.append(f"{command}: no <Button>")
+            return None
+        return m.group(1)
+
     m = re.search(r'<Bitmap\b[^>]*usedList="([^"]*)"', text)
     if not m:
         problems.append("no <Bitmap ... usedList=...> found")
@@ -589,18 +564,38 @@ def check_vsct() -> list[str]:
         expected = [icon[0] for icon in ICONS]
         if used != expected:
             problems.append(f"usedList order differs:\n  vsct:     {used}\n  expected: {expected}")
-    for command, icon in COMMAND_ICONS.items():
-        button = re.search(rf'<Button\b[^>]*\bid="{re.escape(command)}"[^>]*>(.*?)</Button>', text, re.S)
-        if not button:
-            problems.append(f"{command}: no <Button>")
-        elif f'id="{icon}"' not in button.group(1):
-            problems.append(f"{command}: missing <Icon id=\"{icon}\">")
+
+    m = re.search(r'<GuidSymbol name="guidVsImageCatalog"[^>]*>(.*?)</GuidSymbol>', text, re.S)
+    catalog = dict(re.findall(r'<IDSymbol name="([^"]+)" value="(\d+)"', m.group(1))) if m else {}
+    if not catalog:
+        problems.append('no <GuidSymbol name="guidVsImageCatalog"> with IDSymbols found')
+
+    for command, (moniker, value) in MONIKERS.items():
+        body = button(command)
+        if body is None:
+            continue
+        if f'<Icon guid="guidVsImageCatalog" id="{moniker}" />' not in body:
+            problems.append(f'{command}: missing <Icon guid="guidVsImageCatalog" id="{moniker}">')
+        if "<CommandFlag>IconIsMoniker</CommandFlag>" not in body:
+            problems.append(f"{command}: missing <CommandFlag>IconIsMoniker</CommandFlag>")
+        if catalog.get(moniker) != str(value):
+            problems.append(f'{moniker}: vsct IDSymbol value {catalog.get(moniker)!r}, expected "{value}"')
+
+    for command, icon in BITMAP_ICONS.items():
+        body = button(command)
+        if body is None:
+            continue
+        if f'<Icon guid="guidImages" id="{icon}" />' not in body:
+            problems.append(f'{command}: missing bitmap <Icon id="{icon}">')
+        if "IconIsMoniker" in body:
+            problems.append(f"{command}: a bitmap must not carry IconIsMoniker")
+
     return problems
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check-vsct", action="store_true", help="verify usedList and every <Icon> wiring")
+    parser.add_argument("--check-vsct", action="store_true", help="verify moniker, bitmap and usedList wiring")
     args = parser.parse_args()
 
     if args.check_vsct:
@@ -609,7 +604,7 @@ def main() -> int:
             print(f"VSCT: {problem}")
         if problems:
             return 1
-        print(f"VSCT: usedList and all {len(COMMAND_ICONS)} <Icon> references match make-icons.py")
+        print(f"VSCT: {len(MONIKERS)} monikers and {len(BITMAP_ICONS)} bitmap cell(s) match make-icons.py")
 
     sprite = build_sprite()
     sprite.save(HERE / "command-icons.png", optimize=True)

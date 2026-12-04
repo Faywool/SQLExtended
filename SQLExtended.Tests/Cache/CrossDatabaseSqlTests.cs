@@ -8,7 +8,7 @@ using Xunit;
 namespace SQLExtended.Tests.Cache;
 
 /// <summary>
-/// Pins the three reads that answer a cross-database keystroke before the database is cached.
+/// Pins the four reads that answer a cross-database keystroke before the database is cached.
 ///
 /// <para>They are worth pinning for the reason <c>CrossDatabaseLookup</c> exists: it catches the exception and
 /// returns nothing, so a statement that does not parse, or one that filters differently from
@@ -24,6 +24,7 @@ public class CrossDatabaseSqlTests
     [Theory]
     [InlineData(nameof(CrossDatabaseSql.Schemas))]
     [InlineData(nameof(CrossDatabaseSql.Objects))]
+    [InlineData(nameof(CrossDatabaseSql.DatabaseObjects))]
     [InlineData(nameof(CrossDatabaseSql.Columns))]
     public void EveryStatement_ParsesAsOneSelect(string name)
     {
@@ -50,6 +51,7 @@ public class CrossDatabaseSqlTests
     [Theory]
     [InlineData(nameof(CrossDatabaseSql.Schemas))]
     [InlineData(nameof(CrossDatabaseSql.Objects))]
+    [InlineData(nameof(CrossDatabaseSql.DatabaseObjects))]
     [InlineData(nameof(CrossDatabaseSql.Columns))]
     public void EveryStatement_ReadsUserObjectsOnly(string name)
     {
@@ -93,6 +95,29 @@ public class CrossDatabaseSqlTests
     }
 
     /// <summary>
+    /// The all-schema object list is what <c>OtherDb.</c> completes, where no schema has been typed. It must not
+    /// carry the <c>@schema</c> predicate of <see cref="CrossDatabaseSql.Objects"/>: restricting the bare-database
+    /// form to <c>dbo</c> is exactly the bug this statement exists to fix, and a table outside <c>dbo</c> then
+    /// vanishes from a list that looks complete. It still offers the same types, so a synonym does not disappear
+    /// on the way from <c>OtherDb.dbo.</c> to <c>OtherDb.</c>, and it orders by schema so the caller can put
+    /// <c>dbo</c> first without losing the rest.
+    /// </summary>
+    [Fact]
+    public void DatabaseObjects_SpansEverySchemaAndOffersTablesViewsAndSynonyms()
+    {
+        string sql = CrossDatabaseSql.DatabaseObjects;
+        Assert.Contains("sys.objects", sql);
+        Assert.Contains("JOIN sys.schemas", sql);
+        Assert.DoesNotContain("@schema", sql);
+        Assert.Contains("'U'", sql);
+        Assert.Contains("'V'", sql);
+        Assert.Contains("'SN'", sql);
+        Assert.Contains("ORDER BY s.name", sql);
+        Assert.DoesNotContain("sys.tables", sql);
+        Assert.DoesNotContain("sys.views", sql);
+    }
+
+    /// <summary>
     /// The columns are read for one table only. Without the <c>@table</c> predicate this answers with the whole
     /// schema's columns — a list of every column of every table, which is worse than an empty one because it
     /// looks populated. <c>sys.types</c> is joined on <c>user_type_id</c> so an alias type reports its own name.
@@ -114,6 +139,7 @@ public class CrossDatabaseSqlTests
     {
         nameof(CrossDatabaseSql.Schemas) => CrossDatabaseSql.Schemas,
         nameof(CrossDatabaseSql.Objects) => CrossDatabaseSql.Objects,
+        nameof(CrossDatabaseSql.DatabaseObjects) => CrossDatabaseSql.DatabaseObjects,
         _ => CrossDatabaseSql.Columns
     };
 }

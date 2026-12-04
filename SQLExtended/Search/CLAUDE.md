@@ -169,3 +169,37 @@ the caret.
 
 Both preview paths call it: the schema script after `PreviewEditor.Text = ...`, and the job step command after
 the batch text is set.
+
+## SQL Search: the window that would not open, and the dialog that could not say why
+
+Clicking SQL Search put up one line — `SQLExtended for SSMS could not open the SQL Search window` — with
+nothing under it that named anything. `SqlSearchCommand` quoted `ex.Message`, and the exception is a
+`TargetInvocationException` (the shell builds every tool window's pane through `Activator.CreateInstance`)
+whose own message is the fixed sentence "调用的目标发生了异常。" whatever the ctor actually threw.
+
+The real one was `NullReferenceException`, raised from BAML during `InitializeComponent`:
+
+- Each `ChkType*` box in `SqlSearchControl.xaml` carries `IsChecked="True"` **and**
+  `Checked="TypeFilter_Changed"`. WPF attaches the handler in the same BAML pass that sets the property, so
+  `Checked` fires while the other boxes of that group are still null fields — the XAML reader has not created
+  them yet. `UpdateTypeSummary` counts the group through `CountChecked(params CheckBox[])`, and `box.IsChecked`
+  on a null box is the NRE. It arrived with the three multi-select dropdowns; the `SearchIn_*` group is written
+  the same way and stayed masked only because the type group is parsed first.
+- **A ctor cannot show a dialog**, so it has to say what broke. The body is wrapped: the whole chain goes to
+  `SQLExtendedLog.Error`, and it rethrows `InvalidOperationException("The SQL Search window could not be built:
+  <innermost type>: <message>", ex)`. The command then logs `ex.ToString()` and shows `DescribeChain(ex)` —
+  `Type: Message` per link — so the dialog, the session log and ActivityLog.xml each carry the real exception
+  instead of the wrapper's one sentence. The dialog is still the thing shown; what changed is that it is now
+  worth reading.
+- **`_uiBuilt`** separates "a handler fired while the tree was being built" from "the user changed something":
+  `DatabaseList_SelectionChanged`, `TypeFilter_Changed` and `SearchIn_Changed` do nothing until it is set after
+  `InitializeComponent`, and `CountChecked` tolerates a null box. Nothing is lost by the guard —
+  `ApplySearchDefaults` (from `Loaded`) re-runs all three summaries — and a later XAML edit that reorders those
+  `IsChecked`s now degrades to a stale summary line instead of a window that never opens.
+- **Ruled out while chasing it, worth not chasing again**: both `ICSharpCode.AvalonEdit.dll` and
+  `System.Data.SQLite.dll` (with `x64\`/`x86\SQLite.Interop.dll`) are in `bin\Release\net48`;
+  `Theme/DarkCombo.xaml`, the only `StaticResource` that edit added, resolves; `loc:Loc` falls back to the key
+  rather than throwing on a missing string; and `TsqlHighlighting.Attach` swallows its own failures. The
+  reproduction that settled it is a throwaway net48 WPF harness in `%TEMP%` that `Assembly.LoadFrom`s the built
+  DLL, stubs `ThreadHelper` and calls `Activator.CreateInstance` on the window: a ctor-time XAML failure is
+  identical inside and outside SSMS, so it can be diagnosed without one.

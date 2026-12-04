@@ -284,6 +284,110 @@ public sealed class HistoryStoreTests : IDisposable
         Assert.Equal(3, store.GetRowCount());
     }
 
+    // --- The master list (script summaries) ---
+
+    [Fact]
+    public void Summary_lists_one_row_per_script_with_its_count_and_latest_revision()
+    {
+        const string path = @"D:\work\report.sql";
+        using var store = OpenStore();
+        var first = Edit(path, "report.sql", "select 1", "h1", "SQL01");
+        first.CapturedAtUtc = new DateTime(2026, 1, 1, 8, 0, 0, DateTimeKind.Utc);
+        var second = Execution(path, "report.sql", "select 2", "h2", "SQL02");
+        second.CapturedAtUtc = new DateTime(2026, 1, 2, 9, 30, 0, DateTimeKind.Utc);
+        store.Insert(first);
+        store.Insert(second);
+        store.Insert(Edit(null, "other.sql", "select 3", "h3", "SQL03"));
+
+        var scripts = store.GetScriptSummaries(null, null);
+
+        // One row per script_key: the two revisions of report.sql are one row, and it carries the newest revision's server.
+        Assert.Equal(2, scripts.Count);
+        Assert.Equal("T:other.sql", scripts[0].ScriptKey);   // newest activity first
+        var report = Assert.Single(scripts, s => s.ScriptKey == "P:" + path);
+        Assert.Equal("report.sql", report.DocumentTitle);
+        Assert.Equal(path, report.DocumentPath);
+        Assert.Equal("SQL02", report.ServerName);
+        Assert.Equal(2, report.RevisionCount);
+        Assert.Equal(second.CapturedAtUtc, report.LastUsedUtc);
+    }
+
+    [Fact]
+    public void Summary_since_filter_keeps_the_whole_chain_of_a_script_used_recently()
+    {
+        const string path = @"D:\work\report.sql";
+        using var store = OpenStore();
+        var old = Edit(path, "report.sql", "select 1", "h1");
+        old.CapturedAtUtc = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var recent = Edit(path, "report.sql", "select 2", "h2");
+        recent.CapturedAtUtc = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+        var stale = Edit(null, "stale.sql", "select 3", "h3");
+        stale.CapturedAtUtc = new DateTime(2025, 2, 1, 0, 0, 0, DateTimeKind.Utc);
+        store.Insert(old);
+        store.Insert(recent);
+        store.Insert(stale);
+
+        var scripts = store.GetScriptSummaries(null, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        // The filter is on the script's last activity, so the 2025 revision comes along with it — and is still counted.
+        var report = Assert.Single(scripts);
+        Assert.Equal("P:" + path, report.ScriptKey);
+        Assert.Equal(2, report.RevisionCount);
+        Assert.Equal(recent.CapturedAtUtc, report.LastUsedUtc);
+    }
+
+    [Fact]
+    public void Summary_filters_by_the_script_name()
+    {
+        using var store = OpenStore();
+        store.Insert(Edit(@"D:\work\daily-report.sql", "daily-report.sql", "select 1", "h1"));
+        store.Insert(Edit(null, "scratch.sql", "select 2", "h2"));
+        store.Insert(Edit(null, "report-backup.sql", "select 3", "h3"));
+
+        var scripts = store.GetScriptSummaries("report", null);
+
+        Assert.Equal(2, scripts.Count);
+        Assert.Contains(scripts, s => s.ScriptKey == @"P:D:\work\daily-report.sql");
+        Assert.Contains(scripts, s => s.ScriptKey == "T:report-backup.sql");
+        Assert.DoesNotContain(scripts, s => s.ScriptKey == "T:scratch.sql");
+    }
+
+    [Fact]
+    public void Deleting_every_revision_takes_the_script_out_of_the_master_list()
+    {
+        const string path = @"D:\work\gone.sql";
+        using var store = OpenStore();
+        store.Insert(Edit(path, "gone.sql", "select 1", "h1"));
+        store.Insert(Edit(null, "kept.sql", "select 2", "h2"));
+
+        foreach (var revision in store.GetRevisionsForScript("P:" + path))
+        {
+            store.DeleteById(revision.Id);
+        }
+
+        Assert.Equal("T:kept.sql", Assert.Single(store.GetScriptSummaries(null, null)).ScriptKey);
+        Assert.Empty(store.GetRevisionsForScript("P:" + path));
+    }
+
+    [Fact]
+    public void Revisions_for_a_script_are_newest_first_without_their_text()
+    {
+        const string path = @"D:\work\chain.sql";
+        using var store = OpenStore();
+        store.Insert(Edit(path, "chain.sql", "select 1", "h1"));
+        store.Insert(Edit(path, "chain.sql", "select 2", "h2"));
+        store.Insert(Execution(path, "chain.sql", "select 2", "h2", "SQL02"));
+        store.Insert(Edit(null, "elsewhere.sql", "select 9", "h9"));
+
+        var revisions = store.GetRevisionsForScript("P:" + path);
+
+        Assert.Equal(new[] { 3, 2, 1 }, revisions.Select(r => r.Revision).ToArray());
+        Assert.All(revisions, r => Assert.Equal("P:" + path, r.ScriptKey));
+        Assert.All(revisions, r => Assert.Null(r.Text));   // the detail list is metadata; the preview fetches one row
+        Assert.Equal(HistorySnapshotKind.Execution, revisions[0].Kind);
+        Assert.Equal("SQL02", revisions[0].ServerName);
+    }
+
     // --- Saving an untitled window ---
 
     [Fact]
