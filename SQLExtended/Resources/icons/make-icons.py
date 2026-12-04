@@ -2,9 +2,12 @@
 """Generate SQLExtended's command sprite and product icon.
 
 Command icons come from Lucide 0.468.0 (ISC, https://lucide.dev), vendored as SVG in
-``Resources/icons/lucide``.  The sprite is one row of 32x32 cells; VSCT takes a single
-``<Bitmap>``, so 32 px cells are shipped and the shell scales them down (1.5 px stroke at
-16 px, 3 px at 32 px).  Run with Pillow available::
+``Resources/icons/lucide``.  The sprite is one row of 16x16 cells: a command bitmap is 16 px
+high and a multiple of 16 px wide, with one icon per cell (Learn, "Add icons to menu
+commands"), so cell *n* starts at ``(n - 1) * 16`` px and the shell never scales it at 100%
+DPI.  Each glyph is drawn with a 1.5-unit stroke in Lucide's 24-unit viewBox, which is exactly
+1 px once the 8x supersampled canvas is downsampled to the 16 px cell.  Run with Pillow
+available::
 
     python make-icons.py                 # write command-icons.png, product-icon-32.png, ../icon.png
     python make-icons.py --check-vsct    # also verify usedList / <Icon> wiring in the .vsct
@@ -28,10 +31,15 @@ HERE = Path(__file__).resolve().parent
 LUCIDE = HERE / "lucide"
 VSCT = HERE.parent.parent / "SsmsSchemaViewerPackage.vsct"
 
-CELL = 32           # shipped cell size; VSCT <Bitmap> takes one file
+CELL = 16           # a VS command bitmap is 16x16 per cell; VSCT <Bitmap> takes one file
 SUPERSAMPLE = 8     # render at 8x and downsample, so no glyph is drawn with aliased edges
-STROKE_UNITS = 2.25 # in Lucide's 24-unit viewBox -> 1.5 px at 16 px display, 3 px at 32 px
-COLOR = (0x6E, 0x76, 0x81, 0xFF)  # mid grey that reads on both the light and dark toolbar
+STROKE_UNITS = 1.5  # in Lucide's 24-unit viewBox -> exactly 1 px at the 16 px cell
+COLOR = (0x80, 0x80, 0x80, 0xFF)  # neutral mid grey, legible on the dark and the light toolbar
+# Command bitmaps are a single fixed image, so the colour above cannot follow the theme (the VS
+# image-manifest schema has no monochrome/tint entry; <Image> only knows AllowColorInversion).
+# Fully transparent pixels still carry the documented 8-bit colour key, magenta: a 32-bit
+# consumer uses the alpha channel, and anything that keys a colour out gets magenta, not black.
+TRANSPARENT = (0xFF, 0x00, 0xFF, 0x00)
 
 # Sprite order.  This list is the single source of truth for both the strip and the VSCT
 # usedList/IDSymbol order; --check-vsct fails if the command table drifts from it.
@@ -474,11 +482,29 @@ def render_cell(name: str, cell: int = CELL, supersample: int = SUPERSAMPLE) -> 
             r = stroke / 2
             draw.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=COLOR)
 
-    return canvas.resize((cell, cell), Image.Resampling.LANCZOS)
+    return _downsample(canvas, cell)
+
+
+def _downsample(canvas: Image.Image, cell: int) -> Image.Image:
+    """Shrink the supersampled canvas to one cell and repaint the transparency key.
+
+    The resize runs premultiplied ("RGBa"): a plain RGBA resize averages the RGB of
+    transparent pixels into the antialiased rim, which draws a dark or magenta fringe
+    around every glyph.  Repainting the fully transparent pixels with magenta afterwards
+    costs nothing on a 32-bit consumer (alpha 0) and gives a colour-keying consumer the
+    documented ``#FF00FF`` instead of black.
+    """
+    small = canvas.convert("RGBa").resize((cell, cell), Image.Resampling.LANCZOS).convert("RGBA")
+    pixels = small.load()
+    for y in range(cell):
+        for x in range(cell):
+            if pixels[x, y][3] == 0:
+                pixels[x, y] = TRANSPARENT
+    return small
 
 
 def build_sprite() -> Image.Image:
-    strip = Image.new("RGBA", (CELL * len(ICONS), CELL), (0, 0, 0, 0))
+    strip = Image.new("RGBA", (CELL * len(ICONS), CELL), TRANSPARENT)
     for index, (_, lucide_name, _) in enumerate(ICONS):
         strip.paste(render_cell(lucide_name), (index * CELL, 0))
     return strip

@@ -453,6 +453,32 @@ inserted, and removes an empty pair it inserted on Backspace (`AutoCloseQuotes`,
   inserts its own quotes and the span already holds the opening one, so the closer just past the span is
   replaced too, or the commit leaves `'DISABLE_…''`.
 
+## IntelliSense: nothing is offered inside a string literal
+
+Typing inside `'…'` offers nothing. The text there is **data the statement will store**, not SQL, so a
+completion committed in a literal silently rewrites the value — and no item in the list could have come from
+the schema anyway, which is the whole reason the list exists. `SqlQuotePairing.IsInsideString` is the one
+definition of "inside a string": it lexes from the top of the document and stops at the caret.
+
+- **Gated in `SqlCompletionSource.InitializeCompletion`, for the same reason as the master switch.** Typing,
+  Ctrl+Space, `SqlCompletionCommandFilter` and `SqlInvokeCompletionCommandHandler` all arrive through that
+  method, so none of them needs the check and no route can drift.
+- **From the top of the document, not the line.** An unterminated literal may have been opened on an earlier
+  line; a line-local scan would read its `'` as a new opener. It is the same `RegionAt` scan
+  `SqlQuotePairing.ShouldPair` uses, so pairing and completion cannot disagree about what is a literal.
+- **`''` is an escape, not a terminator.** `'It''s |` is still inside, and the scan's close-and-reopen toggle
+  handles it. Right after the closing quote the region is `Code` and the list resumes.
+- **A `'` in a `--` comment, a `/* */` comment (which nests), a `[…]` identifier or a `"…"` identifier is not a
+  literal.** The scan tracks those regions instead of looking for quotes anywhere.
+- **`EXEC ('…') AT` is judged by the caret's position inside the literal only.** The linked-server list after
+  `AT` still opens, because the pass-through's `)` has already returned the region to `Code`.
+- **The one deliberate exception is a `USE HINT` name**, completed inside its quotes as before: the names are a
+  closed vocabulary of engine options, not schema, and the item carries its own quotes
+  (`SqlCompletionCommitManager.TryCommitQuotedLiteral` relies on that). Every other context — keywords,
+  snippets, functions, columns — is silent once the caret is inside a literal.
+
+`StringRegionTests` pins the cases, including the `EXEC ('…') AT` boundary and the `N'…'` prefix.
+
 ## IntelliSense: synonyms
 
 The schema cache always loaded synonyms (`SN`), but every completion list filtered on object type and dropped

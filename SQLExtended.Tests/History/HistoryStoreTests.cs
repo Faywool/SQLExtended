@@ -107,6 +107,22 @@ public sealed class HistoryStoreTests : IDisposable
         Kind = HistorySnapshotKind.Execution
     };
 
+    /// <summary>A revision captured while the window was still untitled: no path, and a <c>U:</c> key of its own.</summary>
+    private static HistorySnapshot Scratch(string key, string title, string text, string hash) => new()
+    {
+        CapturedAtUtc = DateTime.UtcNow,
+        ScriptKey = key,
+        DocumentPath = null,
+        DocumentTitle = title,
+        ConnectionKey = "Data Source=SQL01;Initial Catalog=Sales",
+        DatabaseName = "Sales",
+        ServerName = null,
+        TextHash = hash,
+        Text = text,
+        TextLength = text.Length,
+        Kind = HistorySnapshotKind.Edit
+    };
+
     // --- Migration ---
 
     [Fact]
@@ -266,5 +282,101 @@ public sealed class HistoryStoreTests : IDisposable
 
         Assert.Equal(0, store.Purge(retentionDays: 0, maxPerDocument: 0));
         Assert.Equal(3, store.GetRowCount());
+    }
+
+    // --- Saving an untitled window ---
+
+    [Fact]
+    public void Adopting_a_scratch_chain_moves_its_revisions_onto_the_saved_file()
+    {
+        const string path = @"D:\work\report.sql";
+        using var store = OpenStore();
+        store.Insert(Scratch("U:abc", "SQLQuery1.sql", "select 1", "u1"));
+        store.Insert(Scratch("U:abc", "SQLQuery1.sql", "select 2", "u2"));
+
+        Assert.Equal(2, store.MoveScript("U:abc", "P:" + path, path));
+
+        var rows = store.Query(null, null).OrderBy(s => s.Revision).ToList();
+        Assert.Equal(new[] { 1, 2 }, rows.Select(s => s.Revision).ToArray());
+        Assert.All(rows, s => Assert.Equal("P:" + path, s.ScriptKey));
+        Assert.All(rows, s => Assert.Equal(path, s.DocumentPath));
+        Assert.All(rows, s => Assert.Equal(path, s.DocumentTitle));
+
+        store.Insert(Edit(path, path, "select 3", "h3"));
+        Assert.Equal(3, store.GetLatestForScript("P:" + path).Revision);
+    }
+
+    [Fact]
+    public void Adopting_onto_an_already_tracked_file_continues_its_revision_numbers()
+    {
+        const string path = @"D:\work\report.sql";
+        using var store = OpenStore();
+        store.Insert(Edit(path, path, "select 1", "h1"));
+        store.Insert(Scratch("U:abc", "SQLQuery1.sql", "select 2", "u2"));
+        store.Insert(Scratch("U:abc", "SQLQuery1.sql", "select 3", "u3"));
+
+        Assert.Equal(2, store.MoveScript("U:abc", "P:" + path, path));
+
+        var revisions = store.Query(null, null).Select(s => s.Revision).OrderBy(r => r).ToArray();
+        Assert.Equal(new[] { 1, 2, 3 }, revisions);
+        Assert.Equal(3, store.GetLatestForScript("P:" + path).Revision);
+    }
+
+    [Fact]
+    public void Adopting_a_chain_that_does_not_exist_moves_nothing()
+    {
+        const string path = @"D:\work\report.sql";
+        using var store = OpenStore();
+
+        Assert.Equal(0, store.MoveScript("U:missing", "P:" + path, path));
+        Assert.Equal(0, store.GetRowCount());
+    }
+
+    [Fact]
+    public void Adopting_a_chain_onto_itself_is_a_no_op()
+    {
+        const string path = @"D:\work\report.sql";
+        using var store = OpenStore();
+        store.Insert(Edit(path, path, "select 1", "h1"));
+
+        Assert.Equal(0, store.MoveScript("P:" + path, "P:" + path, path));
+        Assert.Equal(1, store.GetRowCount());
+    }
+
+    // --- Backfill of names already in the file ---
+
+    [Fact]
+    public void Migration_replaces_a_scratch_name_with_the_saved_file_name()
+    {
+        const string path = @"D:\work\report.sql";
+        CreateLegacyStore((path, "~vs8A3C.sql", "select 1"));
+
+        using var store = OpenStore();
+
+        Assert.Equal("report.sql", Assert.Single(store.Query(null, null)).DocumentTitle);
+    }
+
+    [Fact]
+    public void Migration_clears_a_scratch_name_that_has_nothing_behind_it()
+    {
+        CreateLegacyStore((null, "~vs8A3C.sql", "select 1"));
+
+        using var store = OpenStore();
+
+        Assert.Equal(string.Empty, Assert.Single(store.Query(null, null)).DocumentTitle);
+    }
+
+    [Fact]
+    public void Migration_leaves_a_real_tab_name_alone_and_is_idempotent()
+    {
+        CreateLegacyStore((null, "SQLQuery1.sql", "select 1"));
+
+        using (var first = OpenStore())
+        {
+            Assert.Equal("SQLQuery1.sql", Assert.Single(first.Query(null, null)).DocumentTitle);
+        }
+
+        using var second = OpenStore();
+        Assert.Equal("SQLQuery1.sql", Assert.Single(second.Query(null, null)).DocumentTitle);
     }
 }

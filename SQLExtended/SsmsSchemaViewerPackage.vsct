@@ -1074,7 +1074,7 @@
     <GuidSymbol name="guidSqlQueryEditorScope" value="{B5A506EB-11BE-4782-9A18-21265C2CA0B4}" />
 
     <!-- Command icon sprite (Resources\icons\command-icons.png). Row order is the <Bitmap>
-         usedList below, one 32x32 cell each; make-icons.py owns both lists. -->
+         usedList below, one 16x16 cell each; make-icons.py owns both lists. -->
     <GuidSymbol name="guidImages" value="{7d4b6a2e-9c3f-4b8a-9e21-5f6c7a8d9b0e}">
       <IDSymbol name="bmpRefresh" value="1" />
       <IDSymbol name="bmpSearch" value="2" />

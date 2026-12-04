@@ -39,7 +39,9 @@ internal static class ExecutionCapture
             if (!DocumentText.TryReadForExecution(document, out string text) || string.IsNullOrWhiteSpace(text)) return;
 
             string documentPath = document.FullName;
-            string documentTitle = document.Name;
+            // The caption, not Document.Name: an unsaved tab's Name is the `~vs….sql` scratch file SSMS parked in %TEMP%,
+            // and that is exactly the name the history list must never show.
+            string documentTitle = DocumentText.Caption(document);
             string connectionKey = ConnectionHelper.GetActiveConnectionString();
             string databaseName = ConnectionHelper.GetCurrentDatabaseName();
             string serverName = ScriptIdentity.ServerFromConnectionString(connectionKey);

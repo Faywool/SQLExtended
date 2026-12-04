@@ -1,5 +1,4 @@
 using SQLExtended.History.Models;
-using SQLExtended.Localization;
 using SQLExtended.Settings;
 using System;
 using System.Collections.Generic;
@@ -124,7 +123,9 @@ internal sealed class HistoryService : IDisposable
                 ScriptKey = scriptKey,
                 CapturedAtUtc = DateTime.UtcNow,
                 DocumentPath = temporary ? null : documentPath,
-                DocumentTitle = string.IsNullOrEmpty(displayName) ? Loc.Instance["L_untitled_df31b6c2"] : displayName,
+                // Empty rather than the localised "(untitled)": the read side renders an empty name as "Untitled query"
+                // in the user's language, so a name captured today is not frozen in the language the app ran in then.
+                DocumentTitle = displayName,
                 ConnectionKey = connectionKey,
                 DatabaseName = databaseName,
                 ServerName = serverName,
@@ -172,6 +173,29 @@ internal sealed class HistoryService : IDisposable
     public void ClearAll() => _store?.ClearAll();
 
     public long RowCount => _store?.GetRowCount() ?? 0;
+
+    /// <summary>
+    /// Carries every revision captured while a window had no file onto the script the window became when it was saved.
+    /// The scratch path was hashed into <c>U:</c> and the saved file is <c>P:</c>, so without the move the tab would
+    /// start a second, empty script beside the history it already had. Returns the number of rows moved.
+    /// </summary>
+    public int AdoptScript(string scratchPath, string savedPath)
+    {
+        HistoryStore store = _store;
+        if (store == null || string.IsNullOrEmpty(scratchPath) || string.IsNullOrEmpty(savedPath)) return 0;
+
+        try
+        {
+            string oldKey = ScriptIdentity.Key(scratchPath, null);
+            string newKey = ScriptIdentity.Key(savedPath, null);
+            return store.MoveScript(oldKey, newKey, savedPath);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SQLExtended] Could not adopt the scratch history: {ex.Message}");
+            return 0;
+        }
+    }
 
     /// <summary>
     /// Whether <paramref name="latest"/> was recorded against the same server and database, so a repeat capture of the

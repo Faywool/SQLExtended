@@ -14,14 +14,28 @@ internal static class SqlQuotePairing
     /// where pairing must not happen - pairing the quote that closes a multi-line string opens a new one.
     /// <c>''</c> inside a string needs no special case: the toggle closes and reopens it.
     /// </summary>
-    internal static Region RegionAt(string text)
+    internal static Region RegionAt(string text) => RegionAt(text, text.Length);
+
+    /// <summary>
+    /// True when <paramref name="position"/> - a caret offset into <paramref name="text"/> - sits inside a string
+    /// literal. This is the one definition of "inside a string" the completion gate uses. Lexed from the top of
+    /// the document and stopped at the caret, for the same reason <see cref="RegionAt(string)"/> is: a literal may
+    /// have been opened on an earlier line. A doubled quote is an escape, not a terminator, and the toggle
+    /// already accounts for it.
+    /// </summary>
+    internal static bool IsInsideString(string text, int position) => RegionAt(text, position) == Region.String;
+
+    private static Region RegionAt(string text, int end)
     {
+        if (end > text.Length) end = text.Length;
+        if (end < 0) end = 0;
+
         var region = Region.Code;
         int depth = 0; // T-SQL block comments nest
-        for (int i = 0; i < text.Length; i++)
+        for (int i = 0; i < end; i++)
         {
             char c = text[i];
-            char next = i + 1 < text.Length ? text[i + 1] : '\0';
+            char next = i + 1 < end ? text[i + 1] : '\0';
             switch (region)
             {
                 case Region.Code:

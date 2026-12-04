@@ -136,6 +136,50 @@ internal sealed class HistoryStore : IDisposable
         // was_executed is the only trace of intent a v1 row can carry; shipping code never set it, so in practice this
         // is every row as Edit, which is what those rows were.
         Execute(@"UPDATE history SET kind = CASE WHEN was_executed <> 0 THEN 1 ELSE 0 END WHERE kind IS NULL;");
+
+        // A row written before the caption was read can still carry the scratch `~vs….sql` name SSMS gave its temp file,
+        // and a new build cannot re-capture rows that already exist — so the name is derived again from what the row does
+        // have. Rows with a usable title are left alone; a saved path contributes its file name; a scratch row with
+        // nothing usable is cleared, which the list renders as "untitled" instead of the scratch name it showed before.
+        BackfillDisplayNames();
+    }
+
+    /// <summary>
+    /// Re-derives <c>document_title</c> for rows whose name is missing or is a scratch file name. The rule lives in
+    /// <see cref="ScriptIdentity.StoredDisplayName"/>, which is also what the list applies at read time; only rows that
+    /// change are written, so the second start finds nothing to do.
+    /// </summary>
+    private void BackfillDisplayNames()
+    {
+        var updates = new List<(long Id, string Title)>();
+        using (var select = new SQLiteCommand(
+            @"SELECT id, document_path, document_title FROM history
+              WHERE document_title IS NULL OR document_title = '' OR document_title LIKE '%~%';", Connection))
+        using (SQLiteDataReader reader = select.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                long id = reader.GetInt64(0);
+                string path = reader.IsDBNull(1) ? null : reader.GetString(1);
+                string stored = reader.IsDBNull(2) ? null : reader.GetString(2);
+                string derived = ScriptIdentity.StoredDisplayName(path, stored);
+                if (string.Equals(derived, stored ?? string.Empty, StringComparison.Ordinal)) continue;
+                updates.Add((id, derived));
+            }
+        }
+
+        if (updates.Count == 0) return;
+
+        using var transaction = Connection.BeginTransaction();
+        foreach ((long id, string title) in updates)
+        {
+            using var update = new SQLiteCommand("UPDATE history SET document_title = @title WHERE id = @id;", Connection, transaction);
+            update.Parameters.AddWithValue("@title", title);
+            update.Parameters.AddWithValue("@id", id);
+            update.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
     }
 
     private void AddColumn(HashSet<string> existing, string name, string definition)
@@ -201,6 +245,47 @@ internal sealed class HistoryStore : IDisposable
 
             TrimScript(connection, scriptKey, snap.Revision, maxRevisionsPerScript);
             return snap.Id;
+        }
+    }
+
+    /// <summary>
+    /// Moves every revision of <paramref name="oldKey"/> onto <paramref name="newKey"/>, continuing the target script's
+    /// numbering when it already has revisions, and rewrites the moved rows' path and name to the saved file. Used when
+    /// an untitled window is saved: its history was keyed by the hash of the scratch path, and the saved file is a
+    /// different script key — without the move the tab would start a second script beside the history it already had.
+    /// </summary>
+    /// <returns>The number of rows moved.</returns>
+    public int MoveScript(string oldKey, string newKey, string documentPath)
+    {
+        if (string.IsNullOrEmpty(oldKey) || string.IsNullOrEmpty(newKey)) return 0;
+        if (string.Equals(oldKey, newKey, StringComparison.Ordinal)) return 0;
+
+        lock (_writeLock)
+        {
+            SQLiteConnection connection = Connection;
+            int offset;
+            using (var existing = new SQLiteCommand("SELECT COALESCE(MAX(revision), 0) FROM history WHERE script_key = @key;", connection))
+            {
+                existing.Parameters.AddWithValue("@key", newKey);
+                offset = Convert.ToInt32(existing.ExecuteScalar(), CultureInfo.InvariantCulture);
+            }
+
+            using var transaction = connection.BeginTransaction();
+            int moved;
+            using (var move = new SQLiteCommand(
+                @"UPDATE history SET script_key = @new, revision = revision + @offset, document_path = @path, document_title = @title
+                  WHERE script_key = @old;", connection, transaction))
+            {
+                move.Parameters.AddWithValue("@new", newKey);
+                move.Parameters.AddWithValue("@offset", offset);
+                move.Parameters.AddWithValue("@path", (object)documentPath ?? DBNull.Value);
+                move.Parameters.AddWithValue("@title", (object)documentPath ?? DBNull.Value);
+                move.Parameters.AddWithValue("@old", oldKey);
+                moved = move.ExecuteNonQuery();
+            }
+
+            transaction.Commit();
+            return moved;
         }
     }
 

@@ -239,7 +239,7 @@ public sealed class HistoryItemViewModel
     public HistoryItemViewModel(HistorySnapshot snap)
     {
         Id = snap.Id;
-        DocumentTitle = snap.DocumentTitle;
+        DocumentTitle = DisplayTitle(snap);
         var local = snap.CapturedAtUtc.ToLocalTime();
         TimeDisplay = local.ToString(IsToday(local) ? "HH:mm:ss" : "MMM d HH:mm");
         FullTimeDisplay = local.ToString("yyyy-MM-dd HH:mm:ss");
@@ -276,6 +276,17 @@ public sealed class HistoryItemViewModel
     public string DetailHeader { get; }
 
     private static bool IsToday(DateTime local) => local.Date == DateTime.Now.Date;
+
+    /// <summary>
+    /// The name a revision shows. The rule is applied here, at read time, so a row written by an older build — one that
+    /// can still hold the <c>~vs….sql</c> name SSMS gave the <c>%TEMP%</c> file — stops showing it as soon as this build
+    /// reads it, without rewriting the history file. A row with no usable name reads as "Untitled query" instead.
+    /// </summary>
+    private static string DisplayTitle(HistorySnapshot snap)
+    {
+        string title = ScriptIdentity.StoredDisplayName(snap.DocumentPath, snap.DocumentTitle);
+        return string.IsNullOrEmpty(title) ? Loc.Instance["History_UntitledQuery"] : title;
+    }
 
     private static string FormatLength(int chars)
     {

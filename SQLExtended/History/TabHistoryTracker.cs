@@ -4,6 +4,7 @@ using Microsoft.VisualStudio.Shell;
 using SQLExtended.History.Models;
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -45,6 +46,11 @@ internal sealed class TabHistoryTracker : IDisposable
     private WindowEvents _windowEvents;       // held for the same reason
     private int _scanning;
     private int _stopped;
+
+    // The scratch path a tab carries while it has no file, keyed by the Document itself: the save event reports only the
+    // new name, so this is the only way back to the key its history was written under. Weak, so a tab that is closed
+    // instead of saved does not keep its document alive.
+    private readonly ConditionalWeakTable<object, ScratchDocument> _scratchByDocument = new ConditionalWeakTable<object, ScratchDocument>();
 
     public void Start()
     {
@@ -260,6 +266,74 @@ internal sealed class TabHistoryTracker : IDisposable
     }
 
     /// <summary>
+    /// A tab that had no file and now has one keeps its history. The save event reports only the new name, so the
+    /// scratch path comes from the value <see cref="CollectOnUiThread"/> or <see cref="BuildRequest"/> remembered for
+    /// this document; the revisions written under <c>U:&lt;hash of the scratch path&gt;</c> are then moved onto the
+    /// <c>P:&lt;path&gt;</c> the saved file now is, instead of the next capture starting a second script.
+    ///
+    /// <para>A tab saved before the first poll saw it has no remembered path and starts a new script, which is the
+    /// behaviour every save had before this hook existed; a Save As of a file that already had a path keeps a chain of
+    /// its own for the same reason (it was never a scratch document, so there is nothing to carry over).</para>
+    /// </summary>
+    private void OnDocumentSaved(Document document)
+    {
+        if (document == null || Volatile.Read(ref _stopped) != 0) return;
+
+        try
+        {
+            HistoryService service = HistoryService.Instance;
+            if (!service.IsInitialized || !service.Settings.HistoryEnabled) return;
+
+            string scratchPath = null;
+            string savedPath = null;
+            bool adopted = RunOnMainThread(() =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                if (!_scratchByDocument.TryGetValue(document, out ScratchDocument scratch)) return false;
+                _scratchByDocument.Remove(document);
+
+                string fullName;
+                try { fullName = document.FullName; }
+                catch (Exception) { return false; }
+
+                if (string.IsNullOrEmpty(fullName) || string.IsNullOrEmpty(scratch.Path)) return false;
+                if (!ScriptIdentity.IsTemporaryPath(scratch.Path) || ScriptIdentity.IsTemporaryPath(fullName)) return false;
+
+                // The connection remembered for the scratch key is the saved script's connection now.
+                string oldKey = ScriptIdentity.Key(scratch.Path, null);
+                string newKey = ScriptIdentity.Key(fullName, null);
+                if (_connectionByScript.TryGetValue(oldKey, out TabConnection connection)) _connectionByScript[newKey] = connection;
+                _connectionByScript.Remove(oldKey);
+
+                scratchPath = scratch.Path;
+                savedPath = fullName;
+                return true;
+            });
+
+            if (!adopted) return;
+
+            // On the FIFO chain like every other write, so the move lands after the captures already queued for the old key.
+            Enqueue(() =>
+            {
+                _idleByScript.Remove(ScriptIdentity.Key(scratchPath, null));
+                service.AdoptScript(scratchPath, savedPath);
+            });
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SQLExtended] history save adoption failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>Remembers the scratch path of a tab that has no file, so <see cref="OnDocumentSaved"/> can find its chain.</summary>
+    private void RememberScratch(Document document, string documentPath)
+    {
+        if (document == null || !ScriptIdentity.IsTemporaryPath(documentPath)) return;
+        _scratchByDocument.Remove(document);
+        _scratchByDocument.Add(document, new ScratchDocument { Path = documentPath });
+    }
+
+    /// <summary>
     /// Reads the open query windows, returning the buffer and the connection remembered for it. <paramref name="readText"/>
     /// is false when idle capture is off: the connection map is still maintained, but no buffer is read. UI thread only.
     /// </summary>
@@ -281,6 +355,7 @@ internal sealed class TabHistoryTracker : IDisposable
             string documentTitle = DocumentText.Caption(document);
             string scriptKey = ScriptIdentity.Key(documentPath, documentTitle);
             open.Add(scriptKey);
+            RememberScratch(document, documentPath);
 
             if (!readText) continue;
             if (!DocumentText.TryRead(document, out string text) || string.IsNullOrWhiteSpace(text)) continue;
@@ -317,6 +392,7 @@ internal sealed class TabHistoryTracker : IDisposable
             string documentPath = document.FullName;
             string documentTitle = DocumentText.Caption(document);
             string scriptKey = ScriptIdentity.Key(documentPath, documentTitle);
+            RememberScratch(document, documentPath);
             _connectionByScript.TryGetValue(scriptKey, out TabConnection connection);
 
             return new CaptureRequest
@@ -465,6 +541,7 @@ internal sealed class TabHistoryTracker : IDisposable
 
             _documentEvents = documentEvents;
             _documentEvents.DocumentClosing += OnDocumentClosing;
+            _documentEvents.DocumentSaved += OnDocumentSaved;
             _windowEvents = windowEvents;
             _windowEvents.WindowActivated += OnWindowActivated;
         }
@@ -480,6 +557,14 @@ internal sealed class TabHistoryTracker : IDisposable
         try
         {
             if (_documentEvents != null) _documentEvents.DocumentClosing -= OnDocumentClosing;
+        }
+        catch (Exception)
+        {
+        }
+
+        try
+        {
+            if (_documentEvents != null) _documentEvents.DocumentSaved -= OnDocumentSaved;
         }
         catch (Exception)
         {
@@ -554,6 +639,12 @@ internal sealed class TabHistoryTracker : IDisposable
         public string ConnectionKey { get; set; }
         public string DatabaseName { get; set; }
         public string ServerName { get; set; }
+    }
+
+    /// <summary>The scratch path a document carried while it was untitled, see <see cref="RememberScratch"/>.</summary>
+    private sealed class ScratchDocument
+    {
+        public string Path { get; set; }
     }
 
     private sealed class CaptureRequest

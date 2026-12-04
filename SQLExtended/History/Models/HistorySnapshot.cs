@@ -14,7 +14,7 @@ public sealed class HistorySnapshot
 {
     public long Id { get; set; }
 
-    /// <summary>Identity of the script this revision belongs to: <c>P:&lt;path&gt;</c> for a saved window, <c>T:&lt;title&gt;</c> for an unsaved one.</summary>
+    /// <summary>Identity of the script this revision belongs to: <c>P:&lt;path&gt;</c> for a saved window, <c>U:&lt;hash of the scratch path&gt;</c> for an untitled one that still has a path, <c>T:&lt;title&gt;</c> for one with no path at all.</summary>
     public string ScriptKey { get; set; }
 
     /// <summary>1-based position of this revision in its script's chain.</summary>
@@ -28,7 +28,11 @@ public sealed class HistorySnapshot
     /// <summary>Full path on disk if the tab is backed by a file; null for untitled query windows.</summary>
     public string DocumentPath { get; set; }
 
-    /// <summary>Tab caption (e.g. "SQLQuery1.sql"). Always populated.</summary>
+    /// <summary>
+    /// Display name at capture time: the tab caption (<c>SQLQuery1.sql</c>) for an untitled window or the path for a
+    /// saved one. May be empty — the list derives the name again at read time and renders an empty one as "Untitled
+    /// query"; a scratch <c>~vs….sql</c> name is never stored here.
+    /// </summary>
     public string DocumentTitle { get; set; }
 
     /// <summary>Connection string at capture time (best-effort). May carry credentials, so it is never logged or shown.</summary>

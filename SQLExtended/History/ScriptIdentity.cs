@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -12,6 +13,13 @@ namespace SQLExtended.History;
 /// </summary>
 internal static class ScriptIdentity
 {
+    /// <summary>
+    /// How long a stored name may get. The list gives the name the middle column, and a caption or a deep path would
+    /// otherwise be clipped by the column while the tooltip and the detail header carry the rest of it; cutting it here
+    /// keeps every place that shows a name showing the same thing.
+    /// </summary>
+    public const int MaxDisplayNameLength = 120;
+
     private static readonly char[] Separators = { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar };
 
     /// <summary>
@@ -30,17 +38,66 @@ internal static class ScriptIdentity
     }
 
     /// <summary>
-    /// The name to store and show for a revision. A saved window is its path — that is what the user sees in the title
-    /// bar and what identifies the file after a restart. A temporary window is its caption (<c>SQLQuery1.sql</c>), never
-    /// the <c>~vs….sql</c> scratch name SSMS put in <c>%TEMP%</c>; an empty caption stays empty so the caller's
-    /// "untitled" fallback applies rather than the scratch name leaking back in.
+    /// The name to store for a revision. A saved window is its path — that is what the user sees in the title bar and
+    /// what identifies the file after a restart. A temporary window is its caption (<c>SQLQuery1.sql</c>), never the
+    /// <c>~vs….sql</c> scratch name SSMS put in <c>%TEMP%</c>; when nothing usable is left the name is empty, so the
+    /// caller's "untitled" fallback applies rather than the scratch name leaking back in.
     /// </summary>
     public static string DisplayName(string documentPath, string documentTitle)
     {
-        string title = documentTitle == null ? string.Empty : documentTitle.Trim();
-        if (IsTemporaryPath(documentPath)) return title;
+        if (IsTemporaryPath(documentPath)) return CleanTitle(documentTitle);
         if (!string.IsNullOrEmpty(documentPath)) return documentPath;
-        return title;
+        return CleanTitle(documentTitle);
+    }
+
+    /// <summary>
+    /// The name to show for a revision that is already in the database. A history file written by an older build cannot
+    /// be re-captured, so rows that carry the scratch name are repaired here, at read time: the stored title when it is
+    /// usable, otherwise the file name of a saved path, otherwise empty — which the caller renders as "untitled". A
+    /// <c>~vs….sql</c> title is never returned, however it got into the row.
+    /// </summary>
+    public static string StoredDisplayName(string documentPath, string documentTitle)
+    {
+        string title = CleanTitle(documentTitle);
+        if (title.Length > 0) return title;
+        if (string.IsNullOrEmpty(documentPath) || IsTemporaryPath(documentPath)) return string.Empty;
+
+        try
+        {
+            return Cap(Path.GetFileName(documentPath) ?? string.Empty);
+        }
+        catch (Exception)
+        {
+            return string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// A caption, a file name or a bare title cut down to what belongs in the list: the SSMS suffix removed, the
+    /// modified marker dropped, a scratch name refused and the length capped. The suffix is only cut when the value ends
+    /// in the parenthesised group SSMS appends — <c>SERVER (login (spid))</c> or <c>(DB)</c> — so a file legitimately
+    /// named <c>my - report.sql</c> survives the rule.
+    /// </summary>
+    private static string CleanTitle(string documentTitle)
+    {
+        if (string.IsNullOrWhiteSpace(documentTitle)) return string.Empty;
+
+        string title = documentTitle.Trim();
+        while (title.EndsWith("*", StringComparison.Ordinal)) title = title.Substring(0, title.Length - 1).TrimEnd();
+        if (title.IndexOf(" - ", StringComparison.Ordinal) > 0 && title.EndsWith(")", StringComparison.Ordinal))
+        {
+            title = TitleFromCaption(title);
+        }
+
+        if (title.Length == 0 || IsTemporaryPath(title)) return string.Empty;
+        return Cap(title);
+    }
+
+    /// <summary>A name longer than <see cref="MaxDisplayNameLength"/> is cut back with an ellipsis rather than left to the column.</summary>
+    private static string Cap(string value)
+    {
+        if (value.Length <= MaxDisplayNameLength) return value;
+        return value.Substring(0, MaxDisplayNameLength - 1).TrimEnd() + "…";
     }
 
     /// <summary>
@@ -63,9 +120,10 @@ internal static class ScriptIdentity
     }
 
     /// <summary>
-    /// Whether a path belongs to a document that has never been saved. Two shapes count: the file name starts with
-    /// <c>~</c> (SSMS' scratch naming) or the directory lies under <c>%TEMP%</c>. Both halves are needed — the prefix is
-    /// SSMS's own convention while the directory catches anything else the shell parked in the temp folder.
+    /// Whether a path belongs to a document that has never been saved. Two shapes count, and either alone is enough:
+    /// the file name starts with <c>~</c> — SSMS' scratch naming, and it holds even when the scratch file sits beside
+    /// the user's own scripts instead of in the temp folder — or the directory lies under one of the process' temp
+    /// directories, which catches anything else the shell parked there.
     /// </summary>
     public static bool IsTemporaryPath(string documentPath)
     {
@@ -86,32 +144,65 @@ internal static class ScriptIdentity
         if (!string.IsNullOrEmpty(fileName) && fileName[0] == '~') return true;
         if (string.IsNullOrEmpty(directory)) return false;
 
-        string temp;
-        try
-        {
-            temp = Path.GetTempPath();
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-
-        if (string.IsNullOrEmpty(temp)) return false;
-
         try
         {
             directory = Path.GetFullPath(directory).TrimEnd(Separators);
-            temp = Path.GetFullPath(temp).TrimEnd(Separators);
         }
         catch (Exception)
         {
             return false;
         }
 
-        if (temp.Length == 0) return false;
         char separator = Path.DirectorySeparatorChar;
-        return directory.Equals(temp, StringComparison.OrdinalIgnoreCase)
-            || directory.StartsWith(temp + separator, StringComparison.OrdinalIgnoreCase);
+        foreach (string temp in TempDirectories())
+        {
+            string root;
+            try
+            {
+                root = Path.GetFullPath(temp).TrimEnd(Separators);
+            }
+            catch (Exception)
+            {
+                continue;
+            }
+
+            if (root.Length == 0) continue;
+            if (directory.Equals(root, StringComparison.OrdinalIgnoreCase)
+                || directory.StartsWith(root + separator, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Every directory a scratch document may be parked in. <see cref="Path.GetTempPath"/> is the per-user temp the
+    /// shell normally uses; <c>TEMP</c> and <c>TMP</c> are read too because a process can inherit a temp directory from a
+    /// launcher that differs from the one the CLR resolves.
+    /// </summary>
+    private static IEnumerable<string> TempDirectories()
+    {
+        var directories = new List<string>(3);
+        try
+        {
+            directories.Add(Path.GetTempPath());
+        }
+        catch (Exception)
+        {
+        }
+
+        foreach (string variable in new[] { "TEMP", "TMP" })
+        {
+            try
+            {
+                string value = Environment.GetEnvironmentVariable(variable);
+                if (!string.IsNullOrWhiteSpace(value)) directories.Add(value.Trim());
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        return directories;
     }
 
     private static string HashPath(string documentPath)

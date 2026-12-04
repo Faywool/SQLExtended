@@ -143,6 +143,20 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
 
         DebugLog($"[Source] Context type={analysis.Type}");
 
+        // Inside a string literal nothing is offered: the text there is data the statement will store, not SQL,
+        // so a committed item silently rewrites it - and no identifier in it can come from the schema. Gated
+        // here for the same reason as the master switch: every route in (typing, Ctrl+Space, the command filter
+        // and the command handler) arrives through this method. Lexed from the top of the document, not the
+        // line, because an unterminated literal may have been opened on an earlier line.
+        // The one deliberate exception is a USE HINT name, which is completed *inside* its quotes on purpose:
+        // the names are a closed vocabulary of engine options (not schema) and the item inserts its own quotes.
+        if (analysis.Type != SqlContextAnalyzer.CompletionType.UseHintName &&
+            SqlQuotePairing.IsInsideString(fullText, position))
+        {
+            DebugLog("[Source] Inside a string literal - not participating");
+            return default;
+        }
+
         switch (analysis.Type)
         {
             case SqlContextAnalyzer.CompletionType.TableName:

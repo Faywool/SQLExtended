@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
 
@@ -45,7 +46,9 @@ internal static class DocumentText
     /// <c>SQLQuery1.sql</c> — the latter is what the history list must show, because the only other name an untitled tab
     /// has is the <c>~vs….sql</c> scratch path under <c>%TEMP%</c>. Should the RDT hand back that scratch name as the
     /// document name, the window caption (<c>SQLQuery1.sql - SERVER (login (52))</c>) still starts with the title shown on
-    /// the tab, so it is cut back to that instead.
+    /// the tab, so it is cut back to that instead. A background tab often has no <c>ActiveWindow</c>, so the document's
+    /// own windows are asked as well; when none of them yields a usable title the result is empty, never the scratch
+    /// name — the history list turns an empty name into "untitled".
     /// </summary>
     public static string Caption(Document document)
     {
@@ -63,16 +66,54 @@ internal static class DocumentText
 
         if (!string.IsNullOrEmpty(name) && !ScriptIdentity.IsTemporaryPath(name)) return name;
 
+        foreach (string caption in WindowCaptions(document))
+        {
+            string fromCaption = ScriptIdentity.TitleFromCaption(caption);
+            if (!string.IsNullOrEmpty(fromCaption) && !ScriptIdentity.IsTemporaryPath(fromCaption)) return fromCaption;
+        }
+
+        return string.Empty;
+    }
+
+    /// <summary>
+    /// The captions of the windows that show a document, the active one first. <c>Document.ActiveWindow</c> is null when
+    /// the tab is not in front, and the only other handle on it is the document's own windows; a window that throws or
+    /// carries no caption is skipped rather than failing the name.
+    /// </summary>
+    private static IEnumerable<string> WindowCaptions(Document document)
+    {
+        var captions = new List<string>(2);
         try
         {
-            string fromCaption = ScriptIdentity.TitleFromCaption(document.ActiveWindow?.Caption);
-            if (!string.IsNullOrEmpty(fromCaption) && !ScriptIdentity.IsTemporaryPath(fromCaption)) return fromCaption;
+            string active = document.ActiveWindow?.Caption;
+            if (!string.IsNullOrEmpty(active)) captions.Add(active);
         }
         catch (Exception)
         {
         }
 
-        return name;
+        try
+        {
+            foreach (Window window in document.Windows)
+            {
+                string caption;
+                try
+                {
+                    caption = window?.Caption;
+                }
+                catch (Exception)
+                {
+                    continue;
+                }
+
+                if (!string.IsNullOrEmpty(caption)) captions.Add(caption);
+            }
+        }
+        catch (Exception)
+        {
+        }
+
+        return captions;
     }
 
     private static bool TryRead(Document document, bool selectionOnly, out string text)
