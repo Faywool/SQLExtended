@@ -139,6 +139,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="Table" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>查看架构</ButtonText>
           <ToolTipText>显示光标下对象的 CREATE TABLE 脚本和索引</ToolTipText>
@@ -150,6 +151,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="GoToDefinition" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>打开定义</ButtonText>
           <ToolTipText>将光标下的对象脚本化到同一服务器和数据库的新查询窗口</ToolTipText>
@@ -161,6 +163,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="SQLServerObjectExplorer" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>在对象资源管理器中定位</ButtonText>
           <ToolTipText>在对象资源管理器中展开到光标下的对象并选中它</ToolTipText>
@@ -172,6 +175,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="FormatDocument" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>格式化 SQL</ButtonText>
           <ToolTipText>格式化选定的 SQL 或整个文档</ToolTipText>
@@ -183,6 +187,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="FormatSelection" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>格式化选定内容</ButtonText>
           <ToolTipText>仅格式化选定内容涉及的语句，或光标所在语句</ToolTipText>
@@ -194,6 +199,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="FormattingToolbar" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>使用...格式化</ButtonText>
           <ToolTipText>仅应用你选择的格式化规则或已保存的预设</ToolTipText>
@@ -205,6 +211,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="MatchCase" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>关键字大写</ButtonText>
           <ToolTipText>将关键字和内置函数名转为大写，不改变布局</ToolTipText>
@@ -214,6 +221,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="BalanceBrace" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>删除方括号</ButtonText>
           <ToolTipText>删除不需要的方括号</ToolTipText>
@@ -221,6 +229,7 @@
       </Button>
       <Button guid="guidSsmsSchemaViewerCmdSet" id="InsertSemicolonsCommandId" priority="0x0113" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>插入分号</ButtonText>
           <ToolTipText>为每个缺少分号的语句添加分号</ToolTipText>
@@ -275,6 +284,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="ColumnLink" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>限定列名</ButtonText>
           <ToolTipText>为每张表添加别名，并在选定内容或整个文档中为每一列加上所属表的别名前缀</ToolTipText>
@@ -286,6 +296,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="AlignLeft" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>对齐 ON...</ButtonText>
           <ToolTipText>在选定行中对齐 AS、ON、= 或任意标记</ToolTipText>
@@ -297,6 +308,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
         <Icon guid="guidVsImageCatalog" id="CommandUIOption" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>格式化程序...</ButtonText>
           <ToolTipText>配置 SQL 格式化选项</ToolTipText>
@@ -308,6 +320,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
         <Icon guid="guidVsImageCatalog" id="Snippet" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>代码片段...</ButtonText>
           <ToolTipText>管理 SQL 代码片段</ToolTipText>
@@ -319,6 +332,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
         <Icon guid="guidVsImageCatalog" id="Refresh" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>刷新架构缓存</ButtonText>
           <ToolTipText>刷新当前数据库的架构缓存</ToolTipText>
@@ -352,6 +366,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
         <Icon guid="guidVsImageCatalog" id="Database" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>架构缓存...</ButtonText>
           <ToolTipText>查看每台服务器缓存了哪些架构</ToolTipText>
@@ -363,6 +378,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
         <Icon guid="guidVsImageCatalog" id="Search" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>SQL 搜索</ButtonText>
           <ToolTipText>搜索数据库对象、列和定义</ToolTipText>
@@ -374,6 +390,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
         <Icon guid="guidVsImageCatalog" id="ValidateDocument" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>验证架构引用</ButtonText>
           <ToolTipText>查找损坏的对象、跨数据库和链接服务器引用</ToolTipText>
@@ -407,6 +424,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
         <Icon guid="guidVsImageCatalog" id="History" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>SQL 历史记录</ButtonText>
           <ToolTipText>浏览最近编辑的 SQL 选项卡的快照</ToolTipText>
@@ -418,6 +436,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
         <Icon guid="guidVsImageCatalog" id="Library" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>脚本库</ButtonText>
           <ToolTipText>浏览并运行精选和个人 T-SQL 脚本</ToolTipText>
@@ -429,6 +448,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="Statistics" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>解析统计信息</ButtonText>
           <ToolTipText>将“消息”窗格中的 STATISTICS IO/TIME 输出解析为可排序表格</ToolTipText>
@@ -484,6 +504,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
         <Icon guid="guidVsImageCatalog" id="Settings" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>SQLExtended 设置...</ButtonText>
           <ToolTipText>配置 SQLExtended 扩展设置</ToolTipText>

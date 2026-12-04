@@ -86,7 +86,9 @@ deploy).
 strings.** It exists because the VSCT build's `MergeWithCTO` accepts only a `.resx` as the carrier for a
 culture's command table: the `.cto` produced from `SsmsSchemaViewerPackage.zh-CN.vsct` is merged into
 `zh-CN/SQLExtended.resources.dll` through that empty `.resx`. Delete it and the JSON text still appears in
-Chinese while every menu and toolbar item stays English.
+Chinese, and the two runtime overrides below still translate the editor submenu and the toolbar, but every command
+the command table itself renders (menu ScreenTips, Tools > Options > Keyboard, the Messages and grid menus) falls
+back to English.
 
 ## The language that is actually shown (decision)
 
@@ -97,19 +99,35 @@ Two mechanisms pick a language, and they are not the same one:
   once in `SsmsSchemaViewerPackage.InitializeAsync`, before any command builds its caption, because a window's
   XAML text is fixed when the window loads — so changing it takes effect at the next start of SSMS, which is
   what the label beside the combo says. `SQLEXTENDED_LANG` stays ahead of it, for tests and scratch runs.
-- **The command table** follows the shell's UI culture, whichever value the setting holds. The satellite
-  assembly is loaded by the VS shell for the culture SSMS is running in; there is no supported way for a
-  `pkgdef`-deployed package to select a different satellite culture at runtime.
+- **The command table** still follows the shell's UI culture: the shell loads the satellite assembly for the
+  culture SSMS runs in, and there is no supported way for a `pkgdef`-deployed package to select a different
+  satellite culture at run time. What a package can do is change the text of **its own** merged commands after the
+  merge, and the extension does, by two different routes:
+  - every editor-context-menu command is registered as an `OleMenuCommand` and its button carries the
+    `TextChanges` command flag, so the shell asks for the caption on each display and `OleMenuCommand.Text`
+    supplies the setting's language (`Localization/LocalizedCommand.cs`).
+  - the toolbar is not covered reliably by that route (the `TextChanges` flag is honoured for menus; toolbar
+    controls have long been reported not to ask for it), so `Localization/CommandBarLocalizer.cs` patches the
+    merged `SQLExtended` toolbar's `Caption`/`TooltipText` through DTE `CommandBars`; it matches a control by the
+    caption the shell rendered, in either language, and writes only when that caption does not already speak the
+    setting's language. The command table remains the source of the keyboard shortcuts, the menu ScreenTips and
+    everything the overrides do not name (the top-level menu title, the Messages and grid context menus).
+  - The toolbar caption override was verified on SSMS 22 (the label repaints immediately and Chinese survives the
+    COM round-trip); the menu path is the documented `TextChanges`/QueryStatus channel and has no separate
+    runtime check.
 
-**Decision: the window text is now a user choice; the menus still follow SSMS's UI language.** Forcing Chinese
-menus onto an English SSMS would mean re-merging the command table at runtime through
-`IVsShell`/`ProvideMenuResource` — the same mechanism that already costs every `.vsct` change a rebuild and a
-`Ssms.exe /updateconfiguration` — and the setting covers the case that matters (a user who reads one language
-better than the shell's). It is documented rather than worked around.
+**Decision: the window text and the commands named above are a user choice; the rest of the shell stays in
+SSMS's UI language.** Selecting a third culture's command table is not supported, so a language with no satellite
+still gets the shell's table text everywhere the overrides do not reach. The `.vsct` change needs the
+`Menus.ctmenu` version bump and the one-time shell re-merge described in `SQLExtended/CLAUDE.md`; replacing the DLL
+alone leaves the old table — and the old captions — in place.
 
-The visible consequence, worth knowing before reporting it as a bug: **English SSMS + Interface language
-中文 gives Chinese window content with English menus.** Setting the SSMS UI language to Chinese resolves it,
-and that is the configuration the translation targets.
+The visible consequence, worth knowing before reporting it as a bug: **English SSMS + Interface language 中文
+gives Chinese window content, a Chinese editor right-click submenu and Chinese toolbar captions/ScreenTips**; the
+top-level "SQLExtended" menu title is the shell's rendering, and menu item ScreenTips stay English until the shell
+runs in a culture with a satellite. The toolbar ScreenTip is written through the same control property as the
+caption; the caption's repaint was verified on SSMS 22, the ScreenTip itself was not (there was no installed
+build to observe).
 
 **The standalone Schema Compare shell follows the OS culture, not the setting.** It is a separate process with
 no settings dialog of its own and does not load the extension's settings file, so it keeps the pre-setting

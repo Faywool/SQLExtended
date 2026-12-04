@@ -30,7 +30,7 @@ internal sealed class OpenDefinitionCommand
     private OpenDefinitionCommand(AsyncPackage package, OleMenuCommandService commandService)
     {
         _package = package;
-        commandService.AddCommand(new MenuCommand(Execute, new CommandID(SchemaViewerCommand.CommandSet, CommandId)));
+        commandService.AddCommand(LocalizedCommand.Create(Execute, new CommandID(SchemaViewerCommand.CommandSet, CommandId), "Menu_OpenDefinition"));
     }
 
     public static async Task InitializeAsync(AsyncPackage package)

@@ -31,12 +31,12 @@ internal sealed class FormatCommand
 
         // Register Format SQL command
         var formatId = new CommandID(CommandSet, FormatSqlCommandId);
-        var formatItem = new MenuCommand(ExecuteFormat, formatId);
+        var formatItem = LocalizedCommand.Create(ExecuteFormat, formatId, "Menu_FormatSql");
         commandService.AddCommand(formatItem);
 
         // Register Format Options command
         var optionsId = new CommandID(CommandSet, FormatOptionsCommandId);
-        var optionsItem = new MenuCommand(ExecuteOptions, optionsId);
+        var optionsItem = LocalizedCommand.Create(ExecuteOptions, optionsId, "Menu_Formatter");
         commandService.AddCommand(optionsItem);
     }
 

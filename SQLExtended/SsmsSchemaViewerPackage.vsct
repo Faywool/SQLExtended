@@ -139,6 +139,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="Table" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>View Schema</ButtonText>
           <ToolTipText>Show the CREATE TABLE script and indexes for the object under the cursor</ToolTipText>
@@ -150,6 +151,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="GoToDefinition" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Open Definition</ButtonText>
           <ToolTipText>Script the object under the cursor into a new query window on the same server and database</ToolTipText>
@@ -161,6 +163,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="SQLServerObjectExplorer" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Locate in Object Explorer</ButtonText>
           <ToolTipText>Expand Object Explorer to the object under the cursor and select it</ToolTipText>
@@ -172,6 +175,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="FormatDocument" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Format SQL</ButtonText>
           <ToolTipText>Format the selected SQL or entire document</ToolTipText>
@@ -183,6 +187,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="FormatSelection" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Format Selection</ButtonText>
           <ToolTipText>Format only the statements the selection touches, or the one under the caret</ToolTipText>
@@ -194,6 +199,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="FormattingToolbar" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Format With...</ButtonText>
           <ToolTipText>Apply only the formatting rules you choose, or a saved preset</ToolTipText>
@@ -205,6 +211,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="MatchCase" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Uppercase Keywords</ButtonText>
           <ToolTipText>Uppercase keywords and built-in function names, leaving the layout alone</ToolTipText>
@@ -214,6 +221,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="BalanceBrace" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Remove Brackets</ButtonText>
           <ToolTipText>Remove square brackets that are not needed</ToolTipText>
@@ -222,6 +230,7 @@
       <Button guid="guidSsmsSchemaViewerCmdSet" id="InsertSemicolonsCommandId" priority="0x0113" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidImages" id="bmpSemicolons" />
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Insert Semicolons</ButtonText>
           <ToolTipText>Add a semicolon to every statement that lacks one</ToolTipText>
@@ -276,6 +285,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="ColumnLink" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Qualify Columns</ButtonText>
           <ToolTipText>Alias every table and prefix each column with its table's alias, in the selection or entire document</ToolTipText>
@@ -287,6 +297,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="AlignLeft" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Align On...</ButtonText>
           <ToolTipText>Line up AS, ON, = or any token across the selected lines</ToolTipText>
@@ -298,6 +309,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
         <Icon guid="guidVsImageCatalog" id="CommandUIOption" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Formatter...</ButtonText>
           <ToolTipText>Configure SQL formatting options</ToolTipText>
@@ -309,6 +321,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
         <Icon guid="guidVsImageCatalog" id="Snippet" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Snippets...</ButtonText>
           <ToolTipText>Manage SQL code snippets</ToolTipText>
@@ -320,6 +333,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
         <Icon guid="guidVsImageCatalog" id="Refresh" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Refresh Schema Cache</ButtonText>
           <ToolTipText>Refresh the schema cache for the current database</ToolTipText>
@@ -353,6 +367,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedCacheGroup" />
         <Icon guid="guidVsImageCatalog" id="Database" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Schema Cache...</ButtonText>
           <ToolTipText>View what schema is cached per server</ToolTipText>
@@ -364,6 +379,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
         <Icon guid="guidVsImageCatalog" id="Search" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>SQL Search</ButtonText>
           <ToolTipText>Search database objects, columns, and definitions</ToolTipText>
@@ -375,6 +391,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
         <Icon guid="guidVsImageCatalog" id="ValidateDocument" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Validate Schema References</ButtonText>
           <ToolTipText>Find broken object, cross-database, and linked-server references</ToolTipText>
@@ -408,6 +425,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
         <Icon guid="guidVsImageCatalog" id="History" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>SQL History</ButtonText>
           <ToolTipText>Browse captured snapshots of recently edited SQL tabs</ToolTipText>
@@ -419,6 +437,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSearchGroup" />
         <Icon guid="guidVsImageCatalog" id="Library" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Script Library</ButtonText>
           <ToolTipText>Browse and run curated and personal T-SQL scripts</ToolTipText>
@@ -430,6 +449,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
         <Icon guid="guidVsImageCatalog" id="Statistics" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Parse Statistics</ButtonText>
           <ToolTipText>Parse the Messages pane's STATISTICS IO/TIME output into sortable tables</ToolTipText>
@@ -485,6 +505,7 @@
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedSettingsGroup" />
         <Icon guid="guidVsImageCatalog" id="Settings" />
         <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>SQLExtended Settings...</ButtonText>
           <ToolTipText>Configure SQLExtended extension settings</ToolTipText>

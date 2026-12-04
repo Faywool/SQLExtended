@@ -68,6 +68,17 @@ public sealed class Loc : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// The English text for <paramref name="key"/>, whatever <see cref="Language"/> is loaded. The toolbar
+    /// localizer needs it because the shell renders a merged control's caption in its own UI language before the
+    /// package can override it, so a control is matched by either spelling.
+    /// </summary>
+    public string EnglishText(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return string.Empty;
+        return _fallback.TryGetValue(key, out string value) ? value : key;
+    }
+
     public string Format(string key, params object[] args)
     {
         string format = this[key];

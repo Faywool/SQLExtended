@@ -29,9 +29,9 @@ internal sealed class RefreshCacheCommand
     {
         _package = package;
 
-        commandService.AddCommand(new MenuCommand(OnRefreshCurrent, new CommandID(CommandSet, RefreshCurrentId)));
-        commandService.AddCommand(new MenuCommand(OnRefreshAll, new CommandID(CommandSet, RefreshAllId)));
-        commandService.AddCommand(new MenuCommand(OnClearCache, new CommandID(CommandSet, ClearCacheId)));
+        commandService.AddCommand(LocalizedCommand.Create(OnRefreshCurrent, new CommandID(CommandSet, RefreshCurrentId), "Menu_RefreshSchemaCache"));
+        commandService.AddCommand(LocalizedCommand.Create(OnRefreshAll, new CommandID(CommandSet, RefreshAllId), "Menu_RefreshAllDatabases"));
+        commandService.AddCommand(LocalizedCommand.Create(OnClearCache, new CommandID(CommandSet, ClearCacheId), "Menu_ClearSchemaCache"));
     }
 
     public static async Task InitializeAsync(AsyncPackage package)

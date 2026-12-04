@@ -2988,5 +2988,10 @@
   "L_None_selected_5798946a": "None selected",
   "L_Object_name_6b8bc88a": "Object name",
   "L_Step_name_2a08a6cc": "Step name",
-  "L_Wildcard_91987ff6": "Wildcard"
+  "L_Wildcard_91987ff6": "Wildcard",
+  "Tooltip_RefreshSchemaCache": "Refresh the schema cache for the current database",
+  "Tooltip_SqlSearch": "Search database objects, columns, and definitions",
+  "Tooltip_FormatSql": "Format the selected SQL or entire document",
+  "Tooltip_SqlHistory": "Browse captured snapshots of recently edited SQL tabs",
+  "Tooltip_SqlExtendedSettings": "Configure SQLExtended extension settings"
 }

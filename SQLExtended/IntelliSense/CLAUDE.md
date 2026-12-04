@@ -528,15 +528,20 @@ screen from `OtherDb` having no tables, so the fix is one rule per form, each of
 - **`OtherDb.` offers every object of that database, across every schema, and then its schema names.** A bare
   database qualifier names no schema, and a table living in `Final`, `Product` or any other schema is just as much
   a name the user may type after it; listing only `dbo` and calling the list complete is the failure this fixed.
-  `AppendObjectItems(..., schemaFilter: null, qualifyNonDboSchema: true, sortPrefix: "~obj_")` reads the whole
-  database in **one** statement (`CrossDatabaseSql.DatabaseObjects`), displays `schema.object`, and inserts a
-  `dbo` object bare but any other schema qualified — the typed database stays in the editor, so a bare insert
-  would have resolved to `dbo` and missed. The `~obj_` / `~schema_` prefixes put the objects ahead of the schema
-  names in the no-keyword list (`AppendSchemaItems` still leads them with `~schema_0_dbo`, then `~schema_1_...`).
-  The same rule applies to a linked server's `LinkedSrv.db.`, whose `sp_tables_ex` read was already whole-database:
-  `AppendLinkedObjectItems(schema: null, qualifyNonDboSchema: true)` and `~ls_obj_` / `~ls_schema_` before its
-  schemas. `sys` and `INFORMATION_SCHEMA` are added from `SystemCatalogCache.SystemSchemas`, since they own no
-  cached object.
+  `AppendObjectItems(..., schemaFilter: null, qualifyWithSchema: true, sortPrefix: "~obj_")` reads the whole
+  database in **one** statement (`CrossDatabaseSql.DatabaseObjects`), displays `schema.object`, and inserts
+  `schema.object` for **every** schema, `dbo` included. The typed database stays in the editor, so a bare insert
+  would resolve to that database's default schema, which need not be `dbo`; spelling the schema out is the only
+  form whose meaning does not depend on an instance setting. Typing `OtherDb.` and picking `dbo.BS_ProductList`
+  therefore commits `OtherDb.dbo.BS_ProductList`, and both the inserted text and the filter text carry the schema
+  (`ObjectCompletionText`, pinned by `ObjectCompletionTextTests`). Once the schema itself is typed
+  (`OtherDb.dbo.`), `AppendObjectItems` inserts the object name alone; `OtherDb..` does the same, the empty part
+  stays in the editor, and T-SQL reads it as `dbo`. The `~obj_` / `~schema_` prefixes put the objects ahead of
+  the schema names in the no-keyword list (`AppendSchemaItems` still leads them with `~schema_0_dbo`, then
+  `~schema_1_...`). The same rule applies to a linked server's `LinkedSrv.db.`, whose `sp_tables_ex` read was
+  already whole-database: `AppendLinkedObjectItems(schema: null, qualifyWithSchema: true)` and `~ls_obj_` /
+  `~ls_schema_` before its schemas. `sys` and `INFORMATION_SCHEMA` are added from
+  `SystemCatalogCache.SystemSchemas`, since they own no cached object.
 - **The one-query read is what keeps `OtherDb.` inside a keystroke.** It is `CrossDatabaseLookup.GetObjects(
   connectionString, database)` — the overload with no schema — memoised under a sentinel qualifier
   (`AllSchemasQualifier`, `\0all`), never one query per schema. Measured on the live instance's warehouse database

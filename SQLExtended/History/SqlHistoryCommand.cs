@@ -21,7 +21,7 @@ internal sealed class SqlHistoryCommand
     private SqlHistoryCommand(AsyncPackage package, OleMenuCommandService commandService)
     {
         _package = package;
-        commandService.AddCommand(new MenuCommand(Execute, new CommandID(CommandSet, SqlHistoryCommandId)));
+        commandService.AddCommand(LocalizedCommand.Create(Execute, new CommandID(CommandSet, SqlHistoryCommandId), "Menu_SqlHistory"));
     }
 
     public static async Task InitializeAsync(AsyncPackage package)

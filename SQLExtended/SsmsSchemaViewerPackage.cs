@@ -31,10 +31,10 @@ namespace SQLExtended;
 [ProvideAutoLoad(Microsoft.VisualStudio.Shell.Interop.UIContextGuids80.NoSolution, PackageAutoLoadFlags.BackgroundLoad)]
 // Also auto-load when Object Explorer is present, so we can hook its context menu.
 [ProvideAutoLoad("d114938f-591c-46cf-a785-500a82d97410", PackageAutoLoadFlags.BackgroundLoad)]
-// The 10 is the command table's version: bump it whenever the .vsct changes. The shell re-merges an extension's commands
+// The 11 is the command table's version: bump it whenever the .vsct changes. The shell re-merges an extension's commands
 // and key bindings only when this changes (or on /setup), so a new command is otherwise missing from Tools > Options >
 // Keyboard and its shortcut does nothing, however many times the DLL is replaced.
-[ProvideMenuResource("Menus.ctmenu", 10)]
+[ProvideMenuResource("Menus.ctmenu", 11)]
 [ProvideToolWindow(typeof(SqlSearchToolWindow), Style = VsDockStyle.Tabbed, DockedWidth = 400, DockedHeight = 600, Orientation = ToolWindowOrientation.Right)]
 [ProvideToolWindow(typeof(SqlHistoryToolWindow), Style = VsDockStyle.Tabbed, DockedWidth = 400, DockedHeight = 600, Orientation = ToolWindowOrientation.Right)]
 [ProvideToolWindow(typeof(ScriptLibraryToolWindow), Style = VsDockStyle.Tabbed, DockedWidth = 500, DockedHeight = 600, Orientation = ToolWindowOrientation.Right)]
@@ -220,6 +220,11 @@ public sealed class SsmsSchemaViewerPackage : AsyncPackage
         // VSCT-declared top-level menu, so we build it against the live menu bar instead.
         try { _ = MainMenuService.InitializeAsync(this); }
         catch (Exception ex) { Diagnostics.SQLExtendedLog.Error("Package", "MainMenuService init failed", ex); }
+
+        // The context menu's captions follow the interface language through OleMenuCommand.Text (the .vsct
+        // buttons carry the TextChanges flag); the toolbar needs its merged controls patched through DTE.
+        try { _ = Localization.CommandBarLocalizer.InitializeAsync(this); }
+        catch (Exception ex) { Diagnostics.SQLExtendedLog.Error("Package", "CommandBarLocalizer init failed", ex); }
 
         // Initialize status bar indicator
         try { CacheStatusBar.Initialize(this); }

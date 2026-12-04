@@ -31,11 +31,11 @@ internal sealed class SettingsCommand
 
         // Settings button
         commandService.AddCommand(
-            new MenuCommand(OnOpenSettings, new CommandID(CommandSet, SettingsCommandId)));
+            LocalizedCommand.Create(OnOpenSettings, new CommandID(CommandSet, SettingsCommandId), "Menu_SqlExtendedSettings"));
 
         // Snippets button — opens Settings dialog on the Snippets tab
         commandService.AddCommand(
-            new MenuCommand(OnOpenSnippets, new CommandID(CommandSet, SnippetsCommandId)));
+            LocalizedCommand.Create(OnOpenSnippets, new CommandID(CommandSet, SnippetsCommandId), "Menu_Snippets"));
 
         // Toolbar cache status indicator — OleMenuCommand supports dynamic text
         _cacheStatusCommand = new OleMenuCommand(OnCacheStatusClick, new CommandID(CommandSet, ToolbarCacheStatusId));

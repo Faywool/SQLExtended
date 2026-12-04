@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel.Design;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 using Task = System.Threading.Tasks.Task;
 
 namespace SQLExtended.ScriptLibrary;
@@ -20,7 +21,7 @@ internal sealed class ScriptLibraryCommand
     private ScriptLibraryCommand(AsyncPackage package, OleMenuCommandService commandService)
     {
         _package = package;
-        commandService.AddCommand(new MenuCommand(Execute, new CommandID(CommandSet, ScriptLibraryCommandId)));
+        commandService.AddCommand(LocalizedCommand.Create(Execute, new CommandID(CommandSet, ScriptLibraryCommandId), "Menu_ScriptLibrary"));
     }
 
     public static async Task InitializeAsync(AsyncPackage package)

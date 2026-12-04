@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel.Design;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using SQLExtended.Localization;
 using Task = System.Threading.Tasks.Task;
 
 namespace SQLExtended;
@@ -21,7 +22,7 @@ internal sealed class SchemaCacheCommand
     private SchemaCacheCommand(AsyncPackage package, OleMenuCommandService commandService)
     {
         _package = package;
-        commandService.AddCommand(new MenuCommand(Execute, new CommandID(CommandSet, SchemaCacheCommandId)));
+        commandService.AddCommand(LocalizedCommand.Create(Execute, new CommandID(CommandSet, SchemaCacheCommandId), "Menu_SchemaCache"));
     }
 
     public static async Task InitializeAsync(AsyncPackage package)

@@ -1,4 +1,5 @@
 using Microsoft.VisualStudio.Shell;
+using SQLExtended.Localization;
 using System;
 using System.ComponentModel.Design;
 using Task = System.Threading.Tasks.Task;
@@ -20,7 +21,7 @@ internal sealed class StatisticsCommand
     private StatisticsCommand(AsyncPackage package, OleMenuCommandService commandService)
     {
         _package = package;
-        commandService.AddCommand(new MenuCommand(Execute, new CommandID(CommandSet, StatisticsCommandId)));
+        commandService.AddCommand(LocalizedCommand.Create(Execute, new CommandID(CommandSet, StatisticsCommandId), "Menu_ParseStatistics"));
     }
 
     public static async Task InitializeAsync(AsyncPackage package)

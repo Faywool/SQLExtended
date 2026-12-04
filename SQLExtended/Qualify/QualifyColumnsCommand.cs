@@ -25,7 +25,7 @@ internal sealed class QualifyColumnsCommand
     private QualifyColumnsCommand(AsyncPackage package, OleMenuCommandService commandService)
     {
         _package = package;
-        commandService.AddCommand(new MenuCommand(Execute, new CommandID(FormatCommand.CommandSet, QualifyColumnsCommandId)));
+        commandService.AddCommand(LocalizedCommand.Create(Execute, new CommandID(FormatCommand.CommandSet, QualifyColumnsCommandId), "Menu_QualifyColumns"));
     }
 
     public static async Task InitializeAsync(AsyncPackage package)

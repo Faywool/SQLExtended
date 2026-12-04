@@ -2988,5 +2988,10 @@
   "L_None_selected_5798946a": "未选择",
   "L_Object_name_6b8bc88a": "对象名",
   "L_Step_name_2a08a6cc": "步骤名",
-  "L_Wildcard_91987ff6": "通配符"
+  "L_Wildcard_91987ff6": "通配符",
+  "Tooltip_RefreshSchemaCache": "刷新当前数据库的架构缓存",
+  "Tooltip_SqlSearch": "搜索数据库对象、列和定义",
+  "Tooltip_FormatSql": "格式化选定的 SQL 或整个文档",
+  "Tooltip_SqlHistory": "浏览最近编辑的 SQL 选项卡的快照",
+  "Tooltip_SqlExtendedSettings": "配置 SQLExtended 扩展设置"
 }

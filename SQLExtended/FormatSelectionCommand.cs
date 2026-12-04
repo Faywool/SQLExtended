@@ -28,7 +28,7 @@ internal sealed class FormatSelectionCommand
     private FormatSelectionCommand(AsyncPackage package, OleMenuCommandService commandService)
     {
         _package = package;
-        commandService.AddCommand(new MenuCommand(Execute, new CommandID(FormatCommand.CommandSet, FormatSelectionCommandId)));
+        commandService.AddCommand(LocalizedCommand.Create(Execute, new CommandID(FormatCommand.CommandSet, FormatSelectionCommandId), "Menu_FormatSelection"));
     }
 
     public static async Task InitializeAsync(AsyncPackage package)

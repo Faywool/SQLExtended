@@ -28,7 +28,7 @@ internal sealed class LocateInObjectExplorerCommand
     private LocateInObjectExplorerCommand(AsyncPackage package, OleMenuCommandService commandService)
     {
         _package = package;
-        commandService.AddCommand(new MenuCommand(Execute, new CommandID(SchemaViewerCommand.CommandSet, CommandId)));
+        commandService.AddCommand(LocalizedCommand.Create(Execute, new CommandID(SchemaViewerCommand.CommandSet, CommandId), "Menu_LocateInObjectExplorer"));
     }
 
     public static async Task InitializeAsync(AsyncPackage package)

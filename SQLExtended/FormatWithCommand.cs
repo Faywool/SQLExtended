@@ -40,14 +40,14 @@ internal sealed class FormatWithCommand
     private FormatWithCommand(AsyncPackage package, OleMenuCommandService commandService)
     {
         _package = package;
-        commandService.AddCommand(new MenuCommand(ExecuteFormatWith, new CommandID(FormatCommand.CommandSet, FormatWithCommandId)));
+        commandService.AddCommand(LocalizedCommand.Create(ExecuteFormatWith, new CommandID(FormatCommand.CommandSet, FormatWithCommandId), "Menu_FormatWith"));
         for (int slot = 0; slot < PresetSlots; slot++)
         {
             int index = slot;
             commandService.AddCommand(new MenuCommand((s, e) => ExecutePreset(index), new CommandID(FormatCommand.CommandSet, FormatPreset1CommandId + slot)));
         }
         foreach (var (id, titleKey, rules) in SingleRules)
-            commandService.AddCommand(new MenuCommand((s, e) => Apply(rules, Loc.Instance[titleKey]), new CommandID(FormatCommand.CommandSet, id)));
+            commandService.AddCommand(LocalizedCommand.Create((s, e) => Apply(rules, Loc.Instance[titleKey]), new CommandID(FormatCommand.CommandSet, id), titleKey));
     }
 
     public static async Task InitializeAsync(AsyncPackage package)

@@ -25,7 +25,7 @@ internal sealed class SchemaViewerCommand
         _package = package ?? throw new ArgumentNullException(nameof(package));
 
         var menuCommandId = new CommandID(CommandSet, CommandId);
-        var menuItem = new MenuCommand(Execute, menuCommandId);
+        var menuItem = LocalizedCommand.Create(Execute, menuCommandId, "Menu_ViewSchema");
         commandService.AddCommand(menuItem);
     }
 

@@ -495,12 +495,15 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             // schemas. Typing "OtherDb." is nearly always the start of a table name and dbo is the schema an
             // unqualified name resolves to, so making the user type "OtherDb.dbo." was a keystroke nobody expects.
             // A table outside dbo is just as much a name the user may have meant, and leaving it out was silent:
-            // a database whose tables live in another schema looked empty. Objects come first (the "~obj_"
-            // prefix sorts before "~schema_"), then the schema names.
+            // a database whose tables live in another schema looked empty. The inserted name carries its schema
+            // for every object, dbo included — behind the typed database a bare name would resolve to that
+            // database's default schema, which need not be dbo, so the schema is what makes the insert mean what
+            // the item displays. Objects come first (the "~obj_" prefix sorts before "~schema_"), then the schema
+            // names.
             if (IsKnownDatabase(connectionString, qualifier))
             {
-                AppendObjectItems(items, cache, connKey, qualifier, schemaFilter: null, qualifyWithSchema: false,
-                    ensureConnectionString: connectionString, aliasTaken: aliasTaken, qualifyNonDboSchema: true, sortPrefix: "~obj_");
+                AppendObjectItems(items, cache, connKey, qualifier, schemaFilter: null, qualifyWithSchema: true,
+                    ensureConnectionString: connectionString, aliasTaken: aliasTaken, sortPrefix: "~obj_");
                 AppendSchemaItems(items, cache, connectionString, connKey, qualifier);
             }
         }
@@ -525,7 +528,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             // sp_tables_ex returns TABLE_SCHEM per object, so the whole database is one read and dbo is
             // not privileged here any more than it is for a local database.
             AppendLinkedObjectItems(items, connectionString, connKey, parts[0], parts[1], schema: null, aliasTaken: aliasTaken,
-                qualifyNonDboSchema: true);
+                qualifyWithSchema: true);
             AppendLinkedSchemaItems(items, connectionString, connKey, parts[0], parts[1]);
         }
         else if (parts.Count == 3)
@@ -566,11 +569,13 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             : Loc.Instance.Format("L_Synonym_0_597b95be", synonym.BaseObjectName);
 
     /// <summary>
-    /// Appends table/view completion items for a database. When <paramref name="qualifyWithSchema"/>
-    /// the inserted text is "schema.object" (no qualifier typed yet); otherwise just the object name
-    /// (a schema/database qualifier was already typed and stays put). <paramref name="qualifyNonDboSchema"/>
-    /// is the <c>OtherDb.</c> rule: the typed database stays, so a <c>dbo</c> object is inserted bare but an
-    /// object in any other schema carries its schema, or the committed name would resolve to <c>dbo</c> and miss.
+    /// Appends table/view completion items for a database. When <paramref name="qualifyWithSchema"/> the inserted
+    /// text is "schema.object"; otherwise just the object name (the schema, or the schema part of a four-part
+    /// linked name, was already typed and stays put). The bare <c>FROM</c> list and the <c>OtherDb.</c> /
+    /// <c>LinkedSrv.db.</c> form both qualify: behind a database qualifier a bare name resolves to that database's
+    /// default schema, which is not necessarily <c>dbo</c>, so a <c>dbo</c> object carries its schema there too —
+    /// the insert would otherwise be ambiguous and would not match the displayed name. The replacement span starts
+    /// after the typed dot, so this whole text is what lands in the editor.
     /// If the target database is not yet cached and <paramref name="ensureConnectionString"/> is supplied, a
     /// background load is kicked off and this pass reads the schema — or, with no <paramref name="schemaFilter"/>,
     /// every schema — directly (<see cref="CrossDatabaseLookup"/>) rather than showing nothing.
@@ -578,7 +583,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
     private void AppendObjectItems(
         List<CompletionItem> items, ISchemaCache cache, string connKey, string database,
         string schemaFilter, bool qualifyWithSchema, string ensureConnectionString = null, ISet<string> aliasTaken = null,
-        bool qualifyNonDboSchema = false, string sortPrefix = null)
+        string sortPrefix = null)
     {
         IReadOnlyList<CachedObject> objects;
         if (ensureConnectionString != null && !EnsureDatabaseLoaded(cache, ensureConnectionString, connKey, database))
@@ -610,12 +615,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 !string.Equals(obj.SchemaName, schemaFilter, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            string quotedName = SqlIdentifierQuoting.QuoteObjectIfNeeded(obj.ObjectName);
-            bool qualify = qualifyWithSchema ||
-                (qualifyNonDboSchema && !string.IsNullOrEmpty(obj.SchemaName) && !string.Equals(obj.SchemaName, "dbo", StringComparison.OrdinalIgnoreCase));
-            string insertText = (qualify
-                ? $"{SqlIdentifierQuoting.QuoteIfNeeded(obj.SchemaName)}.{quotedName}"
-                : quotedName) + AliasSuffix(obj.ObjectName, aliasTaken);
+            string insertText = ObjectCompletionText.InsertText(obj.SchemaName, obj.ObjectName, qualifyWithSchema) + AliasSuffix(obj.ObjectName, aliasTaken);
             string displayText = $"{obj.SchemaName}.{obj.ObjectName}";
 
             // Row counts are the one part of this suffix that costs something to be wrong about: they are
@@ -642,9 +642,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 sortText: sortPrefix + displayText,
                 // The quoted form is in the filter text too, so a user who starts with "[" — how you reach
                 // a name with a space in it — still matches the item.
-                filterText: quotedName == obj.ObjectName
-                    ? $"{obj.SchemaName}.{obj.ObjectName} {obj.ObjectName}"
-                    : $"{obj.SchemaName}.{obj.ObjectName} {obj.ObjectName} {quotedName}",
+                filterText: ObjectCompletionText.FilterText(displayText, obj.ObjectName),
                 attributeIcons: ImmutableArray<ImageElement>.Empty));
         }
     }
@@ -2300,10 +2298,13 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
         }
     }
 
-    /// <summary>"LinkedSrv.db.schema." → its tables and views, with an alias where the position takes one.</summary>
+    /// <summary>"LinkedSrv.db.schema." → its tables and views, with an alias where the position takes one.
+    /// <paramref name="qualifyWithSchema"/> is for the bare "LinkedSrv.db." form, where no schema has been typed:
+    /// it inserts "schema.object", a <c>dbo</c> object included, because a bare name there resolves to the remote
+    /// login's default schema rather than necessarily <c>dbo</c> (the same rule as <see cref="AppendObjectItems"/>).</summary>
     private void AppendLinkedObjectItems(
         List<CompletionItem> items, string connectionString, string connKey, string server, string database, string schema, ISet<string> aliasTaken,
-        bool qualifyNonDboSchema = false)
+        bool qualifyWithSchema = false)
     {
         var objects = GetLinkedObjects(connectionString, connKey, server, database, out string serverName);
         if (objects == null)
@@ -2318,9 +2319,10 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
             string type = obj.Type == "VIEW" ? "V" : obj.Type == "SYNONYM" ? "SN" : "U";
             string quotedName = SqlIdentifierQuoting.QuoteObjectIfNeeded(obj.Name);
             string displayText = string.IsNullOrEmpty(obj.Schema) ? obj.Name : $"{obj.Schema}.{obj.Name}";
-            // A bare "LS.db." keeps the database qualifier, so a dbo object goes in bare and any other
-            // schema goes in qualified — otherwise the committed name would resolve to the remote dbo.
-            bool qualify = qualifyNonDboSchema && !string.IsNullOrEmpty(obj.Schema) && !string.Equals(obj.Schema, "dbo", StringComparison.OrdinalIgnoreCase);
+            // "LS.db." has no schema segment of its own, so the schema is part of the inserted name — dbo
+            // included, since a bare remote name resolves to the remote login's default schema. "LS.db.." passes
+            // the empty schema (every schema applies) and inserts bare, as no schema part was resolved there.
+            bool qualify = qualifyWithSchema && schema == null && !string.IsNullOrEmpty(obj.Schema);
             string insertText = (qualify ? $"{SqlIdentifierQuoting.QuoteIfNeeded(obj.Schema)}.{quotedName}" : quotedName) + AliasSuffix(obj.Name, aliasTaken);
 
             items.Add(new CompletionItem(
@@ -2331,7 +2333,7 @@ internal sealed class SqlCompletionSource : IAsyncCompletionSource
                 suffix: Loc.Instance.Format("L_0_1_78edd11d", (type == "U" ? Loc.Instance["L_Table_0424f6e7"] : type == "V" ? Loc.Instance["L_View_69bd4ef9"] : Loc.Instance["L_Synonym_76ea3a6d"]), serverName),
                 insertText: insertText,
                 sortText: $"~ls_obj_{displayText}",
-                filterText: quotedName == obj.Name ? $"{displayText} {obj.Name}" : $"{displayText} {obj.Name} {quotedName}",
+                filterText: ObjectCompletionText.FilterText(displayText, obj.Name),
                 attributeIcons: ImmutableArray<ImageElement>.Empty));
         }
     }

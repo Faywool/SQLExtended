@@ -91,6 +91,7 @@
     <Compile Include="..\SQLExtended\IntelliSense\SqlCompletionContext.cs" Link="IntelliSense\SqlCompletionContext.cs" />
     <Compile Include="..\SQLExtended\IntelliSense\SignatureHelpParser.cs" Link="IntelliSense\SignatureHelpParser.cs" />
     <Compile Include="..\SQLExtended\IntelliSense\SqlIdentifierQuoting.cs" Link="IntelliSense\SqlIdentifierQuoting.cs" />
+    <Compile Include="..\SQLExtended\IntelliSense\ObjectCompletionText.cs" Link="IntelliSense\ObjectCompletionText.cs" />
     <Compile Include="..\SQLExtended\IntelliSense\SqlKeywords.cs" Link="IntelliSense\SqlKeywords.cs" />
     <Compile Include="..\SQLExtended\IntelliSense\SqlBuiltInFunctions.cs" Link="IntelliSense\SqlBuiltInFunctions.cs" />
     <Compile Include="..\SQLExtended\IntelliSense\SqlDbccCommands.cs" Link="IntelliSense\SqlDbccCommands.cs" />

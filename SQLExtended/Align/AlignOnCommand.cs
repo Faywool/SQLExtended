@@ -29,7 +29,7 @@ internal sealed class AlignOnCommand
     private AlignOnCommand(AsyncPackage package, OleMenuCommandService commandService)
     {
         _package = package;
-        commandService.AddCommand(new MenuCommand(Execute, new CommandID(FormatCommand.CommandSet, AlignOnCommandId)));
+        commandService.AddCommand(LocalizedCommand.Create(Execute, new CommandID(FormatCommand.CommandSet, AlignOnCommandId), "Menu_AlignOn"));
     }
 
     public static async Task InitializeAsync(AsyncPackage package)

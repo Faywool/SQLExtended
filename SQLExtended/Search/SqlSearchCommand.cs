@@ -23,7 +23,7 @@ internal sealed class SqlSearchCommand
     private SqlSearchCommand(AsyncPackage package, OleMenuCommandService commandService)
     {
         _package = package;
-        commandService.AddCommand(new MenuCommand(Execute, new CommandID(CommandSet, SqlSearchCommandId)));
+        commandService.AddCommand(LocalizedCommand.Create(Execute, new CommandID(CommandSet, SqlSearchCommandId), "Menu_SqlSearch"));
     }
 
     public static async Task InitializeAsync(AsyncPackage package)
