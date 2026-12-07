@@ -2993,5 +2993,10 @@
   "Tooltip_SqlSearch": "Search database objects, columns, and definitions",
   "Tooltip_FormatSql": "Format the selected SQL or entire document",
   "Tooltip_SqlHistory": "Browse captured snapshots of recently edited SQL tabs",
-  "Tooltip_SqlExtendedSettings": "Configure SQLExtended extension settings"
+  "Tooltip_SqlExtendedSettings": "Configure SQLExtended extension settings",
+  "L_Action_97c89a4d": "Action",
+  "L_Change_64fbd995": "Change",
+  "L_Select_None_d8c06303": "Select None",
+  "L_Include_in_the_change_script_71fb2ee0": "Include in the change script",
+  "L_0_of_1_included_cd871ef1": "{0} of {1} included"
 }

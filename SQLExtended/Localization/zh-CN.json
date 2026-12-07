@@ -2993,5 +2993,10 @@
   "Tooltip_SqlSearch": "搜索数据库对象、列和定义",
   "Tooltip_FormatSql": "格式化选定的 SQL 或整个文档",
   "Tooltip_SqlHistory": "浏览最近编辑的 SQL 选项卡的快照",
-  "Tooltip_SqlExtendedSettings": "配置 SQLExtended 扩展设置"
+  "Tooltip_SqlExtendedSettings": "配置 SQLExtended 扩展设置",
+  "L_Action_97c89a4d": "操作",
+  "L_Change_64fbd995": "修改",
+  "L_Select_None_d8c06303": "全不选",
+  "L_Include_in_the_change_script_71fb2ee0": "包含在变更脚本中",
+  "L_0_of_1_included_cd871ef1": "已包含 {0} / {1}"
 }

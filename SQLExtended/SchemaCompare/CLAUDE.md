@@ -154,6 +154,27 @@ no newer BCL overloads (`string.Contains(char)`, `GetValueOrDefault`), no `Dispa
   Its state is saved on `Unloaded` and by the shell on close (`SaveState`).
 - **Its shortcuts are WPF `KeyBinding`s on the view.** Inside SSMS a chord the shell binds globally may be taken by
   the shell before WPF sees it (F5 is the one to watch). Not yet observed in a running SSMS.
+- **The object list is grouped by type and carries a tick per row.** Grouping is a `ListCollectionView` with a
+  `PropertyGroupDescription` on `ItemView.TypeText`, so the groups follow the localised type names and the header shows
+  the count. A tick (`ItemView.IsIncluded`) decides what **Change script** covers; identical rows are unticked and
+  disabled because there is nothing to script, and `Select All` / `Select None` apply to the rows currently listed
+  (a status filter or a search narrows both the list and the script — the earlier behaviour, now visible).
+  **Ticks survive an options change**: they are stored by row key (`type|object key`), not by row object, because
+  `SchemaComparer.Compare` returns fresh `CompareItem`s on every re-normalise — keying on the object would silently
+  reset every tick the moment an option was touched. `ActionText` is the VS-style column, with **left as the source**:
+  different → Change, left-only → Add, right-only → Delete. The direction is fixed for the label even though the script
+  window can be asked to go the other way; a label that flipped with that choice would have to be re-read on every
+  keystroke in the script window, and the list is the wrong place to state a direction.
+
+## What the grid deliberately does not do
+
+- **No `Update Target`.** Applying the script to a database is a one-way action with data-loss steps in it; the script
+  window already lets it be read and edited first, and a tool whose whole answer is "here is the change" should not
+  grow a second path that skips reading it. If it is ever added, it belongs beside the script, not as a button that
+  runs it.
+- **No saved session.** Options, history and equivalent names already persist in `settings.json`; what is not saved is
+  the pair of sources. Saving them is a small feature, but a session file that names a database and silently re-exports
+  it on open is a surprise, so it needs a confirmation of its own — not a checkbox that rides along.
 
 ## Theme
 

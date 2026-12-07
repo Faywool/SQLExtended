@@ -149,6 +149,11 @@
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" FontSize="12" Margin="9,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False"
                                    Foreground="{DynamicResource SqlxTextMuted}" />
                     </Grid>
+                    <WrapPanel Margin="0,6,0,0">
+                        <TextBlock x:Name="IncludedText" VerticalAlignment="Center" Style="{StaticResource Muted}" Margin="0,0,10,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="{loc:Loc L_Select_All_86a599ef}" Click="OnIncludeAll" Margin="0,0,6,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="{loc:Loc L_Select_None_d8c06303}" Click="OnIncludeNone" />
+                    </WrapPanel>
                 </StackPanel>
                 <ListView x:Name="ObjectList" SelectionMode="Single" SelectionChanged="OnObjectSelected"
                           VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
@@ -165,6 +170,15 @@
                     </ListView.ContextMenu>
                     <ListView.View>
                         <GridView>
+                            <GridViewColumn Width="30">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  IsEnabled="{Binding CanInclude}" HorizontalAlignment="Center"
+                                                  ToolTip="{loc:Loc L_Include_in_the_change_script_71fb2ee0}" />
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
                             <GridViewColumn Width="28">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
@@ -179,9 +193,24 @@
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn Header="{loc:Loc L_Name_709a2322}" Width="210" DisplayMemberBinding="{Binding Name}" />
+                            <GridViewColumn Header="{loc:Loc L_Name_709a2322}" Width="190" DisplayMemberBinding="{Binding Name}" />
+                            <GridViewColumn Header="{loc:Loc L_Action_97c89a4d}" Width="70" DisplayMemberBinding="{Binding ActionText}" />
                         </GridView>
                     </ListView.View>
+                    <ListView.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource SqlxSurfaceRaised}" Padding="6,3" Margin="0,8,0,2">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource SqlxText}" />
+                                            <TextBlock Text="{Binding ItemCount}" Margin="8,0,0,0" Foreground="{DynamicResource SqlxTextMuted}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ListView.GroupStyle>
                 </ListView>
             </DockPanel>
 

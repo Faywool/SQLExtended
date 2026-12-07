@@ -1,11 +1,13 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using SQLExtended.SchemaCompare.Engine;
@@ -25,6 +27,13 @@ public partial class SchemaCompareView : UserControl
     private readonly DispatcherTimer _optionsDebounce;
     private SchemaSet _left, _right;
     private List<CompareItem> _items = new();
+
+    /// <summary>Which objects the change script covers, by row key, so a tick survives re-normalising.</summary>
+    private readonly Dictionary<string, bool> _included = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Rows handed out by the last <see cref="RefreshList"/>, for the header count.</summary>
+    private readonly List<ItemView> _rows = new();
+
     private bool _busy;
 
     public SchemaCompareView()
@@ -247,8 +256,44 @@ public partial class SchemaCompareView : UserControl
 
     private void OnFilterChanged(object sender, RoutedEventArgs e) => RefreshList((ObjectList.SelectedItem as ItemView)?.Key);
 
+    /// <summary>One row per object. Whether it is ticked is carried by row key, so an options change keeps it.</summary>
+    private ItemView ViewFor(CompareItem item)
+    {
+        string key = RowKey(item);
+        bool included = !_included.TryGetValue(key, out bool ticked) || ticked;
+        var view = new ItemView(item, included);
+        view.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(ItemView.IsIncluded)) return;
+            _included[key] = view.IsIncluded;
+            UpdateIncludedText();
+        };
+        _rows.Add(view);
+        return view;
+    }
+
+    private static string RowKey(CompareItem item) => item.Type + "|" + ((item.Left ?? item.Right)?.Key ?? item.DisplayName);
+
+    private void UpdateIncludedText()
+    {
+        int total = _rows.Count(r => r.CanInclude);
+        int included = _rows.Count(r => r.CanInclude && r.IsIncluded);
+        IncludedText.Text = Loc.Instance.Format("L_0_of_1_included_cd871ef1", included, total);
+    }
+
+    private void OnIncludeAll(object sender, RoutedEventArgs e) => SetAllIncluded(true);
+
+    private void OnIncludeNone(object sender, RoutedEventArgs e) => SetAllIncluded(false);
+
+    private void SetAllIncluded(bool included)
+    {
+        foreach (var row in _rows.Where(r => r.CanInclude).ToList()) row.IsIncluded = included;
+        UpdateIncludedText();
+    }
+
     private void RefreshList(string selectedKey)
     {
+        _rows.Clear();
         int Count(CompareStatus s) => _items.Count(i => i.Status == s);
         CountDifferent.Text = Loc.Instance.Format("L_Different_0_5b919aa9", Count(CompareStatus.Different));
         CountLeftOnly.Text = Loc.Instance.Format("L_Left_only_0_d6c1af4d", Count(CompareStatus.LeftOnly));
@@ -264,9 +309,12 @@ public partial class SchemaCompareView : UserControl
                 _ => ShowIdentical.IsChecked == true,
             })
             .Where(i => search.Length == 0 || i.DisplayName.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 || i.Type.ToString().IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0)
-            .Select(i => new ItemView(i)).ToList();
+            .Select(ViewFor).ToList();
 
-        ObjectList.ItemsSource = visible;
+        var grouped = new ListCollectionView(visible);
+        grouped.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ItemView.TypeText)));
+        ObjectList.ItemsSource = grouped;
+        UpdateIncludedText();
         var reselect = selectedKey == null ? null : visible.FirstOrDefault(v => v.Key == selectedKey);
         if (reselect != null)
         {
@@ -466,16 +514,16 @@ public partial class SchemaCompareView : UserControl
     /// <summary>Scripts what the list shows: its status boxes and name filter narrow the script as they narrow the list.</summary>
     private void OnScriptChanges(object sender, RoutedEventArgs e)
     {
-        var shown = (ObjectList.ItemsSource as IEnumerable<ItemView>)?.Select(v => v.Item).Where(i => i.Status != CompareStatus.Identical).ToList() ?? new List<CompareItem>();
-        int all = _items.Count(i => i.Status != CompareStatus.Identical);
-        if (shown.Count == 0)
+        var included = _rows.Where(r => r.CanInclude && r.IsIncluded).Select(r => r.Item).ToList();
+        int shown = _rows.Count(r => r.CanInclude);
+        if (included.Count == 0)
         {
             SetStatus(Loc.Instance["L_No_differences_in_the_list_to_script_7a7f4eb6"]);
             return;
         }
 
-        string scope = shown.Count == all ? Loc.Instance.Format("L_all_0_differences_c13f39d2", all) : Loc.Instance.Format("L_the_0_differences_shown_in_the_list_of_1_8950a502", shown.Count, all);
-        OpenScript(shown, scope);
+        string scope = included.Count == shown ? Loc.Instance.Format("L_all_0_differences_c13f39d2", shown) : Loc.Instance.Format("L_0_of_1_included_cd871ef1", included.Count, shown);
+        OpenScript(included, scope);
     }
 
     private void OnScriptObject(object sender, RoutedEventArgs e)
@@ -537,11 +585,42 @@ public partial class SchemaCompareView : UserControl
     };
 
     /// <summary>A row of the object list.</summary>
-    private sealed class ItemView
+    private sealed class ItemView : INotifyPropertyChanged
     {
-        public ItemView(CompareItem item) => Item = item;
+        private bool _isIncluded;
+
+        public ItemView(CompareItem item, bool isIncluded)
+        {
+            Item = item;
+            _isIncluded = isIncluded;
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
 
         public CompareItem Item { get; }
+
+        /// <summary>Only a difference can be left out; an identical object has nothing to script.</summary>
+        public bool CanInclude => Item.Status != CompareStatus.Identical;
+
+        public bool IsIncluded
+        {
+            get => _isIncluded;
+            set
+            {
+                if (_isIncluded == value) return;
+                _isIncluded = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsIncluded)));
+            }
+        }
+
+        /// <summary>The action the script takes on the target, left being the source.</summary>
+        public string ActionText => Item.Status switch
+        {
+            CompareStatus.Different => Loc.Instance["L_Change_64fbd995"],
+            CompareStatus.LeftOnly => Loc.Instance["L_Add_61cc55aa"],
+            CompareStatus.RightOnly => Loc.Instance["History_Delete"],
+            _ => "",
+        };
 
         public string Key => (Item.Left ?? Item.Right)?.Key;
 
