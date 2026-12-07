@@ -101,8 +101,11 @@
                 <TextBox x:Name="FilterBox" DockPanel.Dock="Top" TextChanged="OnFilterChanged" ToolTip="{loc:Loc L_Show_databases_whose_name_contains_this_te_acccca4a}"
                          Tag="Filter databases"/>
                 <DockPanel DockPanel.Dock="Top" Margin="0,6,0,6">
-                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{loc:Loc L_Refresh_56e3badc}" Click="OnRefresh"
+<Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{loc:Loc L_Refresh_56e3badc}" Click="OnRefresh"
                             ToolTip="{loc:Loc L_Re_read_the_servers_in_Object_Explorer_and_8cc64793}"/>
+                    <Button x:Name="ConnectAllButton" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{loc:Loc L_Connect_All_dff01b2c}" Margin="0,0,8,0"
+                            Visibility="Collapsed" Click="OnConnectAll"
+                            ToolTip="{loc:Loc L_Open_the_Object_Explorer_connect_dialog_fo_bd0d5024}"/>
                     <StackPanel Orientation="Horizontal">
                         <Button Style="{StaticResource LinkButton}" Content="{loc:Loc L_Select_All_86a599ef}" Click="OnSelectAll" ToolTip="{loc:Loc L_Tick_every_database_shown_cbcb2850}"/>
                         <Button Style="{StaticResource LinkButton}" Content="{loc:Loc L_Clear_All_3a88a6d1}" Margin="4,0,0,0" Click="OnClearAll"/>

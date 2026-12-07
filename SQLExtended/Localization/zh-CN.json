@@ -2998,5 +2998,8 @@
   "L_Change_64fbd995": "修改",
   "L_Select_None_d8c06303": "全不选",
   "L_Include_in_the_change_script_71fb2ee0": "包含在变更脚本中",
-  "L_0_of_1_included_cd871ef1": "已包含 {0} / {1}"
+  "L_0_of_1_included_cd871ef1": "已包含 {0} / {1}",
+  "L_Connect_All_dff01b2c": "全部连接",
+  "L_Open_the_Object_Explorer_connect_dialog_fo_bd0d5024": "依次为每个未连接的服务器打开对象资源管理器连接对话框",
+  "L_Connect_to_0_in_the_dialog_1_of_2_The_next_8cfa15d2": "在对话框中连接到 {0}（第 {1} 个，共 {2} 个）。连接完成后才会打开下一个。"
 }

@@ -2998,5 +2998,8 @@
   "L_Change_64fbd995": "Change",
   "L_Select_None_d8c06303": "Select None",
   "L_Include_in_the_change_script_71fb2ee0": "Include in the change script",
-  "L_0_of_1_included_cd871ef1": "{0} of {1} included"
+  "L_0_of_1_included_cd871ef1": "{0} of {1} included",
+  "L_Connect_All_dff01b2c": "Connect All",
+  "L_Open_the_Object_Explorer_connect_dialog_fo_bd0d5024": "Open the Object Explorer connect dialog for each server that isn't connected, one after another",
+  "L_Connect_to_0_in_the_dialog_1_of_2_The_next_8cfa15d2": "Connect to {0} in the dialog ({1} of {2}). The next opens once Object Explorer has it."
 }
