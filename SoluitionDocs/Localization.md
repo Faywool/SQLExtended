@@ -48,7 +48,7 @@ the slug cut at 42 characters. Two rules follow from that and are load-bearing:
 - **The same English sentence is the same key everywhere.** Reusing a sentence costs nothing, and the
   alternative — two keys with the same English — is how translations drift apart.
 - **Do not edit the English text of an existing key to change its meaning.** The key would still be
-  `L_Choose_a_left_and_a_right_source_first_13984454`, and every other place using it would change with it.
+  `L_Ready_type_to_search_b14c5359`, and every other place using it would change with it.
   Add a new key instead.
 
 Screens converted by hand use a semantic prefix (`Menu_*`, `ToolWindow_*`, `Msg_*`, `MsgTitle_*`, `Search_*`,

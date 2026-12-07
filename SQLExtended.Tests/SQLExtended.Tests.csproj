@@ -312,6 +312,8 @@
   -->
   <ItemGroup>
     <Compile Include="..\SQLExtended\SchemaCompare\Engine\*.cs" Link="SchemaCompare\Engine\%(Filename)%(Extension)" />
+    <!-- Server aliases: the rule both hosts use before storing or looking up a connection. Pure, no WPF or SSMS types. -->
+    <Compile Include="..\SQLExtended\SchemaCompare\UI\ServerName.cs" Link="SchemaCompare\UI\ServerName.cs" />
   </ItemGroup>
 
   <!--

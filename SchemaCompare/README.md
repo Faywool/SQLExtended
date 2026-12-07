@@ -34,35 +34,36 @@ With two paths on the command line the compare starts straight away. Either can 
 
 ## Using it
 
-- **Left list**: every object with its status, grouped by type. `≠` different, `◀` only on the left, `▶` only on the
-  right, `=` identical (hidden until ticked). Type in the box to filter by name. Each row has a tick that decides
+- **Object list**: every object with its status, grouped by type. `≠` different, `◀` only in the source, `▶` only in
+  the target, `=` identical (hidden until ticked). Type in the box to filter by name. Each row has a tick that decides
   whether **Change script** includes it, and an **Action** column saying what the script does to the target
-  (**Change**, **Add**, **Delete** — the left side is the source). **Select All** / **Select None** apply to the rows
-  currently listed, so a status filter or a search narrows both the list and the script; the header line counts how
-  many of the listed differences are ticked.
-- **Diff**: yellow lines changed (the changed words darker), red lines only on the left, green only on the right, grey
+  (**Change**, **Add**, **Delete** — the script always runs source → target). **Select All** / **Select None** apply to
+  the rows currently listed, so a status filter or a search narrows both the list and the script; the header line
+  counts how many of the listed differences are ticked.
+- **Diff**: yellow lines changed (the changed words darker), red lines only in the source, green only in the target, grey
   filler opposite them. The strip between the panes shows every difference in the object; click it to jump.
 - **Original** shows the scripts as written in the files, instead of the normalised form the options produce.
-- **Options** (right panel) decide what counts as a difference. Changes apply straight away, without re-reading files.
+- **Options** (beside the diff) decide what counts as a difference. Changes apply straight away, without re-reading files.
   Defaults ignore comments, whitespace, case, brackets, `SET ANSI_NULLS`/`QUOTED_IDENTIFIER`, default index options
   (`PAD_INDEX = OFF, ALLOW_ROW_LOCKS = ON, …`), `ON [PRIMARY]`, column `COLLATE`, system-generated constraint names, extra
   parentheses (`((0))` vs `0`), and users/roles/permissions.
 - **Exclude objects**: wildcards, one per line: `HangFire.*`, `Table:dbo.__RefactorLog`. Right-click an object to add it.
-- **Equivalent names**: `left = right` pairs for names that differ by environment, e.g.
-  `GENGER.Patient = GENGER-uat.Patient`, or `GENGER.Patient = $(PatientDb)` for a project's SQLCMD variable.
+- **Equivalent names**: `source = target` pairs — the target's name is read as the source's — for names that differ by
+  environment, e.g. `GENGER.Patient = GENGER-uat.Patient`, or `GENGER.Patient = $(PatientDb)` for a project's SQLCMD
+  variable.
 
 ## Change script
 
-**Change script** (beside Compare) writes the T-SQL that makes one side like the other, for the ticked rows: those the
-list shows, minus the ones you unticked. Unticking a status, typing in the filter or unticking a row all narrow it. For the object you're looking at alone, use **Script** above
-the diff (or right-click it in the list).
+**Change script** (beside Compare) writes the T-SQL that makes the target match the source, for the ticked rows: those
+the list shows, minus the ones you unticked. Unticking a status, typing in the filter or unticking a row all narrow it.
+For the object you're looking at alone, use **Script** above the diff (or right-click it in the list).
 
-- **Make right like left / left like right** picks the source; the script runs against the other side.
+- **Make target match source / Make source match target** picks the direction; the script runs against the target.
 - Procedures, views, functions and triggers become `CREATE OR ALTER` with the source's own text.
 - Tables are altered in place: columns added, altered and dropped, defaults, constraints, indexes and extended
   properties changed one by one. Whatever stands on a changed column is dropped first and put back after; foreign keys
   are dropped first and added last, including those on other tables that point at a key being rebuilt.
-- **Drop objects only on the target** is off by default; what wasn't dropped is listed at the top.
+- **Drop objects only in the target** is off by default; what wasn't dropped is listed at the top.
 - **Wrap in a transaction** (on by default): the first error rolls everything back and the rest doesn't run.
 - What can't be done in place — a changed type, sequence or schema, an IDENTITY change, column order, table options —
   is a `-- REVIEW` comment, never guessed. Data-loss steps carry a `-- WARNING`. Both are listed at the top.

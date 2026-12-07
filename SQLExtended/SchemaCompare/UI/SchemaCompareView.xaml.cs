@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -122,7 +122,7 @@ public partial class SchemaCompareView : UserControl
         string leftPath = LeftPath.Text?.Trim().Trim('"'), rightPath = RightPath.Text?.Trim().Trim('"');
         if (string.IsNullOrEmpty(leftPath) || string.IsNullOrEmpty(rightPath))
         {
-            SetStatus(Loc.Instance["L_Choose_a_left_and_a_right_source_first_13984454"]);
+            SetStatus(Loc.Instance["L_Choose_a_source_and_a_target_first_2d375423"]);
             return;
         }
 
@@ -233,7 +233,7 @@ public partial class SchemaCompareView : UserControl
     private string Summary()
     {
         int Count(CompareStatus s) => _items.Count(i => i.Status == s);
-        return Loc.Instance.Format("L_0_different_1_only_on_the_left_2_only_on_t_5e13735f", Count(CompareStatus.Different), Count(CompareStatus.LeftOnly), Count(CompareStatus.RightOnly), Count(CompareStatus.Identical));
+        return Loc.Instance.Format("L_0_different_1_only_in_the_source_2_only_in_538cecc2", Count(CompareStatus.Different), Count(CompareStatus.LeftOnly), Count(CompareStatus.RightOnly), Count(CompareStatus.Identical));
     }
 
     private string WarningSummary()
@@ -296,8 +296,8 @@ public partial class SchemaCompareView : UserControl
         _rows.Clear();
         int Count(CompareStatus s) => _items.Count(i => i.Status == s);
         CountDifferent.Text = Loc.Instance.Format("L_Different_0_5b919aa9", Count(CompareStatus.Different));
-        CountLeftOnly.Text = Loc.Instance.Format("L_Left_only_0_d6c1af4d", Count(CompareStatus.LeftOnly));
-        CountRightOnly.Text = Loc.Instance.Format("L_Right_only_0_1367400a", Count(CompareStatus.RightOnly));
+        CountLeftOnly.Text = Loc.Instance.Format("L_Only_in_the_source_0_6dc296f2", Count(CompareStatus.LeftOnly));
+        CountRightOnly.Text = Loc.Instance.Format("L_Only_in_the_target_0_c5fcf11b", Count(CompareStatus.RightOnly));
         CountIdentical.Text = Loc.Instance.Format("L_Identical_0_49f55803", Count(CompareStatus.Identical));
 
         string search = SearchBox.Text?.Trim() ?? "";
@@ -357,8 +357,8 @@ public partial class SchemaCompareView : UserControl
         StatusChipText.Foreground = view.StatusBrush;
         StatusChipText.Text = view.StatusText;
         StatusChip.Visibility = Visibility.Visible;
-        LeftFiles.Text = Files(item.Left, _left) ?? Loc.Instance["L_not_on_the_left_631d6f0c"];
-        RightFiles.Text = Files(item.Right, _right) ?? Loc.Instance["L_not_on_the_right_48b99890"];
+        LeftFiles.Text = Files(item.Left, _left) ?? Loc.Instance["L_not_in_the_source_db75ed23"];
+        RightFiles.Text = Files(item.Right, _right) ?? Loc.Instance["L_not_in_the_target_68a846dd"];
         LeftFiles.ToolTip = item.Left == null ? null : string.Join(Environment.NewLine, item.Left.Files);
         RightFiles.ToolTip = item.Right == null ? null : string.Join(Environment.NewLine, item.Right.Files);
 
@@ -639,8 +639,8 @@ public partial class SchemaCompareView : UserControl
         public string StatusText => Item.Status switch
         {
             CompareStatus.Different => Loc.Instance["L_different_517d5a72"],
-            CompareStatus.LeftOnly => Loc.Instance["L_only_on_the_left_c11113ed"],
-            CompareStatus.RightOnly => Loc.Instance["L_only_on_the_right_53530331"],
+            CompareStatus.LeftOnly => Loc.Instance["L_only_in_the_source_97bc618a"],
+            CompareStatus.RightOnly => Loc.Instance["L_only_in_the_target_c0a364db"],
             _ => Loc.Instance["L_identical_d3f23119"],
         };
 

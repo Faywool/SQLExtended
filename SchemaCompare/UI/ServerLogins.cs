@@ -116,27 +116,18 @@ public sealed class ShellSettings : CompareSettings
     /// <summary>How to sign in to each server chosen as a database source, most recent first.</summary>
     public List<ServerLogin> Servers { get; set; } = new();
 
-    /// <summary>The saved sign-in for <paramref name="server"/>, or Windows authentication when there is none.</summary>
+    /// <summary>
+    /// The saved sign-in for <paramref name="server"/>, or Windows authentication when there is none. Aliases match:
+    /// <c>.</c>, <c>(local)</c>, <c>localhost</c> and the machine name are the same server.
+    /// </summary>
     public ServerLogin LoginFor(string server)
-        => Servers.FirstOrDefault(s => string.Equals(s.Server, server, StringComparison.OrdinalIgnoreCase)) ?? new ServerLogin { Server = server };
+        => Servers.FirstOrDefault(s => ServerName.Same(s.Server, server)) ?? new ServerLogin { Server = ServerName.Canonicalize(server) };
 
     public void Remember(ServerLogin login)
     {
-        Servers.RemoveAll(s => string.Equals(s.Server, login.Server, StringComparison.OrdinalIgnoreCase));
+        login.Server = ServerName.Canonicalize(login.Server);
+        Servers.RemoveAll(s => ServerName.Same(s.Server, login.Server));
         Servers.Insert(0, login);
         if (Servers.Count > 20) Servers.RemoveRange(20, Servers.Count - 20);
-    }
-
-    /// <summary>The user databases the login can open, by name. Blocking: call from a background thread.</summary>
-    public static List<string> ListDatabases(ServerLogin login)
-    {
-        const string sql = @"SELECT name FROM sys.databases WHERE database_id > 4 AND state = 0 AND HAS_DBACCESS(name) = 1 ORDER BY name;";
-        using var connection = new SqlConnection(login.ConnectionString(null));
-        connection.Open();
-        using var command = new SqlCommand(sql, connection) { CommandTimeout = 30 };
-        using var reader = command.ExecuteReader();
-        var names = new List<string>();
-        while (reader.Read()) names.Add(reader.GetString(0));
-        return names;
     }
 }

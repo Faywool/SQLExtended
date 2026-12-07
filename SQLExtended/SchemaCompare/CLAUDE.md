@@ -55,14 +55,20 @@ and the engine never learns about SQL. SMO and SqlClient versions track `SQLExte
 - Every F5 re-scripts; there is no cache across compares. A stale side is worse than a slow one.
 - **How a side signs in is the host's.** Before a compare the view asks `PrepareDatabase` for each `mssql://` side on
   the UI thread, then takes `ConnectionStringFor` there too, so nothing on the background thread touches the host.
-  - **SSMS** has no login dialog and saves nothing: a side uses a connection SSMS already has to that server — the
-    active query window's, or one the schema cache has seen this session (`SsmsCompareHost.KnownServers`). A server from
-    the history with no such connection is refused, with a message saying to connect to it first. The picker lists
-    databases through `SqlConnectionFactory`, so an Entra token attaches.
-  - **The shell** saves sign-ins per server (`ShellSettings.Servers`: Windows, SQL login, Entra MFA, Entra Integrated).
-    A SQL password is kept only with "Remember password", DPAPI-encrypted for the Windows user; otherwise
-    `PrepareDatabase` asks for it. Entra needs `Microsoft.Data.SqlClient.Extensions.Azure`. Plain `new SqlConnection`
-    there: there's no SSMS to borrow a token from.
+  - **SSMS** holds a connection in memory for the session and writes no credential: a side uses one from the dialog,
+    or one SSMS already has to the same server — the active query window's, or one the schema cache has seen this
+    session (`SsmsCompareHost.KnownServers`). `PrepareDatabase` asks only when the side names a server this session has
+    no connection for, so a server SSMS has never connected to is no longer refused. The dialog
+    (`UI\ConnectDatabaseWindow`) signs in with Windows or a SQL Server login, and lists databases through
+    `SqlConnectionFactory`, so an Entra token attaches to a connection the host already holds.
+  - **The shell** saves sign-ins per server (`ShellSettings.Servers`: Windows, SQL login, Entra MFA, Entra Integrated)
+    and uses the same dialog. A SQL password is kept only with "Remember password", DPAPI-encrypted for the Windows
+    user; otherwise `PrepareDatabase` asks for it. Entra needs `Microsoft.Data.SqlClient.Extensions.Azure`. Plain
+    `new SqlConnection` there: there's no SSMS to borrow a token from.
+  - **A server alias is the same server.** `UI\ServerName.Canonicalize` turns `.`, `local`, `localhost` and `(local)`
+    into the machine name and keeps an `\instance` suffix, so `(local)\SQLEXPRESS` harvested from SSMS is the server a
+    user typed as `.\SQLEXPRESS`. Both hosts key their connections on the canonical name, and `mssql://` sides are
+    written with it, so the same instance cannot end up as two entries with one of them missing.
 - **The export opens its own SMO connection from the string** (`new ServerConnection { ConnectionString }`), so inside
   SSMS an Entra side whose only credential is a token fails to script. The Schema Cache window's export has the same
   limit. Not fixed yet.
@@ -102,9 +108,10 @@ are applied by `LineDiff` as line equality, so the text shown keeps its own case
 option that also hides a real change is worse than the noise. The non-default index option (FILLFACTOR = 80), a disabled
 constraint and a disabled trigger are tested to stay different under the defaults.
 
-`EquivalentNames` (`left = right`) rewrites right-side names before comparing: cross-database references that differ by
-environment (`[GENGER.Patient]` vs `[GENGER-uat.Patient]`, the two remaining view differences on MyGenea) or a project's
-`$(SqlCmdVar)`.
+`EquivalentNames` (written `source = target`, one `a = b` pair per line) rewrites right-side names before comparing:
+cross-database references that differ by environment (`[GENGER.Patient]` vs `[GENGER-uat.Patient]`, the two remaining
+view differences on MyGenea) or a project's `$(SqlCmdVar)`. **The UI says source and target; the code keeps
+`Left`/`Right`** — they name the sides of the model, not the direction a script runs in.
 
 ## Change scripts (`ChangeScripter`)
 
@@ -128,8 +135,8 @@ environment (`[GENGER.Patient]` vs `[GENGER-uat.Patient]`, the two remaining vie
 - The transaction wrapper is `XACT_ABORT` plus `IF @@ERROR <> 0 SET NOEXEC ON` after every batch, and a final batch
   that reads whether `SET @Succeeded = 1` ran. Under NOEXEC the later batches still compile, so a failure is followed
   by compile errors against the unchanged schema; the first error is the real one.
-- `EquivalentNames` run both ways: `MapRightNames` for comparing, and for emitting `MapLeftNames` when the left is the
-  source (its text goes to the right's environment).
+- `EquivalentNames` run both ways: `MapRightNames` for comparing, and for emitting `MapLeftNames` when the source is
+  the left side (its text goes to the target's environment).
 - Tests: `ChangeScriptTests`. Text only; a LocalDB round trip (build the target, run the script with rows in the tables,
   then make one step fail and check the rollback) is the check that the T-SQL is valid. Do it again after any change
   to the emitted statements.
@@ -161,8 +168,8 @@ no newer BCL overloads (`string.Contains(char)`, `GetValueOrDefault`), no `Dispa
   (a status filter or a search narrows both the list and the script — the earlier behaviour, now visible).
   **Ticks survive an options change**: they are stored by row key (`type|object key`), not by row object, because
   `SchemaComparer.Compare` returns fresh `CompareItem`s on every re-normalise — keying on the object would silently
-  reset every tick the moment an option was touched. `ActionText` is the VS-style column, with **left as the source**:
-  different → Change, left-only → Add, right-only → Delete. The direction is fixed for the label even though the script
+  reset every tick the moment an option was touched. `ActionText` is the VS-style column, with **the source on the
+  left**: different → Change, source-only → Add, target-only → Delete. The direction is fixed for the label even though the script
   window can be asked to go the other way; a label that flipped with that choice would have to be re-read on every
   keystroke in the script window, and the list is the wrong place to state a direction.
 
@@ -184,8 +191,9 @@ no newer BCL overloads (`string.Contains(char)`, `GetValueOrDefault`), no `Dispa
   doesn't define fails the build.
 - **`UI\Theme.xaml` (full templates for every control used) is merged into the view's and each window's own
   `Resources`, never Application resources inside SSMS**: there it would restyle every WPF control in the shell. The
-  shell's App also merges it application-wide, which its `ConnectWindow` relies on. The stock templates paint popups,
-  scroll bars and check marks with system colours, which stay white in dark; a new control type needs a template there.
+  shell's App also merges it application-wide, which `UI\ConnectDatabaseWindow` relies on in the shell (inside SSMS
+  that window merges `Theme.xaml` itself, as the other windows do). The stock templates paint popups, scroll bars and
+  check marks with system colours, which stay white in dark; a new control type needs a template there.
 - **Brushes handed out as values don't follow a swap.** `DiffView` reads `CompareHost.Current.GetBrush` at paint time
   and redraws on `ThemeChanged`, and swaps the highlighting definition. The list's status brushes are rebuilt by
   `RefreshList`. Subscriptions are held only while loaded: the host outlives a closed tool window.

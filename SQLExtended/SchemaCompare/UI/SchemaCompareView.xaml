@@ -45,9 +45,9 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <!-- Left source -->
+                <!-- Source side -->
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="{loc:Loc L_LEFT_969e2cc4}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SqlxTextSubtle}" Margin="2,0,0,4" />
+                    <TextBlock Text="{loc:Loc L_SOURCE_e9ae0ed7}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SqlxTextSubtle}" Margin="2,0,0,4" />
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="OnDatabaseLeft" ToolTip="{loc:Loc L_Choose_a_SQL_Server_database_f3da247e}" Margin="4,0,0,0">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE968;" />
@@ -61,13 +61,13 @@
                     <TextBlock x:Name="LeftInfo" Style="{StaticResource Muted}" Margin="2,5,0,0" FontSize="11.5" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
-                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Click="OnSwap" ToolTip="{loc:Loc L_Swap_left_and_right_498799fd}" Margin="10,19,10,0" VerticalAlignment="Top">
+                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Click="OnSwap" ToolTip="{loc:Loc L_Swap_source_and_target_163f3cc5}" Margin="10,19,10,0" VerticalAlignment="Top">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE8AB;" />
                 </Button>
 
-                <!-- Right source -->
+                <!-- Target side -->
                 <StackPanel Grid.Column="2">
-                    <TextBlock Text="{loc:Loc L_RIGHT_95253203}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SqlxTextSubtle}" Margin="2,0,0,4" />
+                    <TextBlock Text="{loc:Loc L_TARGET_f762108c}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SqlxTextSubtle}" Margin="2,0,0,4" />
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="OnDatabaseRight" ToolTip="{loc:Loc L_Choose_a_SQL_Server_database_f3da247e}" Margin="4,0,0,0">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE968;" />
@@ -135,10 +135,10 @@
                             <TextBlock><Run Text="≠ " Foreground="{DynamicResource SqlxWarn}" FontWeight="Bold" /><Run x:Name="CountDifferent" Text="{loc:Loc L_Different_6824a5dc}" /></TextBlock>
                         </CheckBox>
                         <CheckBox x:Name="ShowLeftOnly" IsChecked="True" Margin="0,0,14,6" Click="OnFilterChanged">
-                            <TextBlock><Run Text="◀ " Foreground="{DynamicResource SqlxBad}" FontWeight="Bold" /><Run x:Name="CountLeftOnly" Text="{loc:Loc L_Left_only_6241b890}" /></TextBlock>
+                            <TextBlock><Run Text="◀ " Foreground="{DynamicResource SqlxBad}" FontWeight="Bold" /><Run x:Name="CountLeftOnly" Text="{loc:Loc L_Only_in_the_source_17a62f30}" /></TextBlock>
                         </CheckBox>
                         <CheckBox x:Name="ShowRightOnly" IsChecked="True" Margin="0,0,14,6" Click="OnFilterChanged">
-                            <TextBlock><Run Text="▶ " Foreground="{DynamicResource SqlxGood}" FontWeight="Bold" /><Run x:Name="CountRightOnly" Text="{loc:Loc L_Right_only_ef29b6d1}" /></TextBlock>
+                            <TextBlock><Run Text="▶ " Foreground="{DynamicResource SqlxGood}" FontWeight="Bold" /><Run x:Name="CountRightOnly" Text="{loc:Loc L_Only_in_the_target_74990472}" /></TextBlock>
                         </CheckBox>
                         <CheckBox x:Name="ShowIdentical" Margin="0,0,14,6" Click="OnFilterChanged">
                             <TextBlock><Run Text="= " Foreground="{DynamicResource SqlxTextMuted}" FontWeight="Bold" /><Run x:Name="CountIdentical" Text="{loc:Loc L_Identical_2e4a1982}" /></TextBlock>
@@ -159,8 +159,8 @@
                           VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
                     <ListView.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Header="{loc:Loc L_Open_left_file_045e3f7b}" Click="OnOpenLeftFile" Icon="&#xE8E5;" />
-                            <MenuItem Header="{loc:Loc L_Open_right_file_a593c24d}" Click="OnOpenRightFile" Icon="&#xE8E5;" />
+                            <MenuItem Header="{loc:Loc L_Open_source_file_a5f2a464}" Click="OnOpenLeftFile" Icon="&#xE8E5;" />
+                            <MenuItem Header="{loc:Loc L_Open_target_file_e0809f4a}" Click="OnOpenRightFile" Icon="&#xE8E5;" />
                             <Separator />
                             <MenuItem Header="{loc:Loc L_Change_script_for_this_object_e753ab28}" Click="OnScriptObject" Icon="&#xE943;" />
                             <Separator />
@@ -333,9 +333,9 @@
                             <TextBlock Text="{loc:Loc L_EQUIVALENT_NAMES_7b51171d}" Style="{StaticResource SectionHeader}" />
                             <TextBox Text="{Binding EquivalentNames}" AcceptsReturn="True" MinHeight="58" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" LostFocus="OnOptionTextChanged"
                                      Tag="GENGER.Patient = GENGER-uat.Patient" FontFamily="Cascadia Mono, Consolas"
-                                     ToolTip="{loc:Loc L_Names_that_differ_by_environment_one_pair_2a267a1c}" />
+                                     ToolTip="{loc:Loc L_Names_that_differ_by_environment_one_pair_697f53ca}" />
                             <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="2,4,0,0" TextWrapping="Wrap"
-                                       Text="{loc:Loc L_left_right_one_per_line_A_project_s_SQLCMD_c1ee7914}" />
+                                       Text="{loc:Loc L_source_target_one_per_line_the_target_s_na_b1b614e4}" />
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>

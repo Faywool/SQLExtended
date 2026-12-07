@@ -37,8 +37,8 @@ public partial class ScriptWindow : Window
         (_settings.ScriptLeftToRight ? LeftToRight : RightToLeft).IsChecked = true;
         IncludeDrops.IsChecked = _settings.ScriptIncludeDrops;
         UseTransaction.IsChecked = _settings.ScriptUseTransaction;
-        LeftToRight.ToolTip = Loc.Instance.Format("L_Script_for_the_right_0_b926838f", rightPath);
-        RightToLeft.ToolTip = Loc.Instance.Format("L_Script_for_the_left_0_4dda0419", leftPath);
+        LeftToRight.ToolTip = Loc.Instance.Format("L_Script_for_the_target_0_97177ef5", rightPath);
+        RightToLeft.ToolTip = Loc.Instance.Format("L_Script_for_the_source_0_94cd4fbc", leftPath);
 
         Editor.SetResourceReference(Control.BackgroundProperty, "SqlxSurface");
         Editor.SetResourceReference(Control.ForegroundProperty, "SqlxText");
@@ -85,7 +85,7 @@ public partial class ScriptWindow : Window
             LeftName = _leftPath, RightName = _rightPath,
         };
         TargetText.Text = Loc.Instance.Format("L_Run_against_the_0_1_2_2b1bd141",
-            options.LeftToRight ? Loc.Instance["L_right_d27a1f11"] : Loc.Instance["L_left_12c0f1fb"],
+            options.LeftToRight ? Loc.Instance["L_target_0e8a3ad9"] : Loc.Instance["L_source_828d338a"],
             options.LeftToRight ? _rightPath : _leftPath, _scope);
         StatusText.Text = Loc.Instance["L_Writing_the_script_8b9f4fca"];
         Cursor = System.Windows.Input.Cursors.AppStarting;
@@ -100,7 +100,7 @@ public partial class ScriptWindow : Window
             Editor.ScrollToHome();
             _edited = false;
 
-            string onlyOnTarget = script.NotDropped.Count > 0 ? Loc.Instance.Format("L_0_only_on_the_target_and_left_alone_e78fbad2", script.NotDropped.Count) : "";
+            string onlyOnTarget = script.NotDropped.Count > 0 ? Loc.Instance.Format("L_0_only_in_the_target_and_left_alone_e8489993", script.NotDropped.Count) : "";
             StatusText.Text = Loc.Instance.Format("L_0_to_create_1_to_change_2_to_drop_3_Review_d034861f", script.Created, script.Altered, script.Dropped, onlyOnTarget);
             WarningText.Text = script.Warnings.Count == 0 ? "" : Loc.Instance.Format("L_0_warning_1_see_the_top_of_the_script_b8dd9c63", script.Warnings.Count, Plural(script.Warnings.Count));
         }

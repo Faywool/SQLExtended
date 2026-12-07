@@ -42,11 +42,11 @@
                     <TextBlock Text="{loc:Loc L_MAKE_5f4395a7}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SqlxTextSubtle}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <Border BorderBrush="{DynamicResource SqlxBorder}" BorderThickness="1" CornerRadius="4" VerticalAlignment="Center" Margin="0,0,18,0">
                         <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="LeftToRight" Style="{StaticResource Segment}" GroupName="Direction" Checked="OnOptionChanged" Content="{loc:Loc L_Right_like_left_9d357e3f}" />
-                            <RadioButton x:Name="RightToLeft" Style="{StaticResource Segment}" GroupName="Direction" Checked="OnOptionChanged" Content="{loc:Loc L_Left_like_right_d2441089}" />
+                            <RadioButton x:Name="LeftToRight" Style="{StaticResource Segment}" GroupName="Direction" Checked="OnOptionChanged" Content="{loc:Loc L_Make_target_match_source_b5480d3f}" />
+                            <RadioButton x:Name="RightToLeft" Style="{StaticResource Segment}" GroupName="Direction" Checked="OnOptionChanged" Content="{loc:Loc L_Make_source_match_target_32a1d7df}" />
                         </StackPanel>
                     </Border>
-                    <CheckBox x:Name="IncludeDrops" Content="{loc:Loc L_Drop_objects_only_on_the_target_073c6aee}" VerticalAlignment="Center" Margin="0,0,18,0" Click="OnOptionChanged"
+                    <CheckBox x:Name="IncludeDrops" Content="{loc:Loc L_Drop_objects_only_in_the_target_054c9e41}" VerticalAlignment="Center" Margin="0,0,18,0" Click="OnOptionChanged"
                               ToolTip="{loc:Loc L_Off_objects_the_target_has_and_the_source_791c818a}" />
                     <CheckBox x:Name="UseTransaction" Content="{loc:Loc L_Wrap_in_a_transaction_c856ba95}" VerticalAlignment="Center" Click="OnOptionChanged"
                               ToolTip="{loc:Loc L_All_or_nothing_the_first_error_rolls_every_95212824}" />
