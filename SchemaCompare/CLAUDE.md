@@ -9,8 +9,9 @@ code without SSMS (for example on the box that runs SchemaExporter), and it hold
 - `App` / `MainWindow` — the app and a frame round the extension's `SchemaCompareView`. `SchemaCompare.exe [left] [right]`
   starts a compare straight away with both given.
 - `UI\ShellCompareHost` — the shell's `ICompareHost`.
-- `UI\ServerLogins` — `ShellSettings` (the shared `CompareSettings` plus its theme and saved sign-ins), `ServerLogin`
-  (DPAPI for a remembered SQL password) and `ConnectWindow`.
+- `UI\ServerLogins` — `ShellSettings` (the shared `CompareSettings` plus its theme and saved sign-ins) and `ServerLogin`
+  (DPAPI for a remembered SQL password). The connect dialog itself is the extension's `UI\ConnectDatabaseWindow`, linked
+  with the rest of `UI\`; both hosts show that one dialog.
 - `UI\AppTheme` — the shell's stand-in for the extension's `ThemeManager`.
 
 ## Linking, not copying
@@ -30,8 +31,8 @@ Package versions (ScriptDom, SMO, SqlClient, AvalonEdit, Newtonsoft) track `SQLE
   carries Blue and custom themes exactly. A `FileSystemWatcher` follows it live. With no file (extension not installed,
   or SSMS not opened since), it follows the Windows app theme (`AppsUseLightTheme`). Light and Dark force the built-in
   columns.
-- `UI\Theme.xaml` is merged application-wide here (the shell's own app), which `ConnectWindow` relies on; the view and
-  the script window also merge it themselves, as they must inside SSMS.
+- `UI\Theme.xaml` is merged application-wide here (the shell's own app), which `UI\ConnectDatabaseWindow` relies on; the
+  view and the script window also merge it themselves, as they must inside SSMS.
 
 ## Errors
 

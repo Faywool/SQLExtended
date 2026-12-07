@@ -371,7 +371,7 @@ public sealed class ConnectDatabaseWindow : Window
             ApplicationName = "SQLExtended Schema Compare",
             ConnectTimeout = 15,
         };
-        builder["Encrypt"] = false;
+        builder.Encrypt = SqlConnectionEncryptOption.Optional; // Encrypt=False, as the shell's string always did.
         if (SqlAuthentication)
         {
             builder.UserID = _userBox.Text.Trim();
