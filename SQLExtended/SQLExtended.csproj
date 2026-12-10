@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+﻿<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <RootNamespace>SQLExtended</RootNamespace>
@@ -395,7 +395,7 @@
 
   <!-- Import VSSDK targets for GeneratePkgDef, VSCTCompile, VSIX container -->
   <!--<Import Project="$(NuGetPackageRoot)microsoft.vssdk.buildtools\17.14.2120\tools\vssdk\Microsoft.VsSDK.targets" />-->
-  <Import Project="$(NuGetPackageRoot)microsoft.vssdk.buildtools\18.5.40034\tools\vssdk\Microsoft.VsSDK.targets" />
+  <Import Project="$(NuGetPackageRoot)\microsoft.vssdk.buildtools\18.5.40034\tools\vssdk\Microsoft.VsSDK.targets" />
 
   <!-- Wire GeneratePkgDef into the build since SDK-style projects clobber PrepareForRunDependsOn.
 	     NOTE: do NOT post-process the pkgdef to strip the leading comma from the Menus value

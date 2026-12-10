@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
@@ -61,6 +61,9 @@
     <Compile Include="..\SQLExtended\History\Models\HistoryScriptSummary.cs" Link="History\Models\HistoryScriptSummary.cs" />
     <Compile Include="..\SQLExtended\History\RevisionChain.cs" Link="History\RevisionChain.cs" />
     <Compile Include="..\SQLExtended\History\ScriptIdentity.cs" Link="History\ScriptIdentity.cs" />
+
+    <!-- #23: which statement the caret means, for Execute Current Statement. -->
+    <Compile Include="..\SQLExtended\Execution\CurrentStatementFinder.cs" Link="Execution\CurrentStatementFinder.cs" />
   </ItemGroup>
 
   <!-- Include formatting source files directly to avoid VSIX dependencies -->
@@ -293,6 +296,7 @@
   -->
   <ItemGroup>
     <Compile Include="..\SQLExtended\Export\ExportFileNaming.cs" Link="Export\ExportFileNaming.cs" />
+    <Compile Include="..\SQLExtended\Export\MssqlDumpLayout.cs" Link="Export\MssqlDumpLayout.cs" />
   </ItemGroup>
 
   <!--

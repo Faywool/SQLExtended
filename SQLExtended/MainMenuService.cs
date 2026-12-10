@@ -1,10 +1,11 @@
-using EnvDTE;
+﻿using EnvDTE;
 using Microsoft.VisualStudio.CommandBars;
 using SQLExtended.Localization;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using System;
 using System.Collections.Generic;
+using SQLExtended.Localization;
 using System.ComponentModel.Design;
 using System.Linq;
 using Task = System.Threading.Tasks.Task;
@@ -69,6 +70,7 @@ internal static class MainMenuService
         // Things you do while reading a query, in the order you reach for them.
         Command("Menu_OpenDefinition", 0x0110),
         Command("Menu_LocateInObjectExplorer", 0x0120),
+        Command("Menu_ExecuteCurrentStatement", 0x0280),
         Separator(),
         SubMenu("Menu_GroupFormat",
             Command("Menu_FormatSql", 0x0200),

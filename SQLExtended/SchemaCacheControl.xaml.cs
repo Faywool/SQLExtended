@@ -1,4 +1,4 @@
-using Microsoft.VisualStudio.Shell;
+﻿using Microsoft.VisualStudio.Shell;
 using SQLExtended.Cache;
 using SQLExtended.Theme;
 using SQLExtended.Cache.Models;
@@ -620,18 +620,20 @@ public partial class SchemaCacheControl : UserControl
         }
 
         var settings = SQLExtendedSettings.Load();
+        var layout = settings.SchemaExportLayout;
+        string layoutNote = layout == Export.ExportLayout.MssqlDump ? Loc.Instance["L_MSSQLDump_compatible_layout_a73ca6f0"] : "";
 
         string folder = PromptForFolder(
             folderPerDatabase
-                ? Loc.Instance.Format("L_Export_0_cached_database_1_from_2_one_sql_cdf883a7", databases.Count, Plural(databases.Count), connectionKey)
-                : Loc.Instance.Format("L_Export_0_1_one_sql_file_per_object_in_a_fo_1a6a57b0", connectionKey, databases[0]),
+                ? Loc.Instance.Format("L_Export_0_cached_database_1_from_2_one_sql_cdf883a7", databases.Count, Plural(databases.Count), connectionKey, layoutNote)
+                : Loc.Instance.Format("L_Export_0_1_one_sql_file_per_object_in_a_fo_1a6a57b0", connectionKey, databases[0], layoutNote),
             settings.LastSchemaExportFolder);
 
         if (string.IsNullOrEmpty(folder)) return;
 
         bool clean = false;
         int existing;
-        try { existing = SchemaExportService.CountExistingScripts(folder); }
+        try { existing = SchemaExportService.CountExistingScripts(folder, layout); }
         catch { existing = 0; }
 
         if (existing > 0)
@@ -664,12 +666,12 @@ public partial class SchemaCacheControl : UserControl
 
             try
             {
-                if (clean) SchemaExportService.DeleteExistingScripts(folder);
+                if (clean) SchemaExportService.DeleteExistingScripts(folder, layout);
 
                 result = SchemaExportService.ExportToFolder(
                     connStr, databases, folder, folderPerDatabase,
                     message => Dispatcher.BeginInvoke(new Action(() => { if (_exporting) StatusText.Text = message; })),
-                    ct);
+                    ct, layout);
             }
             catch (Exception ex)
             {

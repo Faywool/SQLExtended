@@ -1,4 +1,4 @@
-<Window x:Class="SQLExtended.Settings.SQLExtendedSettingsDialog"
+﻿<Window x:Class="SQLExtended.Settings.SQLExtendedSettingsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:SQLExtended.Localization"
@@ -449,6 +449,19 @@
                                    Text="{loc:Loc L_Recovers_the_text_of_procedures_views_func_aa03f514}"/>
                         <TextBlock Style="{StaticResource DimLabel}" Margin="0,4,0,0"
                                    Text="{loc:Loc L_There_is_no_key_to_decrypt_with_Recovering_a0c08842}"/>
+
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Export_to_Folder_79f752af}"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,4">
+                            <TextBlock Style="{StaticResource SettingLabel}" Text="{loc:Loc L_Folder_layout_d5906f43}"/>
+                            <!-- Order matches ExportLayout -->
+                            <ComboBox x:Name="CboSchemaExportLayout" Style="{StaticResource DarkCombo}" Width="200">
+                                <ComboBoxItem Content="SQLExtended"/>
+                                <ComboBoxItem Content="{loc:Loc L_MSSQLDump_compatible_37b9b946}"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource DimLabel}"
+                                   Text="{loc:Loc L_How_the_Schema_Cache_window_s_Export_writes_6faae61c}"/>
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc L_Object_Explorer_e91a7cfc}"/>
 

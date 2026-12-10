@@ -229,6 +229,7 @@
       </Button>
       <Button guid="guidSsmsSchemaViewerCmdSet" id="InsertSemicolonsCommandId" priority="0x0113" type="Button">
         <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Icon guid="guidImages" id="bmpSemicolons" />
         <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>插入分号</ButtonText>
@@ -276,6 +277,15 @@
         <Strings>
           <ButtonText>格式预设 5</ButtonText>
           <CanonicalName>SQLExtended.FormatPreset5</CanonicalName>
+        </Strings>
+      </Button>
+
+      <!-- Execute Current Statement — selects the statement under the caret and runs SSMS's Query.Execute on it (issue #20) -->
+      <Button guid="guidSsmsSchemaViewerCmdSet" id="ExecuteCurrentStatementCommandId" priority="0x0105" type="Button">
+        <Parent guid="guidSsmsSchemaViewerCmdSet" id="SQLExtendedMenuGroup" />
+        <Strings>
+          <ButtonText>执行当前语句</ButtonText>
+          <ToolTipText>只运行光标所在的语句；如果有选定内容，则运行选定内容 (Shift+F5)</ToolTipText>
         </Strings>
       </Button>
 
@@ -674,6 +684,9 @@
       </Button>
     </Buttons>
 
+    <Bitmaps>
+      <Bitmap guid="guidImages" href="Resources\icons\command-icons.png" usedList="bmpSemicolons"/>
+    </Bitmaps>
   </Commands>
 
   <!-- Place commands in the editor context menu and toolbar -->
@@ -706,6 +719,9 @@
       <Parent guid="guidSsmsSchemaViewerCmdSet" id="EditorContextEditGroup"/>
     </CommandPlacement>
     <CommandPlacement guid="guidSsmsSchemaViewerCmdSet" id="LocateInObjectExplorerCommandId" priority="0x0104">
+      <Parent guid="guidSsmsSchemaViewerCmdSet" id="EditorContextEditGroup"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidSsmsSchemaViewerCmdSet" id="ExecuteCurrentStatementCommandId" priority="0x0106">
       <Parent guid="guidSsmsSchemaViewerCmdSet" id="EditorContextEditGroup"/>
     </CommandPlacement>
     <CommandPlacement guid="guidSsmsSchemaViewerCmdSet" id="FormatSqlCommandId" priority="0x0110">
@@ -779,6 +795,10 @@
     </CommandPlacement>
     <!-- Toolbar: Format SQL button -->
     <CommandPlacement guid="guidSsmsSchemaViewerCmdSet" id="FormatSqlCommandId" priority="0x0200">
+      <Parent guid="guidSsmsSchemaViewerCmdSet" id="ToolbarCommandsGroup"/>
+    </CommandPlacement>
+    <!-- Toolbar: SQL History button. The Button itself is defined once (under SQLExtendedSearchGroup); this is what puts it on the toolbar. -->
+    <CommandPlacement guid="guidSsmsSchemaViewerCmdSet" id="SqlHistoryCommandId" priority="0x0300">
       <Parent guid="guidSsmsSchemaViewerCmdSet" id="ToolbarCommandsGroup"/>
     </CommandPlacement>
 
@@ -879,6 +899,14 @@
                 mod1="Control"
                 key2="C"
                 mod2="Control"/>
+
+    <!-- Shift+F5: Execute Current Statement (Prompt: Execute current statement). Query windows only: Global Shift+F5 is
+         the shell's Debug.StopDebugging, and the SQL Query Editor scope outranks it there. -->
+    <KeyBinding guid="guidSsmsSchemaViewerCmdSet"
+                id="ExecuteCurrentStatementCommandId"
+                editor="guidSqlQueryEditorScope"
+                key1="VK_F5"
+                mod1="Shift"/>
 
     <!-- Ctrl+=: Align On, CodeAlignment's chord (the extension issue #8 points to). Query windows only, like Qualify Columns. -->
     <KeyBinding guid="guidSsmsSchemaViewerCmdSet"
@@ -1057,6 +1085,7 @@
       <IDSymbol name="UppercaseKeywordsCommandId" value="0x0270" />
       <IDSymbol name="RemoveBracketsCommandId" value="0x0271" />
       <IDSymbol name="InsertSemicolonsCommandId" value="0x0272" />
+      <IDSymbol name="ExecuteCurrentStatementCommandId" value="0x0280" />
       <IDSymbol name="RefreshCacheCommandId" value="0x0300" />
       <IDSymbol name="RefreshAllCacheCommandId" value="0x0310" />
       <IDSymbol name="ClearCacheCommandId" value="0x0320" />
@@ -1122,6 +1151,12 @@
     <!-- The "SQL Query Editor" key binding scope, as Tools > Options > Keyboard lists it (CurrentSettings.vssettings
          ScopeDefinitions). More specific than Text Editor, so a binding here beats a Text Editor one on the same chord. -->
     <GuidSymbol name="guidSqlQueryEditorScope" value="{B5A506EB-11BE-4782-9A18-21265C2CA0B4}" />
+    <!-- Command icon bitmap: ONE 16x16 cell (Resources\icons\command-icons.png), the only
+         command with no stock catalog glyph (Insert Semicolons). Everything else is a
+         monochrome catalog icon, recoloured by the shell; make-icons.py owns this list. -->
+    <GuidSymbol name="guidImages" value="{7d4b6a2e-9c3f-4b8a-9e21-5f6c7a8d9b0e}">
+      <IDSymbol name="bmpSemicolons" value="1" />
+    </GuidSymbol>
     <!-- Visual Studio image catalog: monochrome glyphs the shell recolours for the active
          theme, which a <Bitmap> strip cannot do. Names and values are
          Microsoft.VisualStudio.Imaging.KnownImageIds, read from the catalog's

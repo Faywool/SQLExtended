@@ -145,6 +145,25 @@ behaviour: Chinese on a Chinese Windows, English otherwise.
 4. Extend `LocalizationTests` (`Vsct_zh_cn_is_fully_translated` is written against the Chinese pair; a second
    culture needs the same test parameterised).
 
+## The `zh-CN` command table is a parallel copy, and it drifts silently
+
+`SsmsSchemaViewerPackage.zh-CN.vsct` is not a translation overlay: it is the whole command table again, compiled
+to the same `Menus.ctmenu` resource name alongside the English one, so **a new command has to be added to both
+files** — the `Button`, its `IDSymbol`, every `CommandPlacement`, every `KeyBinding`, and its icon.
+
+`LocalizationTests.Vsct_zh_cn_is_fully_translated` compares the **text elements** only, in document order. A
+forgotten `Button` shows up as a count difference (two texts short), which is how the 2026-12-10 merge caught
+Execute Current Statement. **Nothing catches the rest**, because the Chinese table compiles either way — it
+defines only what it references, so a missing icon, placement or shortcut is not a build error, just a command
+that looks different in the Chinese UI. That merge repair found three such gaps accumulated over previous
+merges: Insert Semicolons had no icon (the Chinese file had no `guidImages` bitmap strip at all — the sprite
+lives in `Resources\icons\command-icons.png`), the SQL History toolbar placement was absent, and Execute Current
+Statement was missing outright.
+
+So after touching either `.vsct`, compare the structure, not just the test result: the counts of `Button`,
+`Icon`, `CommandPlacement`, `KeyBinding` and `IDSymbol`, and the `(id, parent)` pairs of the placements, must
+match between the two files.
+
 ## What is deliberately not translated
 
 - **SQL itself**: keywords, identifiers, bracket quoting, generated DDL, the temp-table tab's script.

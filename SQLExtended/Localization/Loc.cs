@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
@@ -29,6 +29,7 @@ public sealed class Loc : INotifyPropertyChanged
 
     private Dictionary<string, string> _current = new(StringComparer.Ordinal);
     private Dictionary<string, string> _fallback = new(StringComparer.Ordinal);
+    private Dictionary<string, string> _fromEnglish;
 
     private Loc()
     {
@@ -79,6 +80,30 @@ public sealed class Loc : INotifyPropertyChanged
         return _fallback.TryGetValue(key, out string value) ? value : key;
     }
 
+    /// <summary>
+    /// The catalogue entry for an English sentence, for the one surface that carries its captions as text
+    /// rather than as keys: the top-level menu is built in code from a table of (caption, command id) pairs,
+    /// and the caption has to stay readable in that table. Anything the catalogue does not know comes back
+    /// unchanged, so this can never blank a menu.
+    /// </summary>
+    public string FromEnglish(string english)
+    {
+        if (string.IsNullOrEmpty(english)) return string.Empty;
+
+        if (_fromEnglish == null)
+        {
+            var map = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, string> pair in _fallback)
+            {
+                string translated = _current.TryGetValue(pair.Key, out string value) ? value : pair.Value;
+                if (!map.ContainsKey(pair.Value)) map[pair.Value] = translated;
+            }
+            _fromEnglish = map;
+        }
+
+        return _fromEnglish.TryGetValue(english, out string result) ? result : english;
+    }
+
     public string Format(string key, params object[] args)
     {
         string format = this[key];
@@ -99,9 +124,29 @@ public sealed class Loc : INotifyPropertyChanged
 
     private void LoadLanguage(string language)
     {
-        _fallback = ReadStrings(English);
-        _current = language == English ? _fallback : ReadStrings(language);
+        _fallback = TryReadStrings(English);
+        _current = language == English ? _fallback : TryReadStrings(language);
+        _fromEnglish = null;
         Language = language;
+    }
+
+    /// <summary>
+    /// Never throws. The instance is a <see cref="Lazy{T}"/>, which caches a constructor's exception for good, so a
+    /// catalogue that failed to load once (a stray comma in a translation) would take the main menu and every
+    /// localised window down for the session. An unreadable translation falls back to English, and an unreadable
+    /// English leaves every lookup returning its key.
+    /// </summary>
+    private static Dictionary<string, string> TryReadStrings(string language)
+    {
+        try
+        {
+            return ReadStrings(language);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SQLExtended] Loc: could not load the {language} catalogue: {ex}");
+            return new Dictionary<string, string>(StringComparer.Ordinal);
+        }
     }
 
     private static Dictionary<string, string> ReadStrings(string language)
