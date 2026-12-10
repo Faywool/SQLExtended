@@ -93,6 +93,12 @@ in the output. If your install path differs from
 The test project links its sources directly and needs none of that, so `dotnet test` runs anywhere —
 which is also all that CI can check.
 
+If `dotnet test` reports `Failed to load extension ... xunit.runner.visualstudio.testadapter.dll` and
+nothing else useful, the host's diagnostic log (`--diag`) usually has the real reason: a checkout on a
+drive Windows treats as a network location makes .NET Framework refuse `Assembly.LoadFrom` with
+`0x80131515`, and the only symptom is "no tests found". Copying the checkout to a local drive (tests
+resolve the repository root by walking up for `SQLExtended.slnx`, so the whole folder is needed) fixes it.
+
 To debug, set the startup program to the SSMS executable in that folder.
 
 ## Known limitations
